@@ -129,7 +129,7 @@ COPY = {
 
 FAQ = [
     ("검사만 무료로 해도 되나요?", "네. AI 작성률 검사는 회원가입 없이 무료입니다. 결과를 보고 개선이 필요할 때만 결제하면 됩니다."),
-    ("결제하면 어떻게 진행되나요?", "결제가 끝나면 이 화면으로 돌아와 문서 개선이 바로 시작됩니다. 보통 10분 이내에 끝나고, 올린 것과 같은 형식의 파일을 화면에서 내려받으며 주문할 때 적은 이메일로도 자동으로 보내 드립니다."),
+    ("결제하면 어떻게 진행되나요?", "결제가 끝나면 이 화면으로 돌아와 문서 개선이 바로 시작됩니다. 보통 5분 이내에 끝나고, 올린 것과 같은 형식의 파일을 화면에서 내려받으며 주문할 때 적은 이메일로도 자동으로 보내 드립니다."),
     ("어떤 파일을 올릴 수 있나요?", "한글(HWP · HWPX), 워드(DOCX), PDF, 텍스트 파일입니다. 한 번 결제로 문서 1건, " + MAX_CHARS + "까지 개선합니다. 글을 붙여 넣어도 됩니다."),
     ("원문의 의미가 바뀌지 않나요?", "AI 패턴이 남은 문장을 중심으로 다듬고 숫자 · 인용 · 고유명사는 그대로 두도록 만들었습니다. 받은 뒤 중요한 부분은 원문과 한 번 대조해 주세요."),
     ("AI 작성률이 꼭 낮아지나요?", "AI 작성률은 판별 모델이 매긴 추정값이라 검사기마다 결과가 다를 수 있습니다. 개선 전후 AI 작성률을 같은 기준으로 다시 재서 함께 보여 드립니다."),
@@ -149,7 +149,7 @@ def cfg_json(k):
     b = BR[k]
     cfg = {"api": KC_API, "demo": False, "brand": b["name"], "fileTag": b["tag"], "prem": False, "chatUrl": "mailto:" + b["mail"],
            "price": PRICE, "was": WAS, "priceNote": "문서 1건 · 결제 즉시 시작",
-           "inc": ["블라인드된 문장까지 문서 전체 개선", "올린 파일과 같은 형식 · 이메일 자동 발송", "보통 10분 이내 개선 완료"],
+           "inc": ["블라인드된 문장까지 문서 전체 개선", "올린 파일과 같은 형식 · 이메일 자동 발송", "보통 5분 이내 개선 완료"],
            "buy": "https://skkc.co.kr/shop_view/?idx=%d&kc=1" % b["idx"], "root": "/",
            "txt": {"done": "AI 작성률 분석이 끝났어요.", "go": "지금 문서 개선하기", "view": "상세 결과 보기", "again": "새 문서 검사"}}
     return json.dumps(cfg, ensure_ascii=False, separators=(",", ":"))
@@ -184,7 +184,7 @@ def hero(k):
 
 HOW = [("scan", "무료 검사", "문서를 올리면 문장마다 AI 패턴을 찾아 AI 작성률을 바로 보여 드려요."),
        ("card", "간편 결제", "결과 화면에서 바로 결제해요. 회원가입 없이 이메일만 적으면 돼요."),
-       ("bolt", "자동 개선", "결제가 끝나면 문서 전체를 자동으로 다듬어요. 보통 10분 이내에 끝나요."),
+       ("bolt", "자동 개선", "결제가 끝나면 문서 전체를 자동으로 다듬어요. 보통 5분 이내에 끝나요."),
        ("down", "파일 받기", "올린 것과 같은 형식의 파일을 내려받고, 이메일로도 자동으로 받아요.")]
 
 
@@ -192,17 +192,18 @@ def how():
     li = "".join('<li%s><span class="au-flow__n">STEP %02d</span><span class="au-flow__ic">%s</span><b>%s</b><p>%s</p></li>' % (
         ' class="is-key"' if i == 3 else "", i + 1, ic(a), b, c) for i, (a, b, c) in enumerate(HOW))
     return ('<section class="au-sec" id="how"><div class="au-wrap"><div class="au-head"><p class="au-kick">HOW IT WORKS</p>'
-            '<h2 class="au-h2">결제부터 파일 받기까지,<br><em>보통 10분이면 끝나요</em></h2><p class="au-sub">상담이나 기다림 없이, 결제하는 순간 자동으로 시작돼요.</p></div>'
+            '<h2 class="au-h2">결제부터 파일 받기까지,<br><em>보통 5분이면 끝나요</em></h2><p class="au-sub">상담이나 기다림 없이, 결제하는 순간 자동으로 시작돼요.</p></div>'
             '<ol class="au-flow">%s</ol></div></section>') % li
 
 
 def price(k):
     # 2026.12.01 11:44 대표: 카드 알약 '이메일 자동 발송' → '개선 결과물 이메일로 10분 이내 발송'(상품 그림 render_auto.py 와 같게)
+    # 2026.12.01 12:18 대표: '1분이라면 10분으로 하지말고 5분 이내로 안내를 바꿔' → 카드 · 알약 · 안내 글의 10분을 5분으로(예전 값 10)
     inc = ["블라인드된 AI 패턴 문장까지 문서 전체 개선", "올린 파일과 같은 형식(한글 · 워드 · PDF · 텍스트)으로 받기", "개선 전후 AI 작성률을 같은 기준으로 비교", "주문할 때 적은 이메일로 결과 파일 자동 발송"]
     return ('<section class="au-sec au-sec--soft" id="price"><div class="au-wrap au-price">'
-            '<div class="au-card" role="img" aria-label="AI 작성률 자동 개선: 결제 즉시 시작, 문서 전체 개선, 개선 결과물 이메일로 10분 이내 발송, 10분 이내 개선 완료, 한글 · 워드 · PDF · 텍스트, AI 패턴 제거 · 원문 의미 유지">'
-            '<p class="au-card__t"><span>%s</span>AI 작성률 자동 개선</p><div class="au-card__chips"><span>결제 즉시 시작</span><span>문서 전체 개선</span><span>개선 결과물 이메일로 10분 이내 발송</span></div>'
-            '<p class="au-card__big"><b>10</b><span>분 이내</span><em>개선 완료</em></p>'
+            '<div class="au-card" role="img" aria-label="AI 작성률 자동 개선: 결제 즉시 시작, 문서 전체 개선, 개선 결과물 이메일로 5분 이내 발송, 5분 이내 개선 완료, 한글 · 워드 · PDF · 텍스트, AI 패턴 제거 · 원문 의미 유지">'
+            '<p class="au-card__t"><span>%s</span>AI 작성률 자동 개선</p><div class="au-card__chips"><span>결제 즉시 시작</span><span>문서 전체 개선</span><span>개선 결과물 이메일로 5분 이내 발송</span></div>'
+            '<p class="au-card__big"><b>5</b><span>분 이내</span><em>개선 완료</em></p>'
             '<div class="au-card__ft"><span>한글 · 워드 · PDF · 텍스트</span><b>AI 패턴 제거 · 원문 의미 유지</b></div></div>'
             '<div class="au-buy"><p class="au-kick">PRICE</p><h2 class="au-h2">문서 1건,<br><em>결제 한 번으로 끝</em></h2>'
             '<p class="au-buy__price"><s><span class="au-sr">정가 </span>%s</s><b>%s<i>원</i></b></p>'
@@ -268,7 +269,7 @@ def ld(k, site_name=None):
                        "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(PRICE), "priceCurrency": "KRW"},
                                               {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/ListPrice", "price": str(WAS), "priceCurrency": "KRW"}],
                        "seller": {"@type": "Organization", "name": "성균관컨설팅"}}}
-    howto = {"@type": "HowTo", "name": "%s로 AI 작성률 낮추기" % b["name"], "totalTime": "PT10M",
+    howto = {"@type": "HowTo", "name": "%s로 AI 작성률 낮추기" % b["name"], "totalTime": "PT5M",
              "step": [{"@type": "HowToStep", "position": i + 1, "name": t, "text": d, "url": b["site"] + "/#how"} for i, (_, t, d) in enumerate(HOW)]}
     strip = lambda s: html.unescape(__import__("re").sub(r"<[^>]+>", "", s))
     faqld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq_items(k)]}
