@@ -197,10 +197,11 @@ def how():
 
 
 def price(k):
+    # 2026.12.01 11:44 대표: 카드 알약 '이메일 자동 발송' → '개선 결과물 이메일로 10분 이내 발송'(상품 그림 render_auto.py 와 같게)
     inc = ["블라인드된 AI 패턴 문장까지 문서 전체 개선", "올린 파일과 같은 형식(한글 · 워드 · PDF · 텍스트)으로 받기", "개선 전후 AI 작성률을 같은 기준으로 비교", "주문할 때 적은 이메일로 결과 파일 자동 발송"]
     return ('<section class="au-sec au-sec--soft" id="price"><div class="au-wrap au-price">'
-            '<div class="au-card" role="img" aria-label="AI 작성률 자동 개선: 결제 즉시 시작, 문서 전체 개선, 이메일 자동 발송, 10분 이내 개선 완료, 한글 · 워드 · PDF · 텍스트, AI 패턴 제거 · 원문 의미 유지">'
-            '<p class="au-card__t"><span>%s</span>AI 작성률 자동 개선</p><div class="au-card__chips"><span>결제 즉시 시작</span><span>문서 전체 개선</span><span>이메일 자동 발송</span></div>'
+            '<div class="au-card" role="img" aria-label="AI 작성률 자동 개선: 결제 즉시 시작, 문서 전체 개선, 개선 결과물 이메일로 10분 이내 발송, 10분 이내 개선 완료, 한글 · 워드 · PDF · 텍스트, AI 패턴 제거 · 원문 의미 유지">'
+            '<p class="au-card__t"><span>%s</span>AI 작성률 자동 개선</p><div class="au-card__chips"><span>결제 즉시 시작</span><span>문서 전체 개선</span><span>개선 결과물 이메일로 10분 이내 발송</span></div>'
             '<p class="au-card__big"><b>10</b><span>분 이내</span><em>개선 완료</em></p>'
             '<div class="au-card__ft"><span>한글 · 워드 · PDF · 텍스트</span><b>AI 패턴 제거 · 원문 의미 유지</b></div></div>'
             '<div class="au-buy"><p class="au-kick">PRICE</p><h2 class="au-h2">문서 1건,<br><em>결제 한 번으로 끝</em></h2>'
