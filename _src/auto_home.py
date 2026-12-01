@@ -149,6 +149,7 @@ def cfg_json(k):
     b = BR[k]
     cfg = {"api": KC_API, "demo": False, "brand": b["name"], "fileTag": b["tag"], "prem": False, "chatUrl": "mailto:" + b["mail"],
            "price": PRICE, "was": WAS, "priceNote": "문서 1건 · 결제 즉시 시작",
+           "fine": "결제는 %s 운영사 성균관컨설팅의 안전결제로 진행돼요." % b["name"],   # 12.01 12:21 대표 쿠션 문구(결제 단추 바로 아래)
            "inc": ["블라인드된 문장까지 문서 전체 개선", "올린 파일과 같은 형식 · 이메일 자동 발송", "보통 5분 이내 개선 완료"],
            "buy": "https://skkc.co.kr/shop_view/?idx=%d&kc=1" % b["idx"], "root": "/",
            "txt": {"done": "AI 작성률 분석이 끝났어요.", "go": "지금 문서 개선하기", "view": "상세 결과 보기", "again": "새 문서 검사"}}
