@@ -24,6 +24,8 @@ sys.path.insert(0, HERE)
 from icons import ICONS  # noqa: E402
 import pages as P  # noqa: E402
 import more_kw as MK  # noqa: E402
+import auto_home as AH  # noqa: E402  2026.12.01 AI 작성률 자동 개선(19,900원) 첫 화면 · 검색어 쪽
+import auto_pages as AP  # noqa: E402
 import new_pages as NP  # noqa: E402
 P.GUIDES.extend(NP.GUIDES_NEW)   # 2026.11.24 새 가이드 네 편(검색어 주소 맨 위)
 import kw1125 as KW  # noqa: E402
@@ -96,7 +98,10 @@ LOGO_W = '<a class="logo" href="/" aria-label="%s(%s · 에이아이휴먼) 홈"
 
 # 메뉴: 형제 사이트에서 대표가 정한 대로 'AI 휴머나이저(AI 작성률 낮추기)' 하나가 첫 칸(헷갈리지 않고 결제로). 검사기 이름은 메뉴에 쓰지 않음
 NAV_OLD = [("", "AI 작성률 낮추기"), ("pricing/", "요금"), ("guide/", "가이드"), ("faq/", "자주 묻는 질문")]   # 2026.11.23 21:42 대표(한국휴머나이저 · 카피휴먼과 같게): 'AI 휴머나이저(AI 작성률 낮추기)' → 'AI 작성률 낮추기'
-NAV = [("", "AI 작성률 낮추기"), ("ai-humanizing/", "AI 휴머나이징"), ("ai-rate-check/", "AI 작성률 검사"), ("technology/", "휴머나이징 기술"), ("@menu", "상황별 안내"),
+NAV_1124 = [("", "AI 작성률 낮추기"), ("ai-humanizing/", "AI 휴머나이징"), ("ai-rate-check/", "AI 작성률 검사"), ("technology/", "휴머나이징 기술"), ("@menu", "상황별 안내"),
+            ("pricing/", "요금"), ("guide/", "가이드"), ("faq/", "자주 묻는 질문")]   # 2026.11.24 20:33 대표 '상단 페이지에 AI 작성률 낮추기 말고도 … 더 페이지를 만들어서(휴머나이징 등) 노출을'
+# 2026.12.01 자동 개선 판: AIHuman 주제(AI 글 자연스럽게 · AI 글 수정)를 위 메뉴에(AIMarker · 카피휴먼이 맡는 'AI 작성률 낮추기 · 휴머나이징 · AI 작성률 검사' 글자는 메뉴에서 뺌)
+NAV = [("", "AI 글 자연스럽게"), ("ai-text-edit/", "AI 글 수정"), ("ai-natural-rewrite/", "자연스럽게 바꾸는 법"), ("technology/", "기술"), ("@menu", "상황별 안내"),
        ("pricing/", "요금"), ("guide/", "가이드"), ("faq/", "자주 묻는 질문")]   # 2026.11.24 20:33 대표 '상단 페이지에 AI 작성률 낮추기 말고도 … 더 페이지를 만들어서(휴머나이징 등) 노출을'
 
 
@@ -230,7 +235,17 @@ def brand_title(t):
     return t
 
 
-def page(path, title, desc, body, *, ld=None, tool=False, og=None, ptype="website", noindex=False, priority="0.7", lastmod=TODAY, extra_head="", keywords=""):
+# 2026.12.01 대표 'aimarker · 카피휴먼에 방해되지 않도록, 겹치지 않고 색인 통과되게': AIMarker · 카피휴먼(또는 다른 형제)이 맡은 검색어 쪽은
+# 검색에서만 뺌(noindex,follow · 사이트맵 · llms.txt 에서 빠짐). 쪽은 그대로 열리고 링크도 그대로. 되돌리려면 이 묶음에서 주소를 지우면 됨
+# AIHuman 이 맡는 주제: AI 글 자연스럽게 바꾸기 · AI 글 수정(ai-natural-rewrite/ · ai-text-edit/), 해외 검사기(gptzero · zerogpt · quillbot · turnitin-ai)
+NOINDEX_1201 = {"ai-detection-bypass/", "ai-detector/", "ai-humanizer/", "ai-humanizing/", "ai-humanizing-free/", "ai-plagiarism-rate/", "ai-rate-check/",
+                "ai-rate-lower/", "ai-rate-prompt/", "ai-sentence-converter/", "ai-text-humanize/", "chatgpt-ai-rate/", "copykiller-ai-rate/",
+                "gptkiller-ai-rate/", "gpt-humanizer/", "report-ai-rate/", "resume-ai-rate/", "thesis-ai-rate/", "korean-humanizer/", "humanize/"}
+
+
+def page(path, title, desc, body, *, ld=None, tool=False, og=None, ptype="website", noindex=False, priority="0.7", lastmod=TODAY, extra_head="", keywords="", tail=""):
+    if path in NOINDEX_1201:
+        noindex = True
     title = brand_title(title)
     url = SITE + "/" + path
     ogimg = og or (SITE + "/assets/img/og.png?v=" + VER)
@@ -271,7 +286,7 @@ def page(path, title, desc, body, *, ld=None, tool=False, og=None, ptype="websit
                    '<script src="/assets/am.js?v=%s" defer></script>' % VER,
                    '<script src="/assets/textin.js?v=%s" defer></script>' % VER,
                    '<script src="/assets/humanize.js?v=%s" defer></script>' % VER] + scripts
-    doc = "".join(head) + '<body data-root="/">' + '<a class="sr" href="#main">본문 바로가기</a>' + header(path) + '<main id="main">' + body + "</main>" + footer(path == "") + "".join(scripts) + "</body></html>"
+    doc = "".join(head) + '<body data-root="/">' + '<a class="sr" href="#main">본문 바로가기</a>' + header(path) + '<main id="main">' + body + "</main>" + footer(path == "") + "".join(scripts) + tail + "</body></html>"
     fp = os.path.join(OUT, path, "index.html") if path else os.path.join(OUT, "index.html")
     if path == "404.html":
         fp = os.path.join(OUT, "404.html")
@@ -555,6 +570,16 @@ def guides_section():
 
 # ---------------- 홈 ----------------
 def build_home():
+    """2026.12.01 첫 화면을 'AI 작성률 자동 개선'(19,900원, 정가 39,000원) 판매 화면으로. 검사 칸 · 결과 · 결제 뒤 흐름은 assets/auto.js(카피클린과 같은 스크립트).
+    예전 첫 화면(토큰 도구)은 build_humanize() 가 /humanize/ 에 그대로 만듦(메일 단추 · ?pass= · #buy 는 그리로 넘김)"""
+    k = "ah"
+    C = AH.COPY[k]
+    body = AH.hero(k) + AH.how() + AH.price(k) + demo_json() + example_section(alt=False) + AH.niche(k) + AH.faq(k) + AH.final(k) + AH.cfg_div(k)
+    page("", C["title"], C["desc"], body, ld=[APP] + AH.ld(k), tool=False, priority="1.0", extra_head=AH.head_extra(k), tail=AH.tail_scripts(VER))
+
+
+def build_humanize():
+    """2026.12.01 토큰 도구 쪽(예전 첫 화면 그대로, 검색 제외). 토큰 메일 단추(/humanize/?pass=)가 오는 곳"""
     H = P.HOME
     body = hero(H["eyebrow"], H["h1"], H["lead"])
     body += tool_section()
@@ -572,20 +597,22 @@ def build_home():
     body += '<section class="sec alt" id="faq"><div class="wrap-n"><div class="center"><p class="kick">%s자주 묻는 질문</p><h2 class="h2">AI 휴머나이징, 궁금한 점부터</h2></div>%s<p class="center" style="margin-top:22px"><a class="btn btn-g" href="/faq/">질문 모두 보기</a></p></div></section>' % (ico("chat"), faq_html(H["faq"]))
     body += cta_band()
     ld = [APP, ld_faq(H["faq"]), ld_howto("AI 작성률 낮추기(%s)" % BRAND, P.HOW_STEPS)]
-    page("", H["title"], H["desc"], body, ld=ld, tool=True, priority="1.0", keywords=H["keywords"])
+    page("humanize/", "AI 휴머나이징 도구 · 토큰 코드로 이어서 하기 | AIHuman", "AIHuman 토큰 코드로 AI 작성률 검사와 휴머나이징을 이어서 하는 도구입니다. 메일로 받은 토큰 코드 단추를 누르면 이 화면에서 하던 글을 이어서 합니다.", body, ld=ld, tool=True, priority="0.5", keywords=H["keywords"])
 
 
 def build_pricing():
     trail = [("요금", "pricing/")]
-    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AI 휴머나이징 가격 · 요금 · 토큰 충전</h1><p class="lead">월 구독 없이 한 번 충전하고 쓴 만큼만 씁니다. AI 작성률 검사는 무료, 휴머나이징 1,000자 6토큰. 남은 토큰은 기한 없이 쓸 수 있습니다.</p></div></section>'
-            '<section class="sec-s"><div class="wrap">%s<p class="price-note">모든 가격은 부가세 포함입니다. 결제는 운영사 성균관컨설팅 결제 페이지에서 가입 없이 카드 · 간편결제로 합니다. 결제하면 보통 1분 안에, 적은 이메일로 16자리 토큰 코드가 갑니다.</p>%s</div></section>') % (
+    # 2026.12.01: 맨 위에 AI 작성률 자동 개선(문서 1건 19,900원 · 정가 39,000원), 아래에 예전 토큰 충전
+    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AIHuman 요금</h1><p class="lead">문서 한 건을 통째로 맡길 때는 AI 작성률 자동 개선(문서 1건 19,900원), 여러 문서를 직접 다듬을 때는 토큰 충전을 쓰세요. AI 작성률 검사는 언제나 무료입니다.</p></div></section>'
+            + AH.price("ah") +
+            '<section class="sec-s"><div class="wrap"><h2 class="h2 center">여러 문서를 직접 다듬는다면, 토큰 충전</h2>%s<p class="price-note">모든 가격은 부가세 포함입니다. 결제는 운영사 성균관컨설팅 결제 페이지에서 가입 없이 카드 · 간편결제로 합니다. 결제하면 보통 1분 안에, 적은 이메일로 16자리 토큰 코드가 갑니다.</p>%s</div></section>') % (
         crumbs_html(trail), pricing_cards(), calc_block())
     body += P.pricing_detail(ico)
     body += MK.PRICING_MORE   # 11.23: 요금 쪽만의 구역(사이트마다 다른 글)
     body += '<section class="sec alt"><div class="wrap-n"><h2 class="h2 center">결제 · 토큰 자주 묻는 질문</h2>%s</div></section>' % faq_html(P.PRICE_FAQ)
     body += cta_band("먼저 무료로 검사해 보세요", "AI 작성률이 높게 나온 문장만 휴머나이징하면 토큰을 아낄 수 있습니다.")
-    page("pricing/", "AI 휴머나이징 가격 · 요금 · 토큰 충전 | AIHuman(AI휴먼)", "AIHuman AI 휴머나이징 가격. 라이트 100토큰 9,900원부터 맥스 2,000토큰 69,900원까지. 월 구독 없이 한 번 충전, AI 작성률 검사 무료 · 휴머나이징 1,000자 6토큰.",
-         body, ld=[ld_offers(), ld_faq(P.PRICE_FAQ), ld_crumbs(trail)], priority="0.9", keywords="AI 휴머나이징 가격, AI 휴머나이징 요금, AI 작성률 낮추기 가격, AIHuman 요금")
+    page("pricing/", "요금 · AI 작성률 자동 개선 19,900원 · 토큰 충전 | AIHuman(AI휴먼)", "AIHuman 요금. AI 작성률 자동 개선은 문서 1건 19,900원(정가 39,000원, 20만 자까지)이고, 여러 문서를 직접 다듬을 때는 토큰을 충전해 쓴 만큼만 냅니다. 검사는 무료입니다.",
+         body, ld=[ld_offers(), ld_faq(P.PRICE_FAQ), ld_crumbs(trail)] + AH.ld("ah")[:1], priority="0.9", keywords="AIHuman 요금, AI 글 수정 가격, AI 작성률 자동 개선", extra_head=AH.css_link("ah"))
 
 
 def build_faq():
@@ -640,9 +667,7 @@ def build_landing():
         cards = "".join('<div class="card rv"><span class="ic">%s</span><h3>%s</h3><p>%s</p></div>' % (ico(i), esc(h), esc(t)) for i, h, t in L["cards"])
         rows = "".join('<tr><td>%s</td><td>%s</td><td class="me">%s</td></tr>' % (esc(a), esc(b), esc(c)) for a, b, c in L["table"])
         rel = "".join('<a class="gcard" href="/%s"><small>%s</small><h3>%s</h3><p>%s</p></a>' % (gpath(g), g["cat"], esc(g["h1"]), esc(g["desc"])) for g in [guide_at(x) for x in L["related"][:3]])
-        body = ('<section class="ph"><div class="wrap">%s<p class="kick">%s</p><h1 class="h1">%s</h1><p class="lead">%s</p></div></section>') % (
-            crumbs_html(trail), esc(L["kw"]), esc(L["h1"]), L["lead"])
-        body += tool_section(flat=True)
+        body = AH.land_hero("ah", esc(L["kw"]), esc(L["h1"]), L["lead"], crumbs_html(trail))   # 2026.12.01: 토큰 도구(tool_section) 대신 자동 개선 검사 칸
         body += demo_json()
         body += ('<section class="sec"><div class="wrap-n"><div class="answer">%s</div></div>'
                  '<div class="wrap" style="margin-top:26px"><div class="grid4">%s</div></div></section>') % (L["answer"], cards)
@@ -651,13 +676,23 @@ def build_landing():
         if L.get("body"):   # 11.23 3차: 검색어 쪽마다 고유 글(more_kw.py)
             body += '<section class="sec"><div class="wrap-n prose">%s</div></section>' % L["body"]
         body += example_section(h2="실제 엔진으로 잰<br>AI 휴머나이징 전과 후")
-        body += price_section(alt=True)
+        body += AH.price("ah")   # 2026.12.01(예전: 토큰 요금 price_section)
         body += '<section class="sec"><div class="wrap-n"><h2 class="h2 center">자주 묻는 질문</h2>%s</div></section>' % faq_html(L["faq"])
         body += '<section class="sec-s alt"><div class="wrap"><h2 class="h2">함께 읽으면 좋은 글</h2><div class="gcards">%s</div></div></section>' % rel
         body += cta_band()
         ld = [APP, ld_faq(L["faq"]), ld_crumbs(trail), {"@type": "WebPage", "@id": SITE + "/" + L["path"] + "#page", "url": SITE + "/" + L["path"], "name": L["title"].split(" | ")[0],
                                                        "description": L["desc"], "inLanguage": "ko-KR", "isPartOf": {"@id": SITE + "/#website"}, "about": {"@id": SITE + "/#app"}}]
-        page(L["path"], L["title"], L["desc"], body, ld=ld, tool=True, priority="0.9", keywords=L["keywords"])
+        page(L["path"], L["title"], L["desc"], body + AH.cfg_div("ah"), ld=ld, tool=False, priority="0.9", keywords=L["keywords"], extra_head=AH.css_link("ah"), tail=AH.tail_scripts(VER))
+
+
+def build_niche():
+    """2026.12.01 AIHuman 만 맡는 검색어 쪽(AI 글 수정). 글은 auto_pages.py"""
+    for S in AP.PAGES["ah"]:
+        trail = [(S["crumb"], S["path"])]
+        secs = [(h, AP.fill("ah", "AIHuman", x)) for h, x in S["sections"]]
+        body = AH.art("ah", crumbs_html(trail), S["h1"], S["lead"], secs, S["faq"])
+        page(S["path"], S["title"], S["desc"], body, ld=[ld_crumbs(trail)] + AH.ld_article("ah", S["path"], S["h1"], S["desc"], S["faq"], TODAY),
+             priority="0.8", extra_head=AH.css_link("ah"))
 
 
 def build_tech():
@@ -698,7 +733,7 @@ def build_static():
 
 # ---------------- 넘기는 쪽: 토큰 메일의 /humanize/?pass= 단추 · 검색어 주소를 첫 화면으로 ----------------
 # 11.22 오후: ai-humanizer/ 는 넘김 쪽에서 검색어 페이지(build_landing)로 바꿈. humanizing/ · free/ 는 같은 뜻의 새 검색어 주소로 넘김
-MERGED = {"humanize/": "/#tool", "humanizing/": "/ai-humanizing/", "free/": "/ai-humanizing-free/", "results/": "/#example", "check/": "/#tool"}
+MERGED = {"humanizing/": "/ai-humanizing/", "free/": "/ai-humanizing-free/", "results/": "/#example", "check/": "/#tool"}   # 2026.12.01 humanize/ 는 토큰 도구 쪽(build_humanize)으로. 예전: "humanize/": "/#tool"
 
 
 def build_redirects():
@@ -783,10 +818,12 @@ def verify():
 
 if __name__ == "__main__":
     build_home()
+    build_humanize()
     build_pricing()
     build_faq()
     build_redirects()
     build_landing()
+    build_niche()
     build_guides()
     build_tech()
     build_static()

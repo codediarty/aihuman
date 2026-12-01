@@ -1,0 +1,934 @@
+/* 형제판 auto.js(2026.12.01): 아래 카피클린 kc-check.js 를 그대로 쓰고 브랜드 글만 설정(CFG.brand · fileTag · prem · priceNote · inc)으로 바꾼 판.
+   만드는 곳 copycheck 저장소 _src/auto/mk_auto.py. 이 파일을 직접 고치지 말고 kc-check.js 를 고친 뒤 다시 만들 것 */
+/* 카피클린 AI 작성률 검사 · 자동 개선(kc-check.js) 2.0 · 2026.11.30
+   1.0(2026.11.28): 무료 검사 → 블라인드 → 채널톡 상담 견적
+   2.0(2026.11.30) 대표: '파일을 올리면 검사 → 블라인드 → AI 작성률 낮추기 결제 → 결제한 파일을 자동으로 엔진에 돌려 같은 확장자 파일로.
+     내가 빠지고 자동화. 제일 중요한 건 상품이 팔리는 것' · '단일 품목 · 깔끔하게 한 번' · '사람 첨삭은 프리미엄으로 비중을 낮춤' · '설명은 구구절절 적지 말 것'
+   - 엔진: AIMarker 서버 am.style(mode check, tone auto, pass 없음) · am.humanize 그대로. 글을 6,000자씩 나누는 규칙 · 합치는 규칙 · 판정 숫자는 형제 사이트(humanize.js 13.45)와 같음
+   - 흐름: 무료 검사 → 결과(블라인드) + '지금 AI 작성률 낮추기' → 아임웹 결제(상품 하나) → 결제 완료 화면이 /ai-humanizer?kcpaid=주문 번호 로 돌려보냄
+           → am.kcclaim 으로 결제 확인 · 코드 받기 → 문서 개선(am.humanize 조각 4개씩) → 같은 형식 파일 만들기 → 내려받기 + am.kcsend(메일 첨부)
+     창을 닫았거나 가상계좌로 나중에 입금하면 '결제 완료 안내' 메일의 단추(?kcpaid=…&k=…)로 같은 화면에 돌아옴
+   - 파일은 이 브라우저 안에서 글만 꺼내고(AMTextIn, 카피체크와 같은 textin.js) 같은 형식으로 다시 만듦. 검사한 글 · 파일은 결제하고 돌아올 때까지 이 브라우저에만 둠
+     (localStorage kc_job · IndexedDB kc_db). 서버에는 검사 · 개선할 글과 메일로 보낼 결과 파일만 가고 저장하지 않음
+   설정: window.KC_CFG 또는 쪽 안의 <div hidden data-kc-cfg="{…}">: { api, demo, chatUrl, humanizer, root, textin, price, buy, txt }
+         txt(2026.11.30 21시, 쪽마다 다른 검사 칸 결과 글): { unfit: 부적합 대신 보일 이름, done: 안내 줄, go: 큰 단추, view · again: 작은 단추 }. 없으면 예전 글
+         price: 보이는 값(원) · buy: 결제로 가는 주소(상품 쪽 건너뛰기 표시 kc=1 포함). 값을 바꿀 때는 아임웹 상품 값과 price 만 바꾸면 됨
+   2026.12.01 08:39 대표: 검사 칸 오른쪽 위 이름표('무료 정밀 검사')가 결과가 나온 뒤에도 그대로라 헷갈림 → 처음 화면에서 '무료 정밀 검사'는 빼고,
+     결과(또는 개선 완료)가 나오면 그 자리를 '새 문서 검사' 단추로 바꿈(누르면 처음 화면). 자동 개선 중에는 '자동 진행'. tagSet() */
+(function () {
+  'use strict';
+  var CFG = window.KC_CFG || {};
+  var API = CFG.api || '';
+  function readCfg() {   /* 아임웹 쪽은 설정을 속성에서 읽음 */
+    if (!window.KC_CFG) {
+      var el = document.querySelector('[data-kc-cfg]');
+      if (el) { try { CFG = JSON.parse(el.getAttribute('data-kc-cfg')) || {}; } catch (e) { CFG = {}; } }
+    }
+    API = CFG.api || '';
+    var b = document.body;
+    if (CFG.root && b && !b.getAttribute('data-root')) b.setAttribute('data-root', CFG.root);
+    if (CFG.textin && !window.AMTextIn && !document.querySelector('script[src*="textin.js"]')) {
+      var s = document.createElement('script'); s.src = CFG.textin; s.async = true; document.head.appendChild(s);
+    }
+  }
+  var CHUNK = 6000, PAR = 4, MAXC = 200000, SHOW = 2, DAY = 864e5;
+  var COST = [100, 6, 30];   /* 개선에 드는 값(서버 표와 같음: 100자마다 6, 조각마다 적어도 30). 남은 분량으로 끝까지 할 수 있는지 미리 볼 때만 씀 */
+  var J = { HI: 85, MID: 65, SHORT: 60, UNFIT_RATE: 40, RISK_RATE: 20, UNFIT_SEG: 50,
+    B: { unfit: ['부적합', '부적합 · 개선 필요'], risk: ['고위험', '고위험 · 수정 권고'], safe: ['안전', '안전 · AI 패턴 적음'], short: ['판단 보류', '판단 보류 · 글이 짧음'] } };
+  var SAMPLE = '본 연구는 생성형 인공지능의 확산이 대학 교육 현장에 미치는 영향을 분석하는 것을 목적으로 한다. 이를 위해 국내 대학생 312명을 대상으로 설문조사를 실시하였으며, 수집된 자료는 구조방정식 모형을 활용하여 분석하였다. 분석 결과, 생성형 인공지능의 활용 빈도는 학업 효능감에 유의미한 정적 영향을 미치는 것으로 나타났다. 또한 학업 효능감은 학습 몰입을 매개하여 학업 성취에 긍정적인 영향을 미치는 것으로 확인되었다. 이러한 결과는 대학 교육 현장에서 생성형 인공지능을 체계적으로 활용하기 위한 교육적 시사점을 제공한다는 점에서 의의가 있다.\n\n지난 학기에 나는 조별 과제를 하면서 처음으로 챗봇을 써 봤다. 솔직히 처음엔 신기했는데, 막상 답을 받아 보니 우리 조 주제랑 안 맞는 얘기가 많아서 결국 도서관에서 책을 다시 찾았다. 그래도 목차를 잡을 때는 꽤 도움이 됐다.';
+  var ICO = {
+    file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/>',
+    up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+    dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    check: '<path d="m5 12 5 5L20 7"/>',
+    arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+    down: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/>',
+    redo: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+    rpt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>'
+  };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var n2 = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };
+  function ico(n) { return '<svg class="kc-ico" viewBox="0 0 24 24" aria-hidden="true">' + (ICO[n] || '') + '</svg>'; }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function won() { return n2(CFG.price || 39000) + '원'; }
+  function BN() { return CFG.brand || '카피클린'; }   /* 형제판: 브랜드 이름 */
+  function PREM() { return CFG.prem !== false; }      /* 형제판: 프리미엄(사람 첨삭) 링크는 카피클린만 */
+
+  function cid() {
+    var c = '';
+    try { c = localStorage.getItem('am_cid') || ''; if (!c) { c = 'w' + Math.random().toString(36).slice(2, 12); localStorage.setItem('am_cid', c); } }
+    catch (e) { c = c || 'w' + Math.random().toString(36).slice(2, 12); }
+    return c;
+  }
+  function canon(t) {
+    if (window.AMTextIn && typeof window.AMTextIn.canon === 'function') return window.AMTextIn.canon(t);
+    return String(t == null ? '' : t).replace(/\r\n?/g, '\n').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function hstr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function lget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lset(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function idb(mode, fn) {   /* 이 브라우저 안 보관(글 · 파일 · 받은 조각 · 결과). 못 쓰는 브라우저면 null */
+    return new Promise(function (ok) {
+      try {
+        var rq = indexedDB.open('kc_db', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('f'); };
+        rq.onerror = function () { ok(null); };
+        rq.onsuccess = function () { try { var db = rq.result, tx = db.transaction('f', mode), st = tx.objectStore('f'), r = fn(st); tx.oncomplete = function () { db.close(); ok(r && 'result' in r ? r.result : true); }; tx.onerror = function () { db.close(); ok(null); }; tx.onabort = function () { db.close(); ok(null); }; } catch (e2) { ok(null); } };
+      } catch (e) { ok(null); }
+    });
+  }
+  function dbGet(k) { return idb('readonly', function (st) { return st.get(k); }).then(function (v) { return v === true ? null : v; }); }
+  function dbPut(k, v) { return idb('readwrite', function (st) { return v == null ? st.delete(k) : st.put(v, k); }); }
+  function within(p, ms, v) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok(v); }, ms); })]); }
+
+  /* 글 나누기: 형제 사이트 humanize.js chunk 와 같은 규칙(같은 글은 언제나 같게). seps = 조각 사이에 다시 넣을 글 */
+  function chunk(text) {
+    var t = String(text).replace(/\r\n?/g, '\n'), parts = [], seps = [];
+    if (t.length <= CHUNK) return { parts: [t], seps: [] };
+    var ps = t.split(/\n{2,}/), cur = '';
+    var push = function (s, sep) { if (!s.trim()) return; if (parts.length) seps.push(sep); parts.push(s); };
+    var pend = '\n\n';
+    ps.forEach(function (p) {
+      if (p.length > CHUNK) {
+        if (cur) { push(cur, pend); cur = ''; }
+        var bits = p.match(/[^.!?。！？…\n]+[.!?。！？…]+["'”’)\]]*\s*|[^.!?。！？…\n]*\n|[^.!?。！？…\n]+$/g) || [p], c = '', first = true;
+        bits.forEach(function (b) {
+          if ((c + b).length > CHUNK && c) { push(c, first ? '\n\n' : ''); first = false; c = ''; }
+          if (b.length > CHUNK) { for (var i = 0; i < b.length; i += CHUNK) { push(b.slice(i, i + CHUNK), first ? '\n\n' : ''); first = false; } } else c += b;
+        });
+        if (c) { push(c, first ? '\n\n' : ''); }
+        pend = '\n\n';
+        return;
+      }
+      var add = cur ? cur + '\n\n' + p : p;
+      if (add.length > CHUNK && cur) { push(cur, pend); pend = '\n\n'; cur = p; } else cur = add;
+    });
+    if (cur) push(cur, pend);
+    return { parts: parts, seps: seps };
+  }
+  function costOf(parts) { var s = 0; parts.forEach(function (p) { s += Math.max(COST[2], Math.ceil(p.length / COST[0]) * COST[1]); }); return s; }
+
+  function post(body, ms, sig) {
+    var ctl = 'AbortController' in window ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 120000) : 0;
+    if (ctl && sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', function () { ctl.abort(); }); }
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .finally(function () { if (t) clearTimeout(t); });
+  }
+  /* 답이 늦으면 같은 요청을 한 번 더 보내고 먼저 온 답을 씀(세 번까지). 형제 사이트 13.42 와 같은 방식. 유료 조각은 작업 번호(rid)가 같아 한 번만 빠짐 */
+  var HX = [20000, 30000], HX_TRY = 3;
+  function hedge(body, total) {
+    return new Promise(function (ok, no) {
+      var n = 0, live = 0, end = false, last = null, tm = 0, cs = [], t0 = Date.now();
+      var dl = setTimeout(function () { if (end) return; stop(); var e = new Error('timeout'); e.name = 'AbortError'; no(e); }, total + 1000);
+      function stop() { end = true; clearTimeout(tm); clearTimeout(dl); cs.forEach(function (c) { try { c.abort(); } catch (x) { /* 그대로 */ } }); }
+      function next(ms) {
+        if (end) return;
+        if (n < HX_TRY) { clearTimeout(tm); tm = setTimeout(fire, ms || 0); }
+        else if (!live) { stop(); no(last || { name: 'AbortError', message: '' }); }
+      }
+      function fire() {
+        if (end || n >= HX_TRY) return;
+        n++; live++;
+        var c = 'AbortController' in window ? new AbortController() : null; if (c) cs.push(c);
+        post(body, Math.max(15000, total - (Date.now() - t0)), c && c.signal).then(function (r) {
+          live--; if (end) return;
+          if (r && (r.ok || (r.code && r.code !== 'SERVER'))) { stop(); ok(r); return; }   /* 결과, 또는 서버가 정한 답은 그대로 */
+          last = r; if (!live) next(800);
+        }, function (e) {
+          live--; if (end) return;
+          last = e; if (!live || (e && e.name === 'TypeError')) next(e && e.name === 'TypeError' ? 400 : 0);
+        });
+        clearTimeout(tm); if (n < HX_TRY) tm = setTimeout(fire, HX[Math.min(n, HX.length) - 1]);
+      }
+      fire();
+    });
+  }
+  function checkPart(part, i) {
+    var body = { action: 'am.style', _o: location.hostname, cid: cid(), ci: i, text: part, mode: 'check', tone: 'auto', pass: '' };
+    var once = function () { return post(body, 120000).then(function (r) { if (!r || !r.ok) throw r || { message: '응답이 없어요. 잠시 뒤 다시 시도해 주세요.' }; return r; }); };
+    return once().catch(function (e) { if (e && e.code) throw e; return new Promise(function (ok) { setTimeout(ok, 1200); }).then(once); });   /* 연결이 끊긴 경우만 한 번 더 */
+  }
+  function par(list, fn, step) {
+    var res = new Array(list.length), next = 0, err = null, done = 0;
+    function one() {
+      if (err || next >= list.length) return Promise.resolve();
+      var i = next++;
+      return fn(list[i], i).then(function (r) { res[i] = r; done++; if (step) step(done, list.length); return one(); }, function (e) { err = err || e; });
+    }
+    var w = [];
+    for (var k = 0; k < Math.min(PAR, list.length); k++) w.push(one());
+    return Promise.all(w).then(function () { if (err) throw err; return res; });
+  }
+  /* 개선 조각: 말투가 정해질 때까지(첫 조각)는 하나씩, 그 뒤 4개씩. 형제 사이트와 같은 순서 */
+  function parTone(list, fn, ready) {
+    var res = new Array(list.length), next = 0, err = null;
+    function one() { var i = next++; return fn(list[i], i).then(function (r) { res[i] = r; }, function (e) { if (!err) err = e || { message: '' }; }); }
+    function solo() { return !err && next < list.length && ready && !ready() ? one().then(solo) : Promise.resolve(); }
+    function lane() { return !err && next < list.length ? one().then(lane) : Promise.resolve(); }
+    return solo().then(function () { var ls = [], k = Math.min(PAR, list.length - next); while (k-- > 0) ls.push(lane()); return Promise.all(ls); }).then(function () { if (err) throw err; return res; });
+  }
+
+  /* 여러 조각 합치기(형제 사이트 merge · judge 와 같은 숫자) */
+  function judge(s) {
+    var why = [], mk = function (k, w) { return { key: k, ko: J.B[k][0], label: J.B[k][1], why: w }; };
+    if (s.chars < J.SHORT) return mk('short', ['글자 수 ' + s.chars + '자(' + J.SHORT + '자 미만은 판단하지 않음)']);
+    if (s.rate >= J.UNFIT_RATE) why.push('AI 작성률 ' + s.rate + '%(부적합 기준 ' + J.UNFIT_RATE + '% 이상)');
+    if (s.segN >= 2 && s.segAi * 100 >= s.segN * J.UNFIT_SEG) why.push('AI 검출 구간 ' + s.segAi + '/' + s.segN + '구간(부적합 기준 전체 구간의 절반 이상)');
+    if (s.chat >= 1) why.push('AI 대화창 흔적 ' + s.chat + '곳(부적합 기준 1곳 이상)');
+    if (why.length) return mk('unfit', why);
+    if (s.rate >= J.RISK_RATE) why.push('AI 작성률 ' + s.rate + '%(고위험 기준 ' + J.RISK_RATE + '% 이상)');
+    if (s.segAi >= 1) why.push('AI 검출 구간 ' + s.segAi + '/' + s.segN + '구간(고위험 기준 1구간 이상)');
+    if (s.hi + s.mid >= 1) why.push('AI 점수 ' + J.MID + ' 이상 문장 ' + (s.hi + s.mid) + '개(고위험 기준 1개 이상)');
+    if (why.length) return mk('risk', why);
+    return mk('safe', ['AI 작성률 ' + s.rate + '%(안전 기준 ' + J.RISK_RATE + '% 미만)', 'AI 검출 구간 없음', 'AI 점수 ' + J.MID + ' 이상 문장 없음']);
+  }
+  function whyFix(w) { return String(w || '').replace(/AI 가능성 중간 이상 문장/g, 'AI 점수 ' + J.MID + ' 이상 문장').replace(/^(AI 작성률 \d+%)\((\d+)% 미만\)$/, '$1(안전 기준 $2% 미만)'); }
+  function merge(rs) {
+    var M = { sentences: [], chars: 0, aiChars: 0, aiN: 0, n: 0, lv: { hi: 0, mid: 0, low: 0 }, segN: 0, segAi: 0, chat: 0, feat: {}, crit: '', critName: '' }, one = null;
+    rs.forEach(function (r) {
+      var d = r.ai || {};
+      if (rs.length === 1) one = d;
+      (d.sentences || []).forEach(function (s) { M.sentences.push({ t: s.t, p: s.p, g: s.g, ai: s.ai, lock: s.lock }); });
+      M.chars += d.chars || 0; M.aiChars += d.aiChars || 0; M.aiN += d.aiN || 0; M.n += d.n || 0;
+      if (d.lv) { M.lv.hi += d.lv.hi || 0; M.lv.mid += d.lv.mid || 0; M.lv.low += d.lv.low || 0; }
+      M.segN += d.segN || 0; M.segAi += d.segAi || 0; M.chat += d.chat || 0;
+      (d.feat || []).forEach(function (f) { var o = M.feat[f.cat] = M.feat[f.cat] || { cat: f.cat, name: f.name, lock: 1 }; if (!f.lock) o.lock = 0; });
+      M.crit = d.crit || M.crit; M.critName = d.critName || M.critName;
+    });
+    M.rate = M.chars ? Math.round(M.aiChars / M.chars * 100) : 0;
+    if (one && one.band) M.band = { key: one.band.key, ko: one.band.ko, label: one.band.label, why: (one.band.why || []).map(whyFix) };
+    else M.band = judge({ chars: M.chars, rate: M.rate, segN: M.segN, segAi: M.segAi, chat: M.chat, hi: M.lv.hi, mid: M.lv.mid });
+    var open = [];   /* 무료: 글 전체에서 가장 뚜렷한 2개만 열고 나머지는 블라인드 */
+    M.sentences.forEach(function (s, i) { if (!s.lock && (s.g || s.ai)) open.push(i); });
+    open.sort(function (a, b) { return (M.sentences[b].p || 0) - (M.sentences[a].p || 0) || a - b; });
+    open.slice(SHOW).forEach(function (i) { M.sentences[i].lock = true; });
+    M.open = open.slice(0, SHOW).sort(function (a, b) { return a - b; });
+    M.feats = Object.keys(M.feat).map(function (k) { return M.feat[k]; });
+    M.critName = String(M.critName || '').replace(/AIMarker/g, BN());
+    return M;
+  }
+  /* 결과 화면을 다시 그릴 만큼만 추린 것(결제하러 갔다가 돌아오면 다시 검사하지 않고 보여 줌) */
+  function slim(M) {
+    var keep = [], open = [];
+    M.sentences.forEach(function (s, i) { if (M.open.indexOf(i) >= 0) { open.push(keep.length); keep.push(s); } });
+    M.sentences.forEach(function (s, i) { if (M.open.indexOf(i) < 0 && keep.length < M.open.length + 5 && s.t) keep.push({ t: String(s.t).slice(0, 300), lock: true }); });
+    return { sentences: keep, open: open, chars: M.chars, aiChars: M.aiChars, aiN: M.aiN, n: M.n, lv: M.lv, segN: M.segN, segAi: M.segAi, chat: M.chat, rate: M.rate, band: M.band, feats: M.feats, critName: M.critName };
+  }
+
+  /* ---------- 화면 ---------- */
+  var ST = { res: null, name: '', text: '', src: null, tool: null, paying: false };
+  function bk(k) { return { unfit: 'u', risk: 'r', safe: 's' }[k] || 'n'; }
+  function head(M) {
+    var r = M.rate, k = M.band.key;
+    if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 제출 전에 낮추세요', p: 'AI 작성 패턴이 많아 제출처 검사에서도 높게 나올 수 있어요.' };
+    if (k === 'risk') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮출 수 있어요', p: '일부 구간에 AI 작성 패턴이 몰려 있어요.' };
+    if (k === 'safe') return { h: 'AI 작성률 <em>' + r + '%</em>, 안전 구간이에요', p: '더 낮추고 싶을 때만 이용하세요.' };
+    return { h: '글이 짧아 판정하지 않았어요', p: J.SHORT + '자 이상 넣어 다시 검사해 주세요.' };
+  }
+  function judgeLine(M) {
+    var k = M.band.key;
+    if (k === 'unfit') return 'AI 작성 패턴이 많은 편이에요. 제출 전에 개선을 권해요.';
+    if (k === 'risk') return '일부 구간에 AI 작성 패턴이 몰려 있어요.';
+    if (k === 'safe') return 'AI 작성 패턴이 적은 편이에요.';
+    return '글이 짧으면 판정하지 않아요.';
+  }
+  function render(M, box) {
+    var c = bk(M.band.key), hd = head(M), locked = [], shown = [], can = M.band.key !== 'short';
+    M.sentences.forEach(function (s, i) { if (M.open.indexOf(i) >= 0) shown.push(i); });
+    var aiHidden = Math.max(0, M.aiN - shown.length);
+    M.sentences.forEach(function (s, i) { if (shown.indexOf(i) < 0 && locked.length < 5 && s.t) locked.push(s); });
+    var sHtml = shown.map(function (i, k) { var s = M.sentences[i]; return '<li class="kc-s is-open"><span class="kc-s__n">' + (k + 1) + '</span><p><mark>' + esc(s.t) + '</mark></p><em>AI 점수 ' + (s.p || 0) + '</em></li>'; }).join('');
+    var lHtml = locked.map(function (s, k) { return '<li class="kc-s"><span class="kc-s__n">' + (shown.length + k + 1) + '</span><p>' + esc(s.t) + '</p></li>'; }).join('');
+    var openF = M.feats.filter(function (f) { return !f.lock; }), lockF = M.feats.length - openF.length;
+    var why = (M.band.why || []).slice(0, 3).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+    var date = new Date();
+    var dstr = date.getFullYear() + '.' + (date.getMonth() + 1) + '.' + date.getDate();
+    var payBtn = function (from, label) { return '<button type="button" class="kc-cta__go" data-kc-pay="' + from + '">' + ico('bolt') + '<span>' + label + '</span></button>'; };
+    box.innerHTML =
+      '<div class="kc-res">' +
+        '<div class="kc-res__hd"><div><span class="kc-eb">FREE REPORT</span><h2>AI 작성률 진단 결과</h2></div>' +
+        '<button type="button" class="kc-res__again" data-kc-again>' + ico('redo') + '다른 글 검사</button></div>' +
+        '<div class="kc-res__grid">' +
+          '<article class="kc-rep kc-rise ' + 'is-' + c + '">' +
+            '<div class="kc-rep__top"><span class="kc-rep__logo">' + ico('rpt') + '</span><div class="kc-rep__nm"><b>' + esc(ST.name || '붙여 넣은 글') + '</b><small>' + n2(M.chars) + '자 · 문장 ' + n2(M.n) + '개 · ' + dstr + '</small></div>' +
+            (M.critName ? '<span class="kc-crit">' + esc(M.critName) + '</span>' : '') + '</div>' +
+            '<div class="kc-rep__body">' +
+              '<div class="kc-sum"><div class="kc-g" role="img" aria-label="AI 작성률 ' + M.rate + '퍼센트"><svg viewBox="0 0 188 188"><circle class="trk" cx="94" cy="94" r="80"/><circle class="val" cx="94" cy="94" r="80" data-kc-arc/></svg>' +
+              '<div class="kc-g__c"><b><span data-kc-num>0</span><small>%</small></b><span>AI 작성률</span></div></div>' +
+              '<div class="kc-judge"><span class="kc-pill">' + esc(M.band.ko) + '</span><h3>' + esc(M.band.label) + '</h3><p>' + esc(judgeLine(M)) + '</p>' +
+              '<div class="kc-scale" aria-hidden="true"><i></i><i></i><i></i><em data-kc-mark style="left:0%"></em></div>' +
+              '<div class="kc-scale__lb"><span>안전 0~19%</span><span>고위험 20~39%</span><span>부적합 40~100%</span></div></div></div>' +
+              '<div class="kc-stats"><div class="kc-stat"><small>AI 패턴 문장</small><b>' + n2(M.aiN) + '<i>/ ' + n2(M.n) + '문장</i></b></div>' +
+              '<div class="kc-stat"><small>AI 검출 구간</small><b>' + n2(M.segAi) + '<i>/ ' + n2(M.segN) + '구간</i></b></div>' +
+              '<div class="kc-stat"><small>AI 패턴 유형</small><b>' + n2(M.feats.length) + '<i>가지</i></b></div></div>' +
+              (why ? '<div class="kc-why"><b>판정 근거</b><ul>' + why + '</ul></div>' : '') +
+              (M.n ? '<div class="kc-sents"><div class="kc-sents__hd"><b>AI 패턴 문장</b><span>' + shown.length + '개 공개 · ' + n2(aiHidden) + '개 블라인드</span></div>' +
+                (sHtml ? '<ol class="kc-sl">' + sHtml + '</ol>' : '') +
+                (lHtml ? '<div class="kc-lockwrap"><ol class="kc-sl" aria-hidden="true">' + lHtml + '</ol>' +
+                  '<div class="kc-blind"><span class="kc-blind__ic">' + ico('lock') + '</span><b>AI 패턴 문장 ' + n2(aiHidden) + '개는 블라인드 처리됐어요</b>' +
+                  '<p>블라인드된 문장까지 한 번에 다듬어, 같은 형식의 파일로 드려요.</p>' +
+                  '<button type="button" data-kc-pay="blind">' + ico('bolt') + '지금 AI 작성률 낮추기</button></div></div>' : '') +
+              '</div>' : '') +
+              (M.feats.length ? '<div class="kc-feat"><b>이 글에서 보인 AI 패턴</b>' + openF.map(function (f) { return '<span class="kc-chip">' + esc(f.name) + '</span>'; }).join('') +
+                (lockF ? '<span class="kc-chip is-lock">' + ico('lock') + lockF + '가지 더</span>' : '') + '</div>' : '') +
+              '<p class="kc-rep__note">AI 작성률은 판별 모델이 문장마다 매긴 점수로 계산한 추정값이에요. 검사기마다 기준이 달라 다른 검사기의 수치와 다를 수 있고, 결과만으로 글쓴이를 단정하지 마세요.</p>' +
+            '</div>' +
+          '</article>' +
+          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 자동 개선">' +
+            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 자동 개선</span>' +
+            '<h3>' + hd.h + '</h3><p>' + esc(hd.p) + '</p>' +
+            (can ?
+              '<div class="kc-price">' + (CFG.was ? '<s class="kc-was"><span class="kc-sr">정가 </span>' + n2(CFG.was) + '원</s>' : '') + '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span></div>' +
+              '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
+              payBtn('cta', '지금 AI 작성률 낮추기') +
+              '<p class="kc-cta__fine">결과 파일은 화면과 메일로 받아요.</p>' +
+              '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
+              (PREM() ? '<div class="kc-cta__links"><a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" data-kc-chat="prem" target="_blank" rel="noopener">전문 에디터 직접 첨삭 · 프리미엄(별도 견적)' + ico('arrow') + '</a></div>' : '')
+              : '<button type="button" class="kc-cta__go" data-kc-again>' + ico('redo') + '<span>다시 검사하기</span></button>') +
+          '</aside>' +
+        '</div>' +
+      '</div>' +
+      (can ? '<div class="kc-dock" data-kc-dock><div class="kc-dock__v is-' + c + '"><b>' + M.rate + '%</b><small>' + esc(M.band.ko) + '</small></div><button type="button" data-kc-pay="dock">AI 작성률 낮추기 · ' + won() + '</button></div>' : '');
+    box.hidden = false;
+    var arc = $('[data-kc-arc]', box), num = $('[data-kc-num]', box), mark = $('[data-kc-mark]', box), L = 2 * Math.PI * 80;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (arc) arc.style.setProperty('--kcd', (L * M.rate / 100).toFixed(1) + ' ' + L.toFixed(1));
+        if (mark) mark.style.left = Math.max(1.5, Math.min(98.5, M.rate)) + '%';
+        var t0 = performance.now(), D = 1100;
+        (function tick(now) { var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); if (num) num.textContent = Math.round(M.rate * e); if (k < 1) requestAnimationFrame(tick); })(t0);
+      });
+    });
+    setTimeout(function () {   /* 탭이 뒤에 있어 그림 갱신이 멈춘 경우에도 마지막 값은 꼭 보이게 */
+      if (num) num.textContent = M.rate;
+      if (arc) arc.style.setProperty('--kcd', (L * M.rate / 100).toFixed(1) + ' ' + L.toFixed(1));
+      if (mark) mark.style.left = Math.max(1.5, Math.min(98.5, M.rate)) + '%';
+    }, 1600);
+    var dock = $('[data-kc-dock]', box), cta = $('.kc-cta__go', box), raf = 0;   /* 휴대폰: 결과를 보는 동안 결제 단추가 화면에 없으면 아래 고정 줄 */
+    function dockPaint() {
+      raf = 0; if (!dock) return;
+      if (box.hidden || !dock.isConnected) { skq(false); return; }
+      var vh = window.innerHeight, r = box.getBoundingClientRect(), c2 = cta ? cta.getBoundingClientRect() : null;
+      var ctaIn = c2 && c2.top < vh && c2.bottom > 0;
+      dock.classList.toggle('is-on', r.top < vh * 0.5 && r.bottom > vh * 0.4 && !ctaIn);
+      /* 사이트의 휴대폰 아래 빠른 메뉴(.skq)가 결제 줄을 덮지 않게: 결제 줄이 보이는 동안만 빠른 메뉴를 잠깐 숨김 */
+      if (skq(dock.classList.contains('is-on') && getComputedStyle(dock).display !== 'none')) dock.style.setProperty('padding-right', '14px', 'important');
+    }
+    if (dock) { window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(dockPaint); }, { passive: true }); setTimeout(dockPaint, 700); }
+  }
+
+  function skq(hide) {
+    var q = document.querySelectorAll('.skq');
+    for (var i = 0; i < q.length; i++) { if (hide) q[i].style.setProperty('display', 'none', 'important'); else q[i].style.removeProperty('display'); }
+    return q.length > 0;
+  }
+
+  /* ---------- 검사한 문서 보관(결제하고 돌아올 때까지 이 브라우저에만) ---------- */
+  function jobSave(M, text, src) {
+    var fileOk = !!(src && src.file && (src.text === text || canon(src.text) === text));   /* 올린 파일의 글 그대로일 때만 같은 형식으로 되돌림(고쳐 넣은 글은 새 워드 파일) */
+    var j = { v: 1, id: 'kc' + hstr(text) + text.length.toString(36), at: Date.now(), name: ST.name || '', chars: text.length,
+      kind: fileOk ? src.kind : '', hasDoc: fileOk ? !!src.hasDoc : false, cut: fileOk ? !!src.cut : false, cutAt: fileOk ? (src.cutAt || 0) : 0, file: fileOk,
+      rate: M.rate, band: M.band.key, slim: slim(M) };
+    if (!lset('kc_job', j)) { j.slim = null; lset('kc_job', j); }
+    return Promise.all([dbPut('t', text), dbPut('f', fileOk ? src.file : null)]).then(function (a) { if (a[0] == null) { try { sessionStorage.setItem('kc_t', text); } catch (e) { /* 그대로 */ } } return j; });
+  }
+  function jobGet() { var j = lget('kc_job'); if (j && j.v === 1 && j.id && Date.now() - (j.at || 0) < DAY) return j; return null; }
+  function jobText() { return dbGet('t').then(function (t) { if (typeof t === 'string' && t) return t; try { return sessionStorage.getItem('kc_t') || ''; } catch (e) { return ''; } }); }
+  function jobDrop() { lset('kc_job', null); dbPut('t', null); dbPut('f', null); try { sessionStorage.removeItem('kc_t'); } catch (e) { /* 그대로 */ } }
+
+  /* ---------- 결제로 ---------- */
+  function goPay(from) {
+    var M = ST.res;
+    if (!M || M.band.key === 'short' || ST.paying) return;
+    if (CFG.demo || !CFG.buy) { toast('데모에서는 결제로 넘어가지 않아요.'); return; }
+    ST.paying = true;
+    $$('[data-kc-pay]').forEach(function (b) { b.disabled = true; b.classList.add('is-wait'); });
+    try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcPay', { from: from || '', rate: M.rate, band: M.band.key, chars: M.chars }); } catch (e) { /* 그대로 */ }
+    var go = function () { location.href = CFG.buy; };
+    within(jobSave(M, ST.text, ST.src), 2500, null).then(go, go);
+    setTimeout(function () { ST.paying = false; $$('[data-kc-pay]').forEach(function (b) { b.disabled = false; b.classList.remove('is-wait'); }); }, 8000);   /* 뒤로 돌아온 경우 */
+  }
+
+  /* ---------- 프리미엄(사람이 직접 첨삭) 상담: 눈에 덜 띄는 곳에만 ---------- */
+  function chatMsg() {
+    var M = ST.res, L = [];
+    if (CFG.demo) L.push('[데모 테스트]');
+    if (M) { L.push('[' + BN() + ' 검사 결과] AI 작성률 ' + M.rate + '% · ' + M.band.ko + ' · ' + n2(M.chars) + '자'); }
+    L.push(PREM() ? '전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.' : '자동 개선 문의예요.');
+    return L.join('\n');
+  }
+  function toast(m) {
+    var host = $('.kc') || document.body, t = document.createElement('div');
+    t.className = 'kc-toast'; t.setAttribute('role', 'status'); t.textContent = m;
+    host.appendChild(t); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3600);
+  }
+  function copyText(s) {
+    try { if (navigator.clipboard) return navigator.clipboard.writeText(s); } catch (e) { /* 아래로 */ }
+    var ta = document.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e2) { /* 그대로 */ }
+    document.body.removeChild(ta);
+  }
+  function openChat(from, msg) {
+    var m = msg || chatMsg(), ok = false;
+    try {
+      if (typeof window.ChannelIO === 'function') {
+        window.ChannelIO('openChat', undefined, m); ok = true;
+        try { window.ChannelIO('track', 'KcConsult', { from: from || '' }); } catch (e1) { /* 그대로 */ }
+      }
+    } catch (e) { ok = false; }
+    if (!ok) { var u = CFG.chatUrl || 'https://skcdesk.channel.io/home'; if (/^mailto:/i.test(u)) { location.href = u + (u.indexOf('?') < 0 ? '?' : '&') + 'subject=' + encodeURIComponent(BN() + ' 문의') + '&body=' + encodeURIComponent(m); } else { copyText(m); window.open(u, '_blank', 'noopener'); } }
+  }
+  /* 부드럽게 움직이고, 탭이 뒤에 있어 전혀 움직이지 않았으면 그 자리로 바로 옮김 */
+  function smoothTo(y) {
+    y = Math.max(0, Math.round(y));
+    var y0 = window.pageYOffset;
+    try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+    setTimeout(function () { if (Math.abs(window.pageYOffset - y0) < 2 && Math.abs(y - y0) > 2) window.scrollTo(0, y); }, 1000);
+  }
+  /* 위에 고정된 머리(아임웹 sgkHeader) 높이만큼 띄워서 멈춤. 없으면 기본값 */
+  function hdGap(def) {
+    var hd = document.getElementById('sgkHeader');
+    if (hd) { var r = hd.getBoundingClientRect(); if (r.height && r.top <= 1 && r.bottom > 0) return Math.round(r.bottom) + 16; }
+    return def;
+  }
+  function scrollToEl(el, center) { if (el) smoothTo(el.getBoundingClientRect().top + window.pageYOffset - (center ? Math.max(120, hdGap(0) + 24) : hdGap(76))); }
+  /* 검사 칸으로 부드럽게 올라가 글 칸에 바로 입력. 아임웹 쪽의 # 링크 처리보다 먼저(잡기 단계) 받아 두 번 움직이지 않게 */
+  window.addEventListener('click', function (e) {
+    var top = e.target.closest && e.target.closest('a[href="#kcCheck"]');
+    if (!top || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var tl = document.getElementById('kcCheck'); if (!tl) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    smoothTo(tl.getBoundingClientRect().top + window.pageYOffset - hdGap(110));
+    setTimeout(function () { var x = $('[data-kc-ta]', tl); if (x && !x.closest('[hidden]')) { try { x.focus({ preventScroll: true }); } catch (er) { x.focus(); } } }, 650);
+  }, true);
+  document.addEventListener('click', function (e) {
+    var p = e.target.closest && e.target.closest('[data-kc-pay]');
+    if (p) { e.preventDefault(); goPay(p.getAttribute('data-kc-pay')); return; }
+    var b = e.target.closest && e.target.closest('[data-kc-chat]');
+    if (b) { e.preventDefault(); openChat(b.getAttribute('data-kc-chat'), b.getAttribute('data-kc-msg') || ''); return; }
+  });
+
+  /* 글 꺼내기 도구(textin.js)가 늦게 올 수 있어 잠깐 기다림(배포판은 kc-check.js 가 불러옴) */
+  function textIn() {
+    return new Promise(function (ok, no) {
+      var t0 = Date.now();
+      (function wait() {
+        if (window.AMTextIn && typeof window.AMTextIn.read === 'function') ok(window.AMTextIn);
+        else if (Date.now() - t0 > 9000) no(new Error('파일을 여는 도구를 불러오지 못했어요. 글을 복사해 붙여 넣어 주세요.'));
+        else setTimeout(wait, 150);
+      })();
+    });
+  }
+  /* 파일 → { name, kind, kindKo, text(20만 자까지), chars, cut, cutAt, hasDoc, file } */
+  function readFile(f) {
+    return textIn().then(function (T) { return T.read(f); }).then(function (r) {
+      var t = r.text || '', cut = 0;
+      if (t.length > MAXC) { var k = t.lastIndexOf('\n\n', MAXC); cut = k > MAXC * 0.6 ? k : MAXC; }
+      return { name: String(f.name || '파일').slice(0, 80), kind: r.kind || '', kindKo: r.kindKo || '', text: canon(cut ? t.slice(0, cut) : t), chars: t.length, cut: !!cut, cutAt: cut, hasDoc: !!r.doc, file: f };
+    });
+  }
+
+  /* ---------- 검사 칸 ---------- */
+  function init(tool) {
+    var ta = $('[data-kc-ta]', tool), go = $('[data-kc-go]', tool), cnt = $('[data-kc-count]', tool), inp = $('[data-kc-in]', tool), pick = $('[data-kc-pick]', tool);
+    var fileEl = $('[data-kc-file]', tool), busyEl = $('[data-kc-busy]', tool), errEl = $('[data-kc-err]', tool), runEl = $('[data-kc-run]', tool), doneEl = $('[data-kc-done]', tool), body = $('[data-kc-body]', tool);
+    var resBox = document.getElementById(tool.getAttribute('data-kc-res') || 'kcRes');
+    var busy = false, src = null;
+    tagCss(); tagSet(tool, 'idle');
+    tool.addEventListener('keydown', function (e) { var n = e.target && e.target.closest ? e.target.closest('.kc-tool__tag[data-kc-new]') : null; if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reset(); } });
+    function err(m) { if (!errEl) return; errEl.textContent = m || ''; errEl.hidden = !m; }
+    function count() {
+      var n = canon(ta.value).length;
+      cnt.textContent = n2(n) + '자' + (n && n < J.SHORT ? ' · ' + J.SHORT + '자부터 검사' : '');
+      cnt.classList.toggle('is-ok', n >= J.SHORT);
+      go.disabled = busy || n < J.SHORT;
+    }
+    function chip() {
+      if (!fileEl) return;
+      if (!src) { fileEl.hidden = true; fileEl.innerHTML = ''; return; }
+      fileEl.hidden = false;
+      fileEl.innerHTML = '<span class="kc-file__ic">' + ico('file') + '</span><span class="kc-file__nm"><b>' + esc(src.name) + '</b><small>' + esc(src.kindKo || '파일') + ' · ' + n2(src.chars) + '자' + (src.cut ? '(앞 20만 자까지)' : '') + '</small></span><button type="button" class="kc-file__x" data-kc-unfile aria-label="올린 파일 빼기">' + ico('x') + '</button>';
+    }
+    function takeFile(f) {
+      if (!f || busy) return;
+      err('');
+      busyEl.hidden = false; $('span', busyEl).textContent = '“' + String(f.name || '파일').slice(0, 30) + '”에서 글을 꺼내는 중';
+      readFile(f).then(function (s) {
+        busyEl.hidden = true;
+        ta.value = s.text; src = s; ST.name = s.name; chip(); count();
+        if (canon(ta.value).length >= J.SHORT) start();   /* 파일을 올리면 바로 검사 */
+      }).catch(function (e) { busyEl.hidden = true; err((e && e.message) || '파일에서 글을 꺼내지 못했어요. 글을 복사해 붙여 넣어 주세요.'); });
+    }
+    ta.addEventListener('input', function () { if (src && !ta.value) { src = null; ST.name = ''; chip(); } count(); });
+    if (pick) pick.addEventListener('change', function () { takeFile(pick.files && pick.files[0]); pick.value = ''; });
+    tool.addEventListener('click', function (e) {
+      if (e.target.closest('[data-kc-unfile]')) { src = null; ST.name = ''; ta.value = ''; chip(); count(); ta.focus(); }
+      if (e.target.closest('[data-kc-sample]')) { src = null; ST.name = '예시 글(논문 서론 · 일기)'; chip(); ta.value = SAMPLE; count(); }
+      if (e.target.closest('[data-kc-new]')) { reset(); }
+      if (e.target.closest('[data-kc-view]') && resBox) { scrollToEl(resBox); }
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) { inp.addEventListener(ev, function (e) { e.preventDefault(); if (!busy) inp.classList.add('is-drag'); }); });
+    ['dragleave', 'dragend'].forEach(function (ev) { inp.addEventListener(ev, function (e) { if (e.target === inp || !inp.contains(e.relatedTarget)) inp.classList.remove('is-drag'); }); });
+    inp.addEventListener('drop', function (e) { e.preventDefault(); inp.classList.remove('is-drag'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) takeFile(f); });
+    if (resBox) resBox.addEventListener('click', function (e) { if (e.target.closest('[data-kc-again]')) { reset(); scrollToEl(tool, true); } });
+
+    function reset() {
+      ST.res = null; ST.text = ''; ST.src = null; src = null; ST.name = ''; ta.value = ''; chip(); err(''); jobDrop();
+      var fn0 = lget('kc_fin'); if (fn0 && !fn0.hide) { fn0.hide = 1; lset('kc_fin', fn0); }
+      if (doneEl) doneEl.hidden = true; if (body) body.hidden = false;
+      var fl = $('[data-kc-flow]', tool); if (fl) fl.hidden = true; flowHead(false); tagSet(tool, 'idle');
+      if (resBox) { resBox.hidden = true; resBox.innerHTML = ''; }
+      skq(false);
+      count(); setTimeout(function () { try { ta.focus(); } catch (e) { /* 그대로 */ } }, 60);
+    }
+    function doneCard(M) {
+      if (body) body.hidden = true;
+      if (!doneEl) return;
+      doneEl.hidden = false; tagSet(tool, 'new');
+      var X = CFG.txt || {}, tx = function (k, d) { return esc(X[k] || d); };
+      doneEl.innerHTML = '<span class="kc-pill is-' + bk(M.band.key) + '">' + (M.band.key === 'unfit' && X.unfit ? esc(X.unfit) : esc(M.band.ko)) + '</span><span class="kc-done__v is-' + bk(M.band.key) + '" style="color:var(--kcb)">' + M.rate + '<small>%</small></span>' +
+        '<p>' + tx('done', 'AI 작성률 검사를 마쳤어요.') + '</p>' +
+        '<div class="kc-done__row">' + (M.band.key !== 'short' ? '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-pay="done">' + ico('bolt') + tx('go', '지금 AI 작성률 낮추기') + '</button>' : '') +
+        '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-view>' + ico('down') + tx('view', '결과 보기') + '</button><button type="button" class="kc-btn2 kc-btn2--w" data-kc-new>' + ico('redo') + tx('again', '다른 글') + '</button></div>';
+    }
+
+    /* 진행 화면 */
+    var R = { shown: 0, target: 0, timer: 0 };
+    function runSet(stepNo, partTxt) {
+      $$('[data-s]', runEl).forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < stepNo ? 'is-done' : s === stepNo ? 'is-on' : ''; });
+      var sm = $('[data-kc-part]', runEl); if (sm) sm.textContent = partTxt || '';
+    }
+    function runPaint() {
+      var c = $('.val', runEl), b = $('[data-kc-pct]', runEl);
+      if (c) c.style.setProperty('--kcr', (3.02 * R.shown).toFixed(1) + ' 302');
+      if (b) b.innerHTML = Math.round(R.shown) + '<small>%</small>';
+    }
+    function runStart(total) {
+      runEl.hidden = false; R.shown = 0; R.target = 12; runSet(1, ''); runPaint();
+      clearInterval(R.timer);
+      R.timer = setInterval(function () { if (R.shown < R.target) R.shown = Math.min(R.target, R.shown + Math.max(0.4, (R.target - R.shown) * 0.08)); else if (R.target < 92) R.target += 0.25; runPaint(); }, 60);
+      setTimeout(function () { if (!runEl.hidden) { runSet(2, total > 1 ? '0/' + total + ' 구간' : ''); R.target = Math.max(R.target, 22); } }, 650);
+    }
+    function runStep(done, total) { R.target = Math.max(R.target, 22 + 62 * done / total); runSet(2, total > 1 ? done + '/' + total + ' 구간' : ''); }
+    function runEnd(ok) {
+      return new Promise(function (res) {
+        if (!ok) { clearInterval(R.timer); runEl.hidden = true; res(); return; }
+        runSet(3, ''); R.target = 100;
+        setTimeout(function () { R.shown = 100; runPaint(); runSet(4, ''); setTimeout(function () { clearInterval(R.timer); runEl.hidden = true; res(); }, 420); }, 520);
+      });
+    }
+
+    function start() {
+      var t = canon(ta.value);
+      if (busy || t.length < J.SHORT) return;
+      if (!API) { err('검사 서버 주소가 없어요.'); return; }
+      if (t.length > MAXC) { var k = t.lastIndexOf('\n\n', MAXC); t = t.slice(0, k > MAXC * 0.6 ? k : MAXC); }
+      busy = true; err(''); go.disabled = true;
+      var parts = chunk(t).parts, s0 = src;
+      runStart(parts.length);
+      par(parts, checkPart, function (d, n) { runStep(d, n); }).then(function (rs) {
+        var M = merge(rs);
+        ST.res = M; ST.text = t; ST.src = s0;
+        jobSave(M, t, s0);   /* 결제하러 가기 전에 미리(휴대폰은 넘어갈 때 저장이 끊길 수 있어) */
+        return runEnd(true).then(function () {
+          busy = false;
+          doneCard(M);
+          if (resBox) { render(M, resBox); setTimeout(function () { scrollToEl(resBox); }, 80); }
+          try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcFreeCheck', { rate: M.rate, band: M.band.key, chars: M.chars }); } catch (e) { /* 그대로 */ }
+        });
+      }).catch(function (e) {
+        runEnd(false).then(function () {
+          busy = false; count();
+          var m = (e && e.message) || '';
+          if (e && e.name === 'AbortError') m = '응답이 늦어 멈췄어요. 잠시 뒤 다시 시도해 주세요.';
+          err(m || '검사하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        });
+      });
+    }
+    go.addEventListener('click', start);
+    count();
+    return { tool: tool, body: body, doneEl: doneEl, resBox: resBox, reset: reset, doneCard: doneCard, setName: function (n) { ST.name = n; } };
+  }
+
+  /* ================= 결제 뒤: 결제 확인 → 문서 개선 → 파일 ================= */
+  var F = { no: '', k: '', pass: '', mail: '', text: '', job: null, file: null, src: null, T: null, el: null, timer: 0, tries: 0, t0: 0, stop: false, busy: false, hop: false };
+  var STEPS = ['결제 확인', '문서 개선', '파일 만들기'];
+  function flowEl() {
+    if (F.el && F.el.isConnected) return F.el;
+    var T = F.T, d = document.createElement('div');
+    d.className = 'kc-run kc-flow'; d.setAttribute('data-kc-flow', ''); d.setAttribute('aria-live', 'polite');
+    d.innerHTML = '<div class="kc-flow__run" data-kc-frun><div class="kc-run__ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="trk" cx="56" cy="56" r="48"/><circle class="val" cx="56" cy="56" r="48"/></svg><b data-kc-fpct>0<small>%</small></b></div>' +
+      '<p class="kc-run__t" data-kc-ft></p>' +
+      '<ol class="kc-run__steps">' + STEPS.map(function (s, i) { return '<li data-s="' + (i + 1) + '"><i></i>' + s + (i === 1 ? '<small data-kc-fpart></small>' : '') + '</li>'; }).join('') + '</ol>' +
+      '<p class="kc-run__note" data-kc-fnote></p></div>' +
+      '<div class="kc-flow__ask" data-kc-fask hidden></div>';
+    T.tool.appendChild(d); F.el = d;
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-kc-fretry]')) { flowGo(); }
+      if (e.target.closest('[data-kc-fmail]')) { var i = $('[data-kc-fmailin]', d), v = i ? String(i.value || '').trim().toLowerCase() : ''; if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { F.mail = v; flowGo(); } else if (i) i.focus(); }
+      if (e.target.closest('[data-kc-fexit]')) { flowExit(); }
+    });
+    d.addEventListener('change', function (e) { var p = e.target.closest && e.target.closest('[data-kc-fpick]'); if (p && p.files && p.files[0]) flowFile(p.files[0]); });
+    return d;
+  }
+  var P = { shown: 0, target: 0, timer: 0 };
+  function flowPaint() {
+    var d = F.el; if (!d) return;
+    var c = $('.val', d), b = $('[data-kc-fpct]', d);
+    if (c) c.style.setProperty('--kcr', (3.02 * P.shown).toFixed(1) + ' 302');
+    if (b) b.innerHTML = Math.round(P.shown) + '<small>%</small>';
+  }
+  function flowHead(on) {
+    var T = F.T, b = T && T.tool ? $('.kc-tool__bar', T.tool) : null; if (!b) return;
+    var l = $('.kc-tool__live', b);
+    if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 자동 개선'; tagSet(T.tool, 'flow'); }
+    else if (F.head) { if (l) l.innerHTML = F.head[0]; F.head = null; tagSet(T.tool, T.doneEl && !T.doneEl.hidden ? 'new' : 'idle'); }
+  }
+  /* 검사 칸 오른쪽 위 이름표: idle 처음 화면(쪽 이름표, '무료 정밀 검사'면 숨김) · new 결과가 나온 뒤 '새 문서 검사' 단추 · flow 자동 개선 중 '자동 진행' */
+  function tagCss() {
+    if (document.getElementById('kc-tag-css')) return;
+    var s = document.createElement('style'); s.id = 'kc-tag-css';
+    s.textContent = 'html body .kc .kc-tool__bar .kc-tool__tag.is-new{display:inline-flex!important;align-items:center!important;gap:5px!important;cursor:pointer!important;user-select:none!important;transition:background-color .15s!important}' +
+      'html body .kc .kc-tool__bar .kc-tool__tag.is-new:hover{background:#d6f0e3!important}' +
+      'html body .kc .kc-tool__bar .kc-tool__tag.is-new:focus-visible{outline:2px solid #0b7a4b!important;outline-offset:2px!important}' +
+      'html body .kc .kc-tool__bar .kc-tool__tag.is-new svg{display:block!important;width:13px!important;height:13px!important;flex:none!important}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function tagSet(tool, mode) {
+    var g = tool ? $('.kc-tool__bar .kc-tool__tag', tool) : null; if (!g) return;
+    if (!g.hasAttribute('data-kc-tag0')) g.setAttribute('data-kc-tag0', g.textContent || '');
+    var t0 = g.getAttribute('data-kc-tag0');
+    g.classList.remove('is-new'); g.removeAttribute('data-kc-new'); g.removeAttribute('role'); g.removeAttribute('tabindex');
+    g.style.removeProperty('display');
+    if (mode === 'new') { g.classList.add('is-new'); g.setAttribute('data-kc-new', ''); g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.innerHTML = ico('redo') + '새 문서 검사'; }
+    else if (mode === 'flow') g.textContent = '자동 진행';
+    else { g.textContent = t0; if (!t0 || t0 === '무료 정밀 검사') g.style.setProperty('display', 'none', 'important'); }
+  }
+  function flowShow(step, title, note, part) {
+    var T = F.T, d = flowEl(); flowHead(true);
+    if (T.body) T.body.hidden = true; if (T.doneEl) T.doneEl.hidden = true;
+    d.hidden = false; $('[data-kc-frun]', d).hidden = false; $('[data-kc-fask]', d).hidden = true;
+    $$('[data-s]', d).forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < step ? 'is-done' : s === step ? 'is-on' : ''; });
+    $('[data-kc-ft]', d).textContent = title || '';
+    $('[data-kc-fnote]', d).textContent = note == null ? '창을 닫아도 메일의 단추로 이어서 받을 수 있어요.' : note;
+    var sm = $('[data-kc-fpart]', d); if (sm) sm.textContent = part || '';
+    if (!P.timer) P.timer = setInterval(function () { if (P.shown < P.target) P.shown = Math.min(P.target, P.shown + Math.max(0.3, (P.target - P.shown) * 0.08)); flowPaint(); }, 60);
+  }
+  function flowAsk(html) {
+    var T = F.T, d = flowEl(); flowHead(true);
+    if (T.body) T.body.hidden = true; if (T.doneEl) T.doneEl.hidden = true;
+    d.hidden = false; $('[data-kc-frun]', d).hidden = true;
+    var a = $('[data-kc-fask]', d); a.hidden = false; a.innerHTML = html;
+    clearInterval(P.timer); P.timer = 0;
+  }
+  function askMsg(icon, title, text, btns) {
+    flowAsk('<span class="kc-flow__ic">' + ico(icon) + '</span><b>' + esc(title) + '</b>' + (text ? '<p>' + text + '</p>' : '') + (btns ? '<div class="kc-flow__row">' + btns + '</div>' : ''));
+  }
+  var BTN_RETRY = '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '다시 확인</button>';
+  function btnChat(msg) { return '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-chat="flow" data-kc-msg="' + esc(msg) + '">' + ico('chat') + '문의하기</button>'; }
+  function flowExit() { F.stop = true; clearTimeout(F.timer); lset('kc_run', null); flowHead(false); if (F.el) F.el.hidden = true; if (F.T && F.T.body) F.T.body.hidden = false; }
+  function runSave() { lset('kc_run', { no: F.no, k: F.k, pass: F.pass, mail: F.mail, at: Date.now() }); }
+
+  /* 들어온 길: ?kcpaid=주문 번호(&k=메일 단추의 열쇠) · ?kc=코드 · 하던 일 이어서(kc_run) */
+  function route(T) {
+    var q = null; try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
+    var no = q ? String(q.get('kcpaid') || '').replace(/\D/g, '').slice(0, 20) : '', k = q ? String(q.get('k') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40) : '';
+    var code = q ? String(q.get('kc') || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 16) : '', hopped = !!(q && q.get('x'));
+    if (no || code) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e2) { /* 그대로 */ } }
+    var run = lget('kc_run');
+    if (run && Date.now() - (run.at || 0) > 3 * DAY) { run = null; lset('kc_run', null); }
+    if (!no && !code && run && (run.no || run.pass)) { no = run.no || ''; k = run.k || ''; code = run.no ? '' : (run.pass || ''); }
+    if (!no && !code) return false;
+    F.T = T; F.no = no; F.k = k; F.hop = hopped; F.pass = code && code.length === 16 ? code : (run && run.no === no && run.pass ? run.pass : '');
+    var ord = lget('kc_ord');
+    F.mail = (ord && ord.no === no && ord.mail) ? String(ord.mail).toLowerCase() : (run && run.no === no && run.mail ? run.mail : '');
+    F.stop = false; F.tries = 0; F.t0 = Date.now(); P.shown = 0; P.target = 6;
+    var fin = lget('kc_fin');
+    if (fin && ((no && fin.no === no) || (code && fin.pass === code)) && Date.now() - (fin.at || 0) < 7 * DAY) { finShow(fin, true); return true; }
+    flowShow(1, '결제를 확인하고 있어요'); scrollToEl(T.tool, true);
+    F.job = jobGet();
+    /* 주문서의 파일 칸에서 손님이 직접 고른 파일이 있으면(공통 코드가 kc_db 의 'o' 에 둠) 그 파일로 시작 */
+    (no && ord && ord.no === no && ord.pick ? within(dbGet('o'), 3000, null) : Promise.resolve(null)).then(function (o) {
+      if (o && o.no === no && o.f && o.f.name && typeof o.f.size === 'number') {
+        dbPut('o', null); ord.pick = 0; lset('kc_ord', ord);
+        flowFile(o.f); return null;
+      }
+      return F.job ? within(jobText(), 4000, '') : '';
+    }).then(function (t) {
+      if (t === null) return;
+      if (F.job && t && t.length === F.job.chars) { F.text = t; ST.name = F.job.name || ''; }
+      else F.job = null;
+      /* 메일 단추로 왔는데 이 주소에 검사한 문서가 없으면, www 가 붙은(또는 빠진) 주소에 있을 수 있어 한 번 넘어가 봄 */
+      if (!F.text && F.no && F.k && !hopped && /^(www\.)?skkc\.co\.kr$/.test(location.hostname)) {
+        var other = location.hostname.indexOf('www.') === 0 ? location.hostname.slice(4) : 'www.' + location.hostname;
+        location.replace('https://' + other + location.pathname + '?kcpaid=' + F.no + '&k=' + F.k + '&x=1'); return;
+      }
+      flowGo();
+    });
+    return true;
+  }
+  function flowGo() {
+    if (F.stop) return;
+    clearTimeout(F.timer);
+    if (!F.no) { afterPass(); return; }   /* 코드로 바로 온 경우 */
+    flowShow(1, '결제를 확인하고 있어요'); P.target = Math.max(P.target, 8);
+    var body = { action: 'am.kcclaim', _o: location.hostname, cid: cid(), no: F.no };
+    if (F.mail) body.mail = F.mail; if (F.k) body.k = F.k; if (F.text) body.chars = F.text.length;
+    post(body, 60000).then(function (r) {
+      if (F.stop) return;
+      if (!r || !r.ok) {
+        if (r && r.code === 'BUSY') { F.timer = setTimeout(flowGo, 15000); return; }
+        askMsg('chat', '결제를 확인하지 못했어요', esc((r && r.message) || '잠시 뒤 다시 시도해 주세요.'), BTN_RETRY + btnChat(BN() + ' 자동 개선 결제 확인이 안 돼요. 주문 번호 ' + F.no)); return;
+      }
+      var s = r.state;
+      if (s === 'ready') { F.pass = String(r.pass || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); F.left = +r.left || 0; F.done = !!r.done; runSave(); afterPass(); return; }
+      if (s === 'need') { askFile(); return; }
+      if (s === 'wait') {
+        F.tries++;
+        var el = Date.now() - F.t0;
+        if (el > 12 * 60000) { askMsg('redo', '결제 확인이 늦어지고 있어요', '결제가 끝났다면 잠시 뒤 다시 확인해 주세요. 메일의 단추로도 이어서 받을 수 있어요.', BTN_RETRY + btnChat(BN() + ' 자동 개선 결제 확인이 늦어요. 주문 번호 ' + F.no)); return; }
+        flowShow(1, '결제를 확인하고 있어요', el > 40000 ? '결제 확인이 조금 늦어지고 있어요. 잠시만 기다려 주세요.' : null);
+        F.timer = setTimeout(flowGo, el < 60000 ? 2500 : 8000); return;
+      }
+      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 단추를 보내 드려요. 이 창을 열어 두면 자동으로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
+      if (s === 'mailed') {
+        flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>주문할 때 적은 이메일을 넣어 주세요</b><p>결제 완료 안내 메일의 단추를 눌러도 돼요.</p>' +
+          '<div class="kc-flow__row"><input type="email" class="kc-flow__in" data-kc-fmailin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-fmail>확인</button></div>');
+        return;
+      }
+      if (s === 'lost') { askMsg('chat', '주문을 다시 여는 데 문제가 생겼어요', '바로 확인해 드릴게요. 문의하기를 눌러 주세요.', btnChat(BN() + ' 자동 개선 주문을 다시 열 수 없다고 나와요. 주문 번호 ' + F.no)); return; }
+      /* none · bad */
+      lset('kc_run', null);
+      askMsg('chat', s === 'bad' ? '취소된 주문이에요' : '자동 개선 주문을 찾지 못했어요', '', '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-fexit>검사 화면으로</button>' + btnChat(BN() + ' 자동 개선 주문 확인이 필요해요. 주문 번호 ' + F.no));
+    }, function () {
+      if (F.stop) return;
+      F.tries++;
+      if (F.tries > 40) { askMsg('redo', '연결이 고르지 않아요', '인터넷 연결을 확인한 뒤 다시 눌러 주세요.', BTN_RETRY); return; }
+      F.timer = setTimeout(flowGo, 4000);
+    });
+  }
+  function askFile() {
+    flowAsk('<span class="kc-flow__ic">' + ico('up') + '</span><b>개선할 문서를 올려 주세요</b><p>결제할 때 검사한 파일을 올리면 바로 시작돼요.</p>' +
+      '<div class="kc-flow__row"><label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label></div><p class="kc-flow__err" data-kc-ferr hidden></p>');
+  }
+  function flowFile(f) {
+    var er = $('[data-kc-ferr]', F.el); if (er) { er.hidden = true; }
+    flowShow(1, '문서를 읽고 있어요', '');
+    readFile(f).then(function (s) {
+      if (s.text.length < J.SHORT) throw new Error('글이 너무 짧아요. 다른 파일을 올려 주세요.');
+      F.src = s; F.text = s.text; ST.name = s.name;
+      F.job = { v: 1, id: 'kc' + hstr(s.text) + s.text.length.toString(36), at: Date.now(), name: s.name, chars: s.text.length, kind: s.kind, hasDoc: s.hasDoc, cut: s.cut, cutAt: s.cutAt, file: true, rate: null, band: '', slim: null };
+      lset('kc_job', F.job); dbPut('t', s.text); dbPut('f', f);
+      flowGo();
+    }).catch(function (e) { askFile(); var er2 = $('[data-kc-ferr]', F.el); if (er2) { er2.textContent = (e && e.message) || '파일에서 글을 꺼내지 못했어요.'; er2.hidden = false; } });
+  }
+  function afterPass() {
+    if (!F.pass || F.pass.length !== 16) { askMsg('chat', '주문 코드를 확인하지 못했어요', '', btnChat(BN() + ' 자동 개선 코드 확인이 필요해요.')); return; }
+    if (!F.text) { askFile(); return; }
+    var C = chunk(F.text), need = costOf(C.parts);
+    var go = function (left) {
+      if (left != null && need > left) {
+        dbGet('out').then(function (o) {   /* 이미 받은 조각이 있으면(이어서 하기) 모자라지 않을 수 있음 */
+          var have = o && o.id === F.job.id && o.pass === F.pass ? Object.keys(o.done || {}).length : 0;
+          if (have >= C.parts.length || costOf(C.parts.filter(function (p, i) { return !(o && o.id === F.job.id && o.pass === F.pass && o.done && o.done[i]); })) <= left) { humRun(C); return; }
+          askMsg('file', F.done ? '이 주문의 문서 개선은 끝났어요' : '결제할 때 검사한 문서와 분량이 달라요', F.done ? '메일로 보낸 파일을 확인해 주세요.' : '검사한 그 파일을 올려 주세요.',
+            (F.done ? '' : '<label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md"></label>') + btnChat(BN() + ' 자동 개선 문서 분량 문의예요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
+        });
+        return;
+      }
+      humRun(C);
+    };
+    if (typeof F.left === 'number' && F.no) { go(F.left); return; }
+    post({ action: 'am.pass', _o: location.hostname, cid: cid(), pass: F.pass }, 45000).then(function (r) {
+      if (!r || !r.ok || !r.pass) { askMsg('chat', '주문 코드를 확인하지 못했어요', esc((r && r.message) || ''), BTN_RETRY + btnChat(BN() + ' 자동 개선 코드 확인이 필요해요.')); return; }
+      runSave(); go(typeof r.pass.cr === 'number' ? r.pass.cr : null);
+    }, function () { go(null); });
+  }
+  function aiSlim(a) { a = a || {}; return { chars: a.chars || 0, aiChars: a.aiChars || 0, aiN: a.aiN || 0, n: a.n || 0, lv: a.lv || null, segN: a.segN || 0, segAi: a.segAi || 0, chat: a.chat || 0, band: a.band || null }; }
+  function humRun(C) {
+    if (F.busy) return; F.busy = true;
+    var id = F.job.id, total = C.parts.length, done = {}, tn = 'auto', nDone = 0, saveT = 0, auto = 0;
+    var paint = function () { P.target = Math.max(P.target, 10 + 78 * nDone / total); flowShow(2, 'AI 작성률을 낮추고 있어요', null, total > 1 ? nDone + '/' + total + ' 구간' : ''); };
+    var save = function (now) { clearTimeout(saveT); var w = function () { dbPut('out', { id: id, pass: F.pass, tn: tn, done: done, at: Date.now() }); }; if (now) w(); else saveT = setTimeout(w, 400); };
+    var run = function () {
+      paint();
+      return parTone(C.parts, function (part, i) {
+        if (done[i]) return Promise.resolve(done[i]);
+        var body = { action: 'am.humanize', _o: location.hostname, cid: cid(), text: part, tone: tn, variant: 0, pass: F.pass, rid: id + '.' + i };
+        return hedge(body, 150000).then(function (r) {
+          if (!r || !r.ok) throw r || { message: '' };
+          if (tn === 'auto' && r.tone) tn = r.tone;
+          done[i] = { text: r.text == null ? part : String(r.text), a: aiSlim(r.ai), b: aiSlim(r.aiAfter) };
+          nDone++; paint(); save(false);
+          return done[i];
+        });
+      }, function () { return tn !== 'auto'; });
+    };
+    /* 높게 남은 구간만 한 번 더 다듬음(손님에게는 한 번의 개선). 남은 분량 안에서만 하고, 안 되면 첫 결과 그대로 끝냄 */
+    var second = function (rs) {
+      var cand = [], rateOf = function (b) { return b && b.chars ? b.aiChars / b.chars * 100 : 0; };
+      rs.forEach(function (r, i) { var c = rateOf(r.b); if (!r.p2 && c >= J.RISK_RATE && r.text && r.text.length >= J.SHORT) cand.push([i, c]); });
+      if (!cand.length) return Promise.resolve(rs);
+      cand.sort(function (x, y) { return y[1] - x[1]; });
+      return post({ action: 'am.pass', _o: location.hostname, cid: cid(), pass: F.pass }, 30000).then(function (r) { return r && r.ok && r.pass && typeof r.pass.cr === 'number' ? r.pass.cr : 0; }, function () { return 0; }).then(function (left) {
+        var pick = [];
+        cand.forEach(function (x) { var c = costOf([rs[x[0]].text]); if (c <= left) { left -= c; pick.push(x[0]); } });
+        if (!pick.length) return rs;
+        P.target = Math.max(P.target, 89); flowShow(2, 'AI 작성률을 낮추고 있어요', '높게 남은 구간을 더 다듬고 있어요.', '');
+        return parTone(pick, function (i) {
+          var keep = function () { rs[i].p2 = 1; done[i] = rs[i]; save(false); };
+          return hedge({ action: 'am.humanize', _o: location.hostname, cid: cid(), text: rs[i].text, tone: tn, variant: 0, pass: F.pass, rid: id + '.' + i + '.b' }, 150000).then(function (r) {
+            if (r && r.ok && r.text != null) { var nb = aiSlim(r.aiAfter); if (nb.chars && rateOf(nb) < rateOf(rs[i].b)) { rs[i].text = String(r.text); rs[i].b = nb; } }
+            keep();
+          }, keep);
+        }, null).then(function () { return rs; }, function () { return rs; });
+      });
+    };
+    dbGet('out').then(function (o) {
+      if (o && o.id === id && o.pass === F.pass && o.done) { done = o.done; tn = o.tn || 'auto'; nDone = Object.keys(done).length; }
+      var attempt = function () {
+        return run().then(second).then(function (rs) {
+          save(true);
+          var text = rs.map(function (r, i) { return (i ? C.seps[i - 1] : '') + r.text; }).join('');
+          var A = merge(rs.map(function (r) { return { ai: r.b }; })), B = merge(rs.map(function (r) { return { ai: r.a }; }));
+          var before = F.job && typeof F.job.rate === 'number' ? F.job.rate : B.rate;
+          return finish(text, before, A.rate, A.band);
+        }, function (e) {
+          save(true);
+          var code = e && e.code;
+          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 자동 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS') { F.busy = false; askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 자동 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (auto++ < 3) { flowShow(2, 'AI 작성률을 낮추고 있어요', '연결이 잠깐 끊겼어요. 받은 곳부터 이어서 해요.', total > 1 ? nDone + '/' + total + ' 구간' : ''); return new Promise(function (ok) { setTimeout(ok, 3500 * auto); }).then(attempt); }
+          F.busy = false;
+          askMsg('redo', '잠시 멈췄어요', '받은 곳부터 이어서 해요. 다시 눌러 주세요.', '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '이어서 하기</button>' + btnChat(BN() + ' 자동 개선이 중간에 멈췄어요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
+        });
+      };
+      return attempt();
+    });
+  }
+  /* 같은 형식의 파일 만들기: 한글 · 워드는 원본 위에서 바뀐 문단만, PDF 는 새 PDF, 텍스트는 그대로, 붙여 넣은 글은 워드 */
+  function buildFile(text) {
+    var job = F.job || {}, base = String(job.name || '문서').replace(/\.[^.]+$/, '').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
+    var name = function (ext) { return base + '_' + (CFG.fileTag || '카피클린') + '.' + ext; };
+    var getFile = function () { return F.src && F.src.file ? Promise.resolve(F.src.file) : dbGet('f'); };
+    return textIn().then(function (T) {
+      return getFile().then(function (file) {
+        var tail = function () { return job.cut && file ? T.read(file).then(function (r) { return text + String(r.text || '').slice(job.cutAt || 0); }, function () { return text; }) : Promise.resolve(text); };
+        var docx = function () { return T.newDocx(text, base).then(function (b) { return { blob: b, name: name('docx'), ext: 'docx', kept: 0 }; }); };
+        if (!file || !kind) return docx();
+        if (kind === 'txt' || kind === 'md') return tail().then(function (t) { return { blob: new Blob([t.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }), name: name(kind), ext: kind, kept: 0 }; });
+        if (kind === 'pdf') return tail().then(function (t) { return T.newPdf(t, base); }).then(function (b) { return { blob: b, name: name('pdf'), ext: 'pdf', kept: 0 }; }, docx);
+        if (job.hasDoc && (kind === 'hwp' || kind === 'hwpx' || kind === 'docx')) {
+          return T.read(file).then(function (src) { return T.exportSame(src, text, { cutAt: job.cut ? job.cutAt : 0 }); }).then(function (r) {
+            if (r && r.blob) return { blob: r.blob, name: name(r.ext || kind), ext: r.ext || kind, kept: r.kept || 0 };
+            return docx();
+          }, docx);
+        }
+        return docx();
+      });
+    });
+  }
+  function saveBlob(blob, name) {
+    try { if (window.AMTextIn && typeof window.AMTextIn.save === 'function') { window.AMTextIn.save(blob, name); return true; } } catch (e) { /* 아래로 */ }
+    try { var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name || 'copyclean'; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(u); } catch (e2) { /* 그대로 */ } }, 1500); return true; } catch (e3) { return false; }
+  }
+  function b64(blob) {
+    return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { var s = String(fr.result || ''), i = s.indexOf(','); ok(i >= 0 ? s.slice(i + 1) : ''); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(blob); });
+  }
+  var FIN = { blob: null, name: '', text: '' };
+  function finish(text, before, after, band) {
+    P.target = 92; flowShow(3, '파일을 만들고 있어요', '');
+    return buildFile(text).then(function (o) { return o; }, function () { return null; }).then(function (o) {
+      F.busy = false;
+      P.target = 100; P.shown = 100; flowPaint();
+      FIN = { blob: o && o.blob, name: o ? o.name : '', text: text };
+      var fin = { no: F.no, pass: F.pass, at: Date.now(), name: o ? o.name : '', ext: o ? o.ext : '', before: before, after: after, band: band ? band.key : '', kept: o ? o.kept : 0, to: '', mail: '' };
+      lset('kc_fin', fin); lset('kc_run', null);
+      dbPut('res', { no: F.no, pass: F.pass, blob: o && o.blob, name: fin.name, text: text });
+      lset('kc_job', null); dbPut('t', null); dbPut('f', null); dbPut('out', null); try { sessionStorage.removeItem('kc_t'); } catch (eS) { /* 그대로 */ }
+      finShow(fin, false);
+      if (o && o.blob) saveBlob(o.blob, o.name);
+      sendMail(fin);
+      try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcDone', { before: before, after: after, chars: text.length }); } catch (e2) { /* 그대로 */ }
+    });
+  }
+  function sendMail(fin) {
+    var st = function (m, cls) { var e = $('[data-kc-mailst]'); if (e) { e.innerHTML = m; e.className = 'kc-fin__mail' + (cls ? ' ' + cls : ''); } };
+    if (!FIN.blob) { st('', ''); return; }
+    if (FIN.blob.size > 14 * 1024 * 1024) { st('파일이 커서 메일로는 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); return; }
+    st(ico('mail') + '메일로도 보내는 중이에요', '');
+    b64(FIN.blob).then(function (s) {
+      var body = { action: 'am.kcsend', _o: location.hostname, cid: cid(), pass: fin.pass, name: fin.name, b64: s, before: fin.before, after: fin.after };
+      if (F.mail) body.mail = F.mail;
+      return post(body, 120000);
+    }).then(function (r) {
+      if (r && r.ok) { fin.to = (r.to || [])[0] || ''; fin.mail = 'ok'; lset('kc_fin', fin); st(ico('mail') + (fin.to ? esc(fin.to) + ' 로도 보냈어요' : '메일로도 보냈어요'), 'is-ok'); }
+      else { fin.mail = 'no'; lset('kc_fin', fin); st((r && r.code === 'KC_TO') ? '' : '메일은 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); }
+    }, function () { st('메일은 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); });
+  }
+  function finShow(fin, again) {
+    var T = F.T, box = T.resBox, EXT = { hwp: '한글', hwpx: '한글', docx: '워드', pdf: 'PDF', txt: '텍스트', md: '텍스트' };
+    if (F.el) F.el.hidden = true; clearInterval(P.timer); P.timer = 0; flowHead(false); skq(false);
+    if (T.body) T.body.hidden = true;
+    var a = typeof fin.after === 'number' ? fin.after : null, b = typeof fin.before === 'number' ? fin.before : null, key = a == null ? 'n' : a >= J.UNFIT_RATE ? 'u' : a >= J.RISK_RATE ? 'r' : 's';
+    if (T.doneEl) { T.doneEl.hidden = false; T.doneEl.innerHTML = '<span class="kc-pill is-s">개선 완료</span>' + (a != null ? '<span class="kc-done__v is-' + key + '" style="color:var(--kcb)">' + a + '<small>%</small></span>' : '') + '<p>문서 개선이 끝났어요.</p><div class="kc-done__row"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-dl>' + ico('dl') + '파일 내려받기</button><button type="button" class="kc-btn2 kc-btn2--w" data-kc-new>' + ico('redo') + '다른 글 검사</button></div>'; tagSet(T.tool, 'new'); }
+    if (!box) return;
+    box.innerHTML = '<div class="kc-res kc-fin"><div class="kc-fin__card kc-rise">' +
+      '<span class="kc-eb">COMPLETE</span><h2>문서 개선이 끝났어요</h2>' +
+      (a != null && b != null ? '<div class="kc-fin__ba"><div class="kc-fin__v is-b"><small>개선 전</small><b>' + b + '<i>%</i></b></div><span class="kc-fin__ar">' + ico('arrow') + '</span><div class="kc-fin__v is-a is-' + key + '"><small>개선 후</small><b>' + a + '<i>%</i></b></div></div>' : '') +
+      '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
+      '<p class="kc-fin__mail" data-kc-mailst>' + (fin.mail === 'ok' ? ico('mail') + (fin.to ? esc(fin.to) + ' 로도 보냈어요' : '메일로도 보냈어요') : '') + '</p>' +
+      '<p class="kc-fin__fine">숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
+      '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '바꾼 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
+      '</div></div>';
+    box.hidden = false;
+    setTimeout(function () { scrollToEl(again ? T.tool : box, !!again); }, 80);
+    if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '' }; });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-kc-dl]')) {
+      if (FIN.blob) { if (!saveBlob(FIN.blob, FIN.name)) toast('내려받지 못했어요. 메일의 첨부 파일을 확인해 주세요.'); }
+      else if (FIN.text) { copyText(FIN.text); toast('파일을 만들지 못해 바꾼 글을 복사했어요. 붙여 넣어 쓰세요.'); }
+      else toast('이 브라우저에 파일이 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.');
+    }
+    if (e.target.closest && e.target.closest('[data-kc-copy]')) { if (FIN.text) { copyText(FIN.text); toast('바꾼 글을 복사했어요.'); } else toast('이 브라우저에 글이 남아 있지 않아요.'); }
+  });
+
+  /* 결제하러 갔다가 그냥 돌아온 경우: 다시 검사하지 않고 결과를 그대로 보여 줌 */
+  function restore(T) {
+    var j = jobGet();
+    if (!j || !j.slim || !T.resBox) return;
+    within(jobText(), 3000, '').then(function (t) {
+      if (!t || t.length !== j.chars || ST.res) return;
+      ST.res = j.slim; ST.text = t; ST.name = j.name || '';
+      (j.file ? dbGet('f') : Promise.resolve(null)).then(function (f) {
+        ST.src = f ? { name: j.name, kind: j.kind, hasDoc: j.hasDoc, cut: j.cut, cutAt: j.cutAt, text: t, file: f } : null;
+        T.doneCard(j.slim); render(j.slim, T.resBox);
+      });
+    });
+  }
+  function boot() {
+    readCfg();
+    var Ts = $$('[data-kc-tool]').map(init);
+    if (!Ts.length) return;
+    ST.tool = Ts[0];
+    if (!route(Ts[0])) {
+      var fin = lget('kc_fin');
+      if (fin && !fin.hide && Date.now() - (fin.at || 0) < DAY && !jobGet()) { F.T = Ts[0]; finShow(fin, true); }
+      else restore(Ts[0]);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
