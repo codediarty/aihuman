@@ -275,6 +275,10 @@ font-size: 14px; font-weight: 650; transform: translateX(-50%); box-shadow: 0 18
 font-size: 17.5px; font-weight: 850; letter-spacing: -0.02em; box-shadow: 0 18px 34px -16px rgba(11,99,246,0.7); transition: transform 0.25s, background 0.2s; }
 .kc .kc-fin__dl:hover { background: #0650d6; transform: translateY(-2px); }
 .kc .kc-fin__dl .kc-ico { width: 21px; height: 21px; }
+.kc .kc-fin__cert { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin-top: 10px; border-radius: 14px; background: #fff; border: 1px solid #c5daff; color: #0b63f6;
+font-size: 15px; font-weight: 750; letter-spacing: -0.015em; transition: background 0.2s, border-color 0.2s; --kc-cert: 1; }
+.kc .kc-fin__cert:hover { background: #f4f8ff; border-color: #0b63f6; }
+.kc .kc-fin__cert .kc-ico { width: 18px; height: 18px; }
 .kc .kc-fin__mail { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 22px; margin-top: 12px; font-size: 14px; font-weight: 700; color: #475569; }
 .kc .kc-fin__mail.is-ok { color: #0b63f6; }
 .kc .kc-fin__mail.is-bad { color: #b45309; }
@@ -319,6 +323,7 @@ font-size: 17.5px; font-weight: 850; letter-spacing: -0.02em; box-shadow: 0 18px
 .kc .kc-fin__ba { gap: 8px; padding: 18px 8px; }
 .kc .kc-fin__v { min-width: 92px; }
 .kc .kc-fin__v b { font-size: 38px; }
+.kc .kc-fin__pre { display: none; }
 .kc .kc-flow { min-height: 400px; }
 .kc .kc-dock.is-on { display: flex; }
 }

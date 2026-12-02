@@ -14,7 +14,10 @@
          txt(2026.11.30 21시, 쪽마다 다른 검사 칸 결과 글): { unfit: 부적합 대신 보일 이름, done: 안내 줄, go: 큰 단추, view · again: 작은 단추 }. 없으면 예전 글
          price: 보이는 값(원) · buy: 결제로 가는 주소(상품 쪽 건너뛰기 표시 kc=1 포함). 값을 바꿀 때는 아임웹 상품 값과 price 만 바꾸면 됨
    2026.12.01 08:39 대표: 검사 칸 오른쪽 위 이름표('무료 정밀 검사')가 결과가 나온 뒤에도 그대로라 헷갈림 → 처음 화면에서 '무료 정밀 검사'는 빼고,
-     결과(또는 개선 완료)가 나오면 그 자리를 '새 문서 검사' 단추로 바꿈(누르면 처음 화면). 자동 개선 중에는 '자동 진행'. tagSet() */
+     결과(또는 개선 완료)가 나오면 그 자리를 '새 문서 검사' 단추로 바꿈(누르면 처음 화면). 자동 개선 중에는 '자동 진행'. tagSet()
+   2026.12.02 대표 12:59 · 13:00: 자동 개선 결과 메일에 'AI 작성률 검사 결과확인서'(카피휴먼 · 형제와 같은 cert.js 문서)를 개선본 파일 다음에 함께 첨부.
+     개선 뒤 검사 결과(문장 · 패턴)로 한 장짜리 HTML 을 만들어 am.kcsend 에 cert 로 보내면 서버가 PDF 로 바꿔 붙임(저장하지 않음). 끝난 화면에도 PDF 저장 단추.
+     받는 파일 이름은 '원본 이름_개선본.확장자'(12:43 대표, 카피휴먼 · 형제와 같게) */
 (function () {
   'use strict';
   var CFG = window.KC_CFG || {};
@@ -291,7 +294,7 @@
             '<h3>' + hd.h + '</h3><p>' + esc(hd.p) + '</p>' +
             (can ?
               '<div class="kc-price">' + (CFG.was ? '<s class="kc-was"><span class="kc-sr">정가 </span>' + n2(CFG.was) + '원</s>' : '') + '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span></div>' +
-              '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
+              '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', 'AI 작성률 검사 결과확인서(PDF) 함께 제공', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
               payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
               '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
@@ -757,6 +760,105 @@
     }, function () { go(null); });
   }
   function aiSlim(a) { a = a || {}; return { chars: a.chars || 0, aiChars: a.aiChars || 0, aiN: a.aiN || 0, n: a.n || 0, lv: a.lv || null, segN: a.segN || 0, segAi: a.segAi || 0, chat: a.chat || 0, band: a.band || null }; }
+  /* ---------- 2026.12.02 AI 작성률 검사 결과확인서(cert.js AMCert, 카피휴먼 · 형제 사이트와 같은 문서) ----------
+     · 조각마다 개선 뒤 검사 결과(aiAfter)의 문장 · 패턴을 모아 둠(certSlim → done[i].c). 끝나면 certSrc 로 문서 하나로 합침
+     · 메일: AMCert.doc 로 만든 한 장짜리 HTML 을 am.kcsend 의 cert { name, html } 로 보냄. 이메일 칸은 '%%KC_TO%%' 로 두고 서버가 주문 이메일로 채움
+       그림(로고)은 data: 주소로 넣어 보냄(서버가 바깥 주소를 읽지 않게). 못 만들면 파일만 보냄
+     · 화면: 끝난 화면의 '결과확인서 PDF 저장' → AMCert.print(인쇄 창에서 PDF로 저장)
+     · 문서 수준은 AI 작성률로만(20% 미만 안전 · 초록, 분포 띠 · 비중 막대 없음). 휴머나이징 전 수치 · 문서 고유값 · 인장은 넣지 않음(cert.js 1.3) */
+  var CERT_V = '20261202e', CERT_LIB = null, CERT_IMG = {};
+  var CERT_BR = {
+    "카피클린": {"ko": "카피클린", "en": "COPYCLEAN", "domain": "skkc.co.kr", "op": "성균관컨설팅", "color": "#0b7a4b", "soft": "#ecf8f2", "wm": "CopyClean", "engine": "카피클린 판별 엔진", "crit": "카피클린 판정 기준 1.6", "logoHtml": "<svg viewBox=\"0 0 1659 298\" aria-label=\"CopyClean\" role=\"img\"><path fill=\"#373c3e\" fill-rule=\"evenodd\" d=\"M82 236C48 231 22 214 10 188C3 172 2 170 2 122C2 80 3 78 5 70C8 55 16 42 28 31C35 24 41 20 52 15C63 9 75 6 90 5C102 4 165 4 178 5L186 5 186 33L186 61 145 61C122 61 102 61 98 62C81 65 69 74 63 88C61 96 60 141 62 152C65 163 71 171 82 177C91 181 99 182 145 182L187 182 187 209L186 236 138 237C111 237 86 236 82 236Z\"/><path fill=\"#373c3e\" fill-rule=\"evenodd\" d=\"M250 235C232 231 215 219 207 204C201 192 200 186 200 148C200 111 201 108 207 95C212 86 223 74 233 70C249 62 252 62 288 61C317 61 320 61 330 63C356 68 373 84 380 108C381 114 381 119 381 149C382 188 381 190 374 204C368 218 356 227 340 232C328 236 321 237 290 237C264 237 258 237 250 235Z M312 186C318 184 321 181 323 177C325 173 325 170 325 151C325 139 325 128 324 126C323 121 315 114 310 113C308 113 299 112 290 112C274 112 272 113 268 115C258 120 256 127 256 154C257 171 257 173 259 177C261 181 265 184 270 186C274 187 308 187 312 186Z\"/><path fill=\"#373c3e\" fill-rule=\"evenodd\" d=\"M396 292C396 289 396 63 397 62C398 62 425 62 457 62C523 62 522 61 538 70C555 77 565 90 570 106C572 114 572 116 572 150C572 189 572 191 565 204C559 217 548 226 534 231C521 236 512 237 480 237L452 237 452 265L452 292 424 293C402 293 397 293 396 292Z M507 184C510 182 512 180 514 177C516 173 516 172 516 150C516 129 516 127 514 123C513 121 510 118 508 116L504 114 478 113L452 113 452 150L452 187 477 187C502 187 503 186 507 184Z\"/><path fill=\"#373c3e\" fill-rule=\"evenodd\" d=\"M600 295C599 295 599 284 599 271L599 247 621 247C632 246 650 246 659 247C688 248 699 245 703 235C704 232 705 229 705 227L705 224 673 224C638 223 635 223 622 217C608 210 598 200 593 184L590 176 589 121C588 91 588 65 589 64L589 61 617 61L645 61 645 109C645 163 645 166 651 170C656 175 660 176 683 175L704 175 705 118L705 61 734 61L762 61 762 148C761 235 761 236 759 244C752 269 736 286 711 293C704 295 701 295 652 296C624 296 600 296 600 295Z\"/><path fill=\"#0b7a4b\" fill-rule=\"evenodd\" transform=\"translate(812 0)\" d=\"M82 236C48 231 22 214 10 188C3 172 2 170 2 122C2 80 3 78 5 70C8 55 16 42 28 31C35 24 41 20 52 15C63 9 75 6 90 5C102 4 165 4 178 5L186 5 186 33L186 61 145 61C122 61 102 61 98 62C81 65 69 74 63 88C61 96 60 141 62 152C65 163 71 171 82 177C91 181 99 182 145 182L187 182 187 209L186 236 138 237C111 237 86 236 82 236Z\"/><path fill=\"#0b7a4b\" d=\"M1018 3h55c2 0 3 1 3 3v231c0 2-1 3-3 3h-55c-2 0-3-1-3-3V6c0-2 1-3 3-3Z\"/><path fill=\"#0b7a4b\" fill-rule=\"evenodd\" transform=\"translate(-423 0) rotate(180 1605 149.5)\" d=\"M1561 239C1530 235 1513 217 1513 187C1513 164 1521 150 1538 142C1556 133 1583 130 1631 134L1640 134 1640 128C1640 121 1637 116 1630 113L1626 110 1574 110L1524 110 1523 90C1523 78 1523 70 1524 68C1527 61 1533 60 1584 59C1609 59 1623 59 1630 60C1669 64 1689 80 1695 111C1697 118 1697 128 1697 179L1697 197C1697 226 1688 239 1656 239L1561 239Z M1640 201C1640 200 1641 175 1640 175C1637 172 1598 170 1585 172C1571 174 1565 179 1566 188C1567 195 1571 199 1580 201C1585 202 1639 202 1640 201Z\"/><path fill=\"#0b7a4b\" fill-rule=\"evenodd\" transform=\"translate(-226 0)\" d=\"M1561 239C1530 235 1513 217 1513 187C1513 164 1521 150 1538 142C1556 133 1583 130 1631 134L1640 134 1640 128C1640 121 1637 116 1630 113L1626 110 1574 110L1524 110 1523 90C1523 78 1523 70 1524 68C1527 61 1533 60 1584 59C1609 59 1623 59 1630 60C1669 64 1689 80 1695 111C1697 118 1697 128 1697 179L1697 239 1693 239C1645 240 1566 240 1561 239Z M1640 201C1640 200 1641 175 1640 175C1637 172 1598 170 1585 172C1571 174 1565 179 1566 188C1567 195 1571 199 1580 201C1585 202 1639 202 1640 201Z\"/><path fill=\"#0b7a4b\" fill-rule=\"evenodd\" transform=\"translate(-226 0)\" d=\"M1823 183C1823 130 1823 126 1821 122C1820 120 1818 117 1816 116C1813 114 1811 113 1800 113C1793 113 1784 113 1779 113L1771 114 1771 176L1770 238 1742 239L1713 239 1713 158C1713 78 1714 77 1716 73C1718 68 1722 64 1728 62C1733 60 1817 59 1827 61C1851 65 1868 76 1876 94C1882 106 1882 108 1883 176C1883 226 1883 238 1882 239C1881 240 1868 240 1852 240L1823 240 1823 183Z\"/></svg>"},
+    "Humani": {"ko": "Humani", "en": "휴머나이", "domain": "humanai.io.kr", "op": "성균관컨설팅", "color": "#155eef", "soft": "#eaf0fe", "img": "assets/img/humani-head.png", "imgAs": "logo", "wm": "Humani", "engine": "Humani 판별 엔진", "crit": "Humani 판정 기준 1.6"},
+    "AIHuman": {"ko": "AIHuman", "en": "", "domain": "aihuman.ai.kr", "op": "성균관컨설팅", "color": "#0b63f6", "soft": "#e8f0fe", "img": "assets/img/logo.png?v=20261126c", "imgH": 31, "wm": "AIHuman", "engine": "AIHuman 판별 엔진", "crit": "AIHuman 판정 기준 1.6"},
+    "카피체크": {"ko": "카피체크", "en": "CopyCheck", "domain": "copycheck.skkc.co.kr", "op": "성균관컨설팅", "color": "#0d9a6c", "soft": "#e6f6ef", "img": "assets/img/cc-logo.png?v=20261126d", "imgH": 28, "logoText": true, "wm": "CopyCheck", "engine": "카피체크 판별 엔진", "crit": "카피체크 판정 기준 1.6"}
+  };
+  function certSlim(a) {
+    a = a || {};
+    return { cn: a.cn || '', v: a.v || '', s: (a.sentences || []).map(function (x) { return { t: x.t, p: x.p, g: x.g, ai: x.ai ? 1 : 0, para: x.para, skip: x.skip ? 1 : 0, lock: x.lock ? 1 : 0 }; }),
+      f: (a.feat || []).map(function (x) { return { cat: x.cat, name: x.name, n: x.n || 0, segs: x.segs || 0, lock: x.lock ? 1 : 0 }; }) };
+  }
+  function certNo(s) {   /* 조각이 여럿이면 조각 검사 번호들로 하나(같은 글이면 같은 번호) */
+    var h = function (seed) { var x = seed >>> 0; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return ('0000000' + x.toString(16)).slice(-8).toUpperCase(); };
+    return 'D-' + h(2166136261).slice(0, 5) + '-' + h(3735928559).slice(0, 5);
+  }
+  function certSrc(rs, A) {
+    try {
+      var S = [], FT = [], cns = [], v = '';
+      for (var i = 0; i < rs.length; i++) {
+        var c = rs[i] && rs[i].c;
+        if (!c || !c.s || !c.s.length) return null;   /* 이 판 전에 시작해 저장된 조각(문장 없음)이 있으면 결과확인서 없이 */
+        c.s.forEach(function (x) { S.push({ t: x.t, p: x.p, g: x.g, ai: x.ai, para: i * 100000 + (+x.para || 0), skip: x.skip, lock: x.lock }); });
+        (c.f || []).forEach(function (x) { FT.push(x); });
+        if (c.cn) cns.push(c.cn);
+        if (c.v) v = c.v;
+      }
+      var lv = A.lv || {};
+      return { no: cns.length === 1 ? cns[0] : certNo(cns.length ? cns.join('|') : S.map(function (x) { return x.t; }).join(' ')), v: v,
+        chars: A.chars, n: A.n, rate: A.rate, band: A.band ? A.band.key : '', stats: { aiN: A.aiN, hi: lv.hi || 0, mid: lv.mid || 0, low: lv.low || 0, segN: A.segN, segAi: A.segAi },
+        s: S, f: FT, at: Date.now(), doc: '', order: '' };
+    } catch (e) { return null; }
+  }
+  function certLib() {
+    if (window.AMCert && window.AMCert.doc) return Promise.resolve(window.AMCert);
+    if (CERT_LIB) return CERT_LIB;
+    CERT_LIB = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = (CFG.root || '/') + 'assets/cert.js?v=' + CERT_V; s.async = true;
+      s.onload = function () { if (window.AMCert && window.AMCert.doc) ok(window.AMCert); else { CERT_LIB = null; no(new Error('cert')); } };
+      s.onerror = function () { CERT_LIB = null; no(new Error('cert')); };
+      document.head.appendChild(s);
+    });
+    return CERT_LIB;
+  }
+  function dataUrl(u) {
+    if (CERT_IMG[u]) return Promise.resolve(CERT_IMG[u]);
+    return fetch(u, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('img'); return r.blob(); }).then(function (b) {
+      if (!b || !b.size || b.size > 400 * 1024) throw new Error('img');
+      return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { var s = String(fr.result || ''); if (/^data:image\//.test(s)) { CERT_IMG[u] = s; ok(s); } else no(new Error('img')); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(b); });
+    });
+  }
+  function certBrand() {
+    var b0 = CERT_BR[CFG.brand || '카피클린'] || CERT_BR[Object.keys(CERT_BR)[0]], B = {};
+    Object.keys(b0).forEach(function (k) { if (k !== 'img' && k !== 'imgH' && k !== 'imgAs') B[k] = b0[k]; });
+    if (!b0.img) return Promise.resolve(B);
+    return within(dataUrl((CFG.root || '/') + b0.img), 6000, '').then(function (u) {
+      if (u) { if (b0.imgAs === 'logo') B.logo = u; else B.logoHtml = '<img src="' + u + '" alt="' + esc(b0.wm || b0.ko) + '" style="height:' + (b0.imgH || 28) + 'px;width:auto">'; }
+      return B;
+    }, function () { return B; });
+  }
+  function certD(cs, AM, B, mail) {
+    return {
+      no: cs.no, doc: cs.doc || '붙여 넣은 글', user: { label: '주문 번호', id: cs.order || '', email: mail || '' },
+      chars: cs.chars, noSp: 1, n: cs.n, rate: cs.rate, band: { key: cs.band }, stats: cs.stats,
+      checkedAt: AM.stamp(cs.at), issuedAt: AM.stamp(Date.now()), engine: 'DET ' + ((String(cs.v || '').match(/^\d+\.\d+/) || ['1.4'])[0]), critName: B.crit,
+      thr: { risk: J.RISK_RATE, unfit: J.UNFIT_RATE, mid: J.MID }, sentences: cs.s, feat: cs.f, madeBy: mail === '%%KC_TO%%' ? 'mail' : ''
+    };
+  }
+  function certHtml(cs) {
+    return certLib().then(function (AM) { return certBrand().then(function (B) { return AM.doc(certD(cs, AM, B, '%%KC_TO%%'), B); }); })
+      .then(function (h) { return h && h.length < 3800000 ? h : ''; }, function () { return ''; });
+  }
+  function certName(name) { var b = String(name || '').replace(/\.[^.]+$/, '').replace(/_개선본$/, '').trim() || '문서'; return b + '_AI작성률검사_결과확인서.pdf'; }
+  function certPrint(cs) {
+    certLib().then(function (AM) {
+      return certBrand().then(function (B) { AM.print(certD(cs, AM, B, F.mail || ''), B, { title: certName(FIN.name).replace(/\.pdf$/, '') }); });
+    }).then(null, function () { toast('결과확인서를 열지 못했어요. 메일의 첨부 파일을 확인해 주세요.'); });
+  }
+  function certCss(box) {   /* 예전 아임웹 위젯 CSS 에는 이 단추 모양이 없어 스크립트가 넣음(새 위젯 · 형제 auto.css 에는 kc.css 의 같은 규칙이 있어 넣지 않음) */
+    var btn = box && $('[data-kc-cert]', box);
+    if (!btn || document.getElementById('kc-cert-css')) return;
+    try { if (String(getComputedStyle(btn).getPropertyValue('--kc-cert') || '').trim()) return; } catch (e) { return; }
+    var dl = $('.kc-fin__dl', box), c = 'rgb(11, 122, 75)';
+    try { if (dl) c = getComputedStyle(dl).backgroundColor || c; } catch (e2) { /* 그대로 */ }
+    var cl = c.replace(/^rgba?\(([^)]+)\)$/, function (m, v) { return 'rgba(' + v.split(',').slice(0, 3).join(',') + ',.3)'; });
+    var s = document.createElement('style'); s.id = 'kc-cert-css';
+    s.textContent = 'html body .kc .kc-fin__cert{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;height:50px!important;margin:10px 0 0!important;padding:0 12px!important;border-radius:14px!important;background:#fff!important;border:1px solid ' + cl + '!important;color:' + c + '!important;font-size:15px!important;font-weight:750!important;letter-spacing:-.015em!important;cursor:pointer!important;box-shadow:none!important}' +
+      'html body .kc .kc-fin__cert:hover{border-color:' + c + '!important}' +
+      'html body .kc .kc-fin__cert svg{display:block!important;width:18px!important;height:18px!important;flex:none!important}' +
+      '@media (max-width:640px){html body .kc .kc-fin__pre{display:none!important}}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function mailOk(fin) { return ico('mail') + (fin.to ? esc(fin.to) + ' 로' : '메일로') + (fin.mc ? ' 결과확인서와 함께 보냈어요' : '도 보냈어요'); }
   function humRun(C) {
     if (F.busy) return; F.busy = true;
     var id = F.job.id, total = C.parts.length, done = {}, tn = 'auto', nDone = 0, saveT = 0, auto = 0;
@@ -770,7 +872,7 @@
         return hedge(body, 150000).then(function (r) {
           if (!r || !r.ok) throw r || { message: '' };
           if (tn === 'auto' && r.tone) tn = r.tone;
-          done[i] = { text: r.text == null ? part : String(r.text), a: aiSlim(r.ai), b: aiSlim(r.aiAfter) };
+          done[i] = { text: r.text == null ? part : String(r.text), a: aiSlim(r.ai), b: aiSlim(r.aiAfter), c: certSlim(r.aiAfter) };
           nDone++; paint(); save(false);
           return done[i];
         });
@@ -790,7 +892,7 @@
         return parTone(pick, function (i) {
           var keep = function () { rs[i].p2 = 1; done[i] = rs[i]; save(false); };
           return hedge({ action: 'am.humanize', _o: location.hostname, cid: cid(), text: rs[i].text, tone: tn, variant: 0, pass: F.pass, rid: id + '.' + i + '.b' }, 150000).then(function (r) {
-            if (r && r.ok && r.text != null) { var nb = aiSlim(r.aiAfter); if (nb.chars && rateOf(nb) < rateOf(rs[i].b)) { rs[i].text = String(r.text); rs[i].b = nb; } }
+            if (r && r.ok && r.text != null) { var nb = aiSlim(r.aiAfter); if (nb.chars && rateOf(nb) < rateOf(rs[i].b)) { rs[i].text = String(r.text); rs[i].b = nb; rs[i].c = certSlim(r.aiAfter); } }
             keep();
           }, keep);
         }, null).then(function () { return rs; }, function () { return rs; });
@@ -804,7 +906,7 @@
           var text = rs.map(function (r, i) { return (i ? C.seps[i - 1] : '') + r.text; }).join('');
           var A = merge(rs.map(function (r) { return { ai: r.b }; })), B = merge(rs.map(function (r) { return { ai: r.a }; }));
           var before = F.job && typeof F.job.rate === 'number' ? F.job.rate : B.rate;
-          return finish(text, before, A.rate, A.band);
+          return finish(text, before, A.rate, A.band, certSrc(rs, A));
         }, function (e) {
           save(true);
           var code = e && e.code;
@@ -821,7 +923,7 @@
   /* 같은 형식의 파일 만들기: 한글 · 워드는 원본 위에서 바뀐 문단만, PDF 는 새 PDF, 텍스트는 그대로, 붙여 넣은 글은 워드 */
   function buildFile(text) {
     var job = F.job || {}, base = String(job.name || '문서').replace(/\.[^.]+$/, '').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
-    var name = function (ext) { return base + '_' + (CFG.fileTag || '카피클린') + '.' + ext; };
+    var name = function (ext) { return base + '_개선본.' + ext; };
     var getFile = function () { return F.src && F.src.file ? Promise.resolve(F.src.file) : dbGet('f'); };
     return textIn().then(function (T) {
       return getFile().then(function (file) {
@@ -847,34 +949,36 @@
   function b64(blob) {
     return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { var s = String(fr.result || ''), i = s.indexOf(','); ok(i >= 0 ? s.slice(i + 1) : ''); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(blob); });
   }
-  var FIN = { blob: null, name: '', text: '' };
-  function finish(text, before, after, band) {
+  var FIN = { blob: null, name: '', text: '', cert: null };
+  function finish(text, before, after, band, cs) {
     P.target = 92; flowShow(3, '파일을 만들고 있어요', '');
     return buildFile(text).then(function (o) { return o; }, function () { return null; }).then(function (o) {
       F.busy = false;
       P.target = 100; P.shown = 100; flowPaint();
-      FIN = { blob: o && o.blob, name: o ? o.name : '', text: text };
-      var fin = { no: F.no, pass: F.pass, at: Date.now(), name: o ? o.name : '', ext: o ? o.ext : '', before: before, after: after, band: band ? band.key : '', kept: o ? o.kept : 0, to: '', mail: '' };
+      if (cs) { cs.doc = (F.job && F.job.name) || ''; cs.order = F.no || ''; }
+      FIN = { blob: o && o.blob, name: o ? o.name : '', text: text, cert: cs || null };
+      var fin = { no: F.no, pass: F.pass, at: Date.now(), name: o ? o.name : '', ext: o ? o.ext : '', before: before, after: after, band: band ? band.key : '', kept: o ? o.kept : 0, to: '', mail: '', cert: cs ? 1 : 0 };
       lset('kc_fin', fin); lset('kc_run', null);
-      dbPut('res', { no: F.no, pass: F.pass, blob: o && o.blob, name: fin.name, text: text });
+      dbPut('res', { no: F.no, pass: F.pass, blob: o && o.blob, name: fin.name, text: text, cert: cs || null });
       lset('kc_job', null); dbPut('t', null); dbPut('f', null); dbPut('out', null); try { sessionStorage.removeItem('kc_t'); } catch (eS) { /* 그대로 */ }
       finShow(fin, false);
       if (o && o.blob) saveBlob(o.blob, o.name);
-      sendMail(fin);
+      sendMail(fin, cs ? certHtml(cs) : null);
       try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcDone', { before: before, after: after, chars: text.length }); } catch (e2) { /* 그대로 */ }
     });
   }
-  function sendMail(fin) {
+  function sendMail(fin, certP) {
     var st = function (m, cls) { var e = $('[data-kc-mailst]'); if (e) { e.innerHTML = m; e.className = 'kc-fin__mail' + (cls ? ' ' + cls : ''); } };
     if (!FIN.blob) { st('', ''); return; }
     if (FIN.blob.size > 14 * 1024 * 1024) { st('파일이 커서 메일로는 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); return; }
     st(ico('mail') + '메일로도 보내는 중이에요', '');
-    b64(FIN.blob).then(function (s) {
-      var body = { action: 'am.kcsend', _o: location.hostname, cid: cid(), pass: fin.pass, name: fin.name, b64: s, before: fin.before, after: fin.after };
+    Promise.all([b64(FIN.blob), within((certP || Promise.resolve('')).then(null, function () { return ''; }), 20000, '')]).then(function (x) {
+      var body = { action: 'am.kcsend', _o: location.hostname, cid: cid(), pass: fin.pass, name: fin.name, b64: x[0], before: fin.before, after: fin.after };
       if (F.mail) body.mail = F.mail;
-      return post(body, 120000);
+      if (x[1]) body.cert = { name: certName(fin.name), html: x[1] };   /* 결과확인서(서버가 PDF 로 바꿔 파일 다음에 첨부) */
+      return post(body, x[1] ? 180000 : 120000);
     }).then(function (r) {
-      if (r && r.ok) { fin.to = (r.to || [])[0] || ''; fin.mail = 'ok'; lset('kc_fin', fin); st(ico('mail') + (fin.to ? esc(fin.to) + ' 로도 보냈어요' : '메일로도 보냈어요'), 'is-ok'); }
+      if (r && r.ok) { fin.to = (r.to || [])[0] || ''; fin.mail = 'ok'; fin.mc = r.cert ? 1 : 0; lset('kc_fin', fin); st(mailOk(fin), 'is-ok'); }
       else { fin.mail = 'no'; lset('kc_fin', fin); st((r && r.code === 'KC_TO') ? '' : '메일은 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); }
     }, function () { st('메일은 보내지 못했어요. 여기서 내려받아 주세요.', 'is-bad'); });
   }
@@ -889,19 +993,24 @@
       '<span class="kc-eb">COMPLETE</span><h2>문서 개선이 끝났어요</h2>' +
       (a != null && b != null ? '<div class="kc-fin__ba"><div class="kc-fin__v is-b"><small>개선 전</small><b>' + b + '<i>%</i></b></div><span class="kc-fin__ar">' + ico('arrow') + '</span><div class="kc-fin__v is-a is-' + key + '"><small>개선 후</small><b>' + a + '<i>%</i></b></div></div>' : '') +
       '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
-      '<p class="kc-fin__mail" data-kc-mailst>' + (fin.mail === 'ok' ? ico('mail') + (fin.to ? esc(fin.to) + ' 로도 보냈어요' : '메일로도 보냈어요') : '') + '</p>' +
+      (fin.cert ? '<button type="button" class="kc-fin__cert" data-kc-cert>' + ico('rpt') + '<span><span class="kc-fin__pre">AI 작성률 검사 </span>결과확인서 PDF 저장</span></button>' : '') +
+      '<p class="kc-fin__mail" data-kc-mailst>' + (fin.mail === 'ok' ? mailOk(fin) : '') + '</p>' +
       '<p class="kc-fin__fine">숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
       '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '바꾼 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
       '</div></div>';
-    box.hidden = false;
+    box.hidden = false; certCss(box);
     setTimeout(function () { scrollToEl(again ? T.tool : box, !!again); }, 80);
-    if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '' }; });
+    if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '', cert: r.cert || null }; });
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('[data-kc-dl]')) {
       if (FIN.blob) { if (!saveBlob(FIN.blob, FIN.name)) toast('내려받지 못했어요. 메일의 첨부 파일을 확인해 주세요.'); }
       else if (FIN.text) { copyText(FIN.text); toast('파일을 만들지 못해 바꾼 글을 복사했어요. 붙여 넣어 쓰세요.'); }
       else toast('이 브라우저에 파일이 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.');
+    }
+    if (e.target.closest && e.target.closest('[data-kc-cert]')) {   /* 2026.12.02 결과확인서 PDF 저장 */
+      var cgo = function (cs) { if (cs) certPrint(cs); else toast('이 브라우저에 결과확인서 자료가 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.'); };
+      if (FIN.cert) cgo(FIN.cert); else dbGet('res').then(function (r) { cgo(r && r.cert); }, function () { cgo(null); });
     }
     if (e.target.closest && e.target.closest('[data-kc-copy]')) { if (FIN.text) { copyText(FIN.text); toast('바꾼 글을 복사했어요.'); } else toast('이 브라우저에 글이 남아 있지 않아요.'); }
   });
