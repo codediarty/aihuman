@@ -779,3 +779,11 @@ html.hz42-on,html.hz42-on body{overflow:hidden}
   .hero-up .hu-h span{display:none}
   .hero-up .hu-b .btn{font-size:14px;padding:11px 8px}
 }
+
+/* 2026.12.02 머리(로고 · 단추 줄)가 화면 밖으로 조금 밀리던 폭 바로잡음. 기존 단추는 그대로 두고 크기 · 여백만 줄임.
+   · 작은 휴대폰(359px 아래): 칸 사이 · 로고 · 단추 여백을 조금 줄임
+   · 토큰 코드가 있는 손님(html.am-tok-on): 1181~1240px · 1361~1520px 는 토큰 칸의 '남은' 글자를 줄이고, 1361~1400px 는 큰 단추 글자를 짧은 '무료 검사'로 */
+@media (max-width: 359px) { .hd .hd-in { gap: 8px; } .hd-r { gap: 4px; } .hd-r .btn-p { padding: 8px 9px; font-size: 13px; } .menu-btn { padding: 5px; } .logo img { height: 24px; } html.am-tok-on .hd-r > .am-tok { right: -2px; } }
+@media (min-width: 1181px) and (max-width: 1240px) { html.am-tok-on .am-tok .am-tok-p { display: none; } }
+@media (min-width: 1361px) and (max-width: 1520px) { html.am-tok-on .am-tok .am-tok-p { display: none; } }
+@media (min-width: 1361px) and (max-width: 1400px) { html.am-tok-on .hd-r .btn-p .hl { display: none; } html.am-tok-on .hd-r .btn-p .hs { display: inline; } }
