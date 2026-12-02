@@ -844,6 +844,39 @@
       return certBrand().then(function (B) { AM.print(certD(cs, AM, B, F.mail || ''), B, { title: certName(FIN.name).replace(/\.pdf$/, '') }); });
     }).then(null, function () { toast('결과확인서를 열지 못했어요. 메일의 첨부 파일을 확인해 주세요.'); });
   }
+  /* 2026.12.02 밤 대표 19:58 '같이 다운로드 받게 해야지 왜 2개는 안되는거야?': 개선본을 내려받은 뒤 결과확인서도 PDF 파일로 저절로 내려받음.
+     cert.js(AMCert.doc)로 만든 한 장짜리 HTML 을 서버(am.certpdf, 메일 첨부와 같은 변환 · 저장하지 않음)가 PDF 로 바꿔 돌려줌.
+     '결과확인서 PDF 다운로드' 단추도 같은 파일(한 번 받은 PDF 는 이 브라우저에 두고 다시 씀). 못 받으면 단추로 누를 때만 예전 인쇄 창 */
+  function b64Blob(b, type) { var bin = atob(b), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: type }); }
+  var PDF_RUN = null;
+  function certDl(cs, auto) {
+    var name = certName(FIN.name), pass = F.pass || ((lget('kc_fin') || {}).pass) || '';
+    if (FIN.pdf) { if (!saveBlob(FIN.pdf, name) && !auto) certPrint(cs); return Promise.resolve(true); }
+    if (!cs) { if (!auto) toast('이 브라우저에 결과확인서 자료가 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.'); return Promise.resolve(false); }
+    if (PDF_RUN) return PDF_RUN;
+    var btn = $('[data-kc-cert]'); if (btn) btn.disabled = true;
+    if (!auto) toast('결과확인서 PDF를 만드는 중이에요.');
+    PDF_RUN = certLib().then(function (AM) { return certBrand().then(function (B) { return AM.doc(certD(cs, AM, B, F.mail || ''), B); }); })
+      .then(function (h) {
+        if (!h || h.length > 3800000 || !pass) throw new Error('cert');
+        return post({ action: 'am.certpdf', _o: location.hostname, cid: cid(), pass: pass, cert: { name: name, html: h } }, 120000);
+      })
+      .then(function (r) {
+        if (!r || !r.ok || !r.b64) throw r || new Error('pdf');
+        FIN.pdf = b64Blob(r.b64, 'application/pdf');
+        saveBlob(FIN.pdf, name);
+        dbGet('res').then(function (x) { if (x && ((F.no && x.no === F.no) || (pass && x.pass === pass))) { x.pdf = FIN.pdf; dbPut('res', x); } }, function () { /* 그대로 */ });
+        toast(auto ? '결과확인서 PDF도 함께 내려받았어요. 다운로드 폴더를 확인해 주세요.' : '결과확인서 PDF를 내려받았어요. 다운로드 폴더를 확인해 주세요.');
+        return true;
+      })
+      .then(null, function () {
+        if (auto) toast('결과확인서 PDF는 아래 \'결과확인서 PDF 다운로드\' 단추로 받아 주세요.');
+        else certPrint(cs);
+        return false;
+      })
+      .then(function (ok) { PDF_RUN = null; var b2 = $('[data-kc-cert]'); if (b2) b2.disabled = false; return ok; });
+    return PDF_RUN;
+  }
   function certCss(box) {   /* 예전 아임웹 위젯 CSS 에는 이 단추 모양이 없어 스크립트가 넣음(새 위젯 · 형제 auto.css 에는 kc.css 의 같은 규칙이 있어 넣지 않음) */
     var btn = box && $('[data-kc-cert]', box);
     if (!btn || document.getElementById('kc-cert-css')) return;
@@ -949,20 +982,21 @@
   function b64(blob) {
     return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { var s = String(fr.result || ''), i = s.indexOf(','); ok(i >= 0 ? s.slice(i + 1) : ''); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(blob); });
   }
-  var FIN = { blob: null, name: '', text: '', cert: null };
+  var FIN = { blob: null, name: '', text: '', cert: null, pdf: null };
   function finish(text, before, after, band, cs) {
     P.target = 92; flowShow(3, '파일을 만들고 있어요', '');
     return buildFile(text).then(function (o) { return o; }, function () { return null; }).then(function (o) {
       F.busy = false;
       P.target = 100; P.shown = 100; flowPaint();
       if (cs) { cs.doc = (F.job && F.job.name) || ''; cs.order = F.no || ''; }
-      FIN = { blob: o && o.blob, name: o ? o.name : '', text: text, cert: cs || null };
+      FIN = { blob: o && o.blob, name: o ? o.name : '', text: text, cert: cs || null, pdf: null };
       var fin = { no: F.no, pass: F.pass, at: Date.now(), name: o ? o.name : '', ext: o ? o.ext : '', before: before, after: after, band: band ? band.key : '', kept: o ? o.kept : 0, to: '', mail: '', cert: cs ? 1 : 0 };
       lset('kc_fin', fin); lset('kc_run', null);
       dbPut('res', { no: F.no, pass: F.pass, blob: o && o.blob, name: fin.name, text: text, cert: cs || null });
       lset('kc_job', null); dbPut('t', null); dbPut('f', null); dbPut('out', null); try { sessionStorage.removeItem('kc_t'); } catch (eS) { /* 그대로 */ }
       finShow(fin, false);
       if (o && o.blob) saveBlob(o.blob, o.name);
+      if (cs) setTimeout(function () { certDl(cs, true); }, o && o.blob ? 1200 : 300);   /* 2026.12.02 밤: 결과확인서 PDF 도 함께 */
       sendMail(fin, cs ? certHtml(cs) : null);
       try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcDone', { before: before, after: after, chars: text.length }); } catch (e2) { /* 그대로 */ }
     });
@@ -993,14 +1027,14 @@
       '<span class="kc-eb">COMPLETE</span><h2>문서 개선이 끝났어요</h2>' +
       (a != null && b != null ? '<div class="kc-fin__ba"><div class="kc-fin__v is-b"><small>개선 전</small><b>' + b + '<i>%</i></b></div><span class="kc-fin__ar">' + ico('arrow') + '</span><div class="kc-fin__v is-a is-' + key + '"><small>개선 후</small><b>' + a + '<i>%</i></b></div></div>' : '') +
       '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
-      (fin.cert ? '<button type="button" class="kc-fin__cert" data-kc-cert>' + ico('rpt') + '<span><span class="kc-fin__pre">AI 작성률 검사 </span>결과확인서 PDF 저장</span></button>' : '') +
+      (fin.cert ? '<button type="button" class="kc-fin__cert" data-kc-cert>' + ico('rpt') + '<span><span class="kc-fin__pre">AI 작성률 검사 </span>결과확인서 PDF 다운로드</span></button>' : '') +
       '<p class="kc-fin__mail" data-kc-mailst>' + (fin.mail === 'ok' ? mailOk(fin) : '') + '</p>' +
       '<p class="kc-fin__fine">숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
       '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '바꾼 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
       '</div></div>';
     box.hidden = false; certCss(box);
     setTimeout(function () { scrollToEl(again ? T.tool : box, !!again); }, 80);
-    if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '', cert: r.cert || null }; });
+    if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '', cert: r.cert || null, pdf: r.pdf || null }; });
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('[data-kc-dl]')) {
@@ -1008,8 +1042,8 @@
       else if (FIN.text) { copyText(FIN.text); toast('파일을 만들지 못해 바꾼 글을 복사했어요. 붙여 넣어 쓰세요.'); }
       else toast('이 브라우저에 파일이 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.');
     }
-    if (e.target.closest && e.target.closest('[data-kc-cert]')) {   /* 2026.12.02 결과확인서 PDF 저장 */
-      var cgo = function (cs) { if (cs) certPrint(cs); else toast('이 브라우저에 결과확인서 자료가 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.'); };
+    if (e.target.closest && e.target.closest('[data-kc-cert]')) {   /* 2026.12.02 결과확인서 PDF 저장 → 밤: PDF 파일로 내려받기(못 받으면 인쇄 창) */
+      var cgo = function (cs) { if (cs || FIN.pdf) certDl(cs, false); else toast('이 브라우저에 결과확인서 자료가 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.'); };
       if (FIN.cert) cgo(FIN.cert); else dbGet('res').then(function (r) { cgo(r && r.cert); }, function () { cgo(null); });
     }
     if (e.target.closest && e.target.closest('[data-kc-copy]')) { if (FIN.text) { copyText(FIN.text); toast('바꾼 글을 복사했어요.'); } else toast('이 브라우저에 글이 남아 있지 않아요.'); }
