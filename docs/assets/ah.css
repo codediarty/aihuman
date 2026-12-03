@@ -787,3 +787,7 @@ html.hz42-on,html.hz42-on body{overflow:hidden}
 @media (min-width: 1181px) and (max-width: 1240px) { html.am-tok-on .am-tok .am-tok-p { display: none; } }
 @media (min-width: 1361px) and (max-width: 1520px) { html.am-tok-on .am-tok .am-tok-p { display: none; } }
 @media (min-width: 1361px) and (max-width: 1400px) { html.am-tok-on .hd-r .btn-p .hl { display: none; } html.am-tok-on .hd-r .btn-p .hs { display: inline; } }
+
+/* 2026.12.03 휴대폰(640px 아래): 공통 tool.css 의 .wrap 안쪽 여백(16px)이 이 사이트 .wrap 바깥 여백(20px 남짓)과 겹쳐 양옆이 36~40px 씩 비던 것 바로잡음.
+   검사 결과 · 휴머나이징 칸이 좁아 글이 잘리고 겹치던 까닭. Humani 와 같은 방식(안쪽 여백 0), PC · 태블릿은 그대로 */
+@media (max-width: 640px) { body .wrap { padding-left: 0; padding-right: 0; } }
