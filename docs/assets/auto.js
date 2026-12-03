@@ -303,7 +303,7 @@
             (can ?
               '<div class="kc-price">' + (CFG.was ? '<s class="kc-was"><span class="kc-sr">정가 </span>' + n2(CFG.was) + '원</s>' : '') + '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span></div>' +
               '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', 'AI 작성률 검사 결과확인서(PDF) 함께 제공', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
-              payBtn('cta', '지금 AI 작성률 낮추기') +
+              docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
               '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
               (PREM() ? '<div class="kc-cta__links"><a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" data-kc-chat="prem" target="_blank" rel="noopener">전문 에디터 직접 첨삭 · 프리미엄(별도 견적)' + ico('arrow') + '</a></div>' : '')
@@ -359,6 +359,28 @@
   function jobText() { return dbGet('t').then(function (t) { if (typeof t === 'string' && t) return t; try { return sessionStorage.getItem('kc_t') || ''; } catch (e) { return ''; } }); }
   function jobDrop() { lset('kc_job', null); dbPut('t', null); dbPut('f', null); try { sessionStorage.removeItem('kc_t'); } catch (e) { /* 그대로 */ } }
 
+  /* 2026.12.03 형제: 결제할 문서(검사한 그대로). 결제 카드 한 줄 · 주문서 '개선할 문서' 칸에 씀 */
+  function docInfo() {
+    var s = ST.src, t = ST.text || '', file = !!(s && s.file && (s.text === t || canon(s.text) === t)), ext = file ? String(s.kind || '').toLowerCase() : '';
+    if (file && !ext) { var m = /\.([a-z0-9]{2,5})$/i.exec(String(ST.name || '')); ext = m ? m[1].toLowerCase() : ''; }
+    return { file: file, edit: !!(s && s.file && !file), paste: !s && !ST.name, name: String(ST.name || ''), ext: ext, chars: t.length };
+  }
+  var DOC_K = { hwp: '한글 파일', hwpx: '한글 파일', docx: '워드 파일', pdf: 'PDF 파일', txt: '텍스트 파일', md: '텍스트 파일' };
+  function docLine() {
+    if (!CFG.brand) return '';
+    var d = docInfo(), tag = d.file ? (d.ext === 'hwpx' ? 'HWP' : (d.ext || 'FILE').toUpperCase()) : 'TXT';
+    var meta = d.file ? (DOC_K[d.ext] ? DOC_K[d.ext] + ' · ' : '') + n2(d.chars) + '자 · 이 문서가 그대로 개선돼요'
+      : d.paste ? n2(d.chars) + '자만 개선돼요 · 문서 전체는 파일로 올려 주세요' : n2(d.chars) + '자' + (d.edit ? ' · 고친 글은 워드 파일로 받아요' : '');
+    return '<div class="kc-doc' + (d.paste ? ' is-text' : '') + '"><span class="kc-doc__ic" aria-hidden="true">' + esc(tag) + '</span><span class="kc-doc__m"><span class="kc-doc__l">개선할 문서</span><b>' + esc(d.paste ? '붙여 넣은 글' : (d.name || '검사한 글')) + '</b><small>' + esc(meta) + '</small></span></div>';
+  }
+  function docHash(M) {
+    if (!CFG.brand || String(CFG.buy || '').indexOf('#') >= 0) return '';
+    try {
+      var d = docInfo(), o = { v: 1, n: d.paste ? '' : d.name.slice(0, 80), c: d.chars, k: d.file ? d.ext : '', f: d.file ? 1 : 0, p: d.paste ? 1 : 0, e: d.edit ? 1 : 0, r: M && typeof M.rate === 'number' ? M.rate : -1, b: String(CFG.brand), u: location.origin + location.pathname };
+      return '#kcdoc=' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) { return ''; }
+  }
+
   /* ---------- 결제로 ---------- */
   function goPay(from) {
     var M = ST.res;
@@ -367,7 +389,7 @@
     ST.paying = true;
     $$('[data-kc-pay]').forEach(function (b) { b.disabled = true; b.classList.add('is-wait'); });
     try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcPay', { from: from || '', rate: M.rate, band: M.band.key, chars: M.chars }); } catch (e) { /* 그대로 */ }
-    var go = function () { location.href = CFG.buy; };
+    var hash = docHash(M), go = function () { location.href = CFG.buy + hash; };   /* 2026.12.03 형제: 주문서에 '개선할 문서' */
     within(jobSave(M, ST.text, ST.src), 2500, null).then(go, go);
     setTimeout(function () { ST.paying = false; $$('[data-kc-pay]').forEach(function (b) { b.disabled = false; b.classList.remove('is-wait'); }); }, 8000);   /* 뒤로 돌아온 경우 */
   }
@@ -1079,6 +1101,10 @@
        그냥 다시 들어오면(결제 완료 ?kcpaid · 메일 단추 · 결제한 개선을 이어서 하는 경우가 아니면) 지난 검사 결과 · 끝난 화면을 다시 띄우지 않고 새 문서 검사 화면으로.
        결제하러 가며 맡긴 문서(kc_job)는 결제하고 돌아올 때(?kcpaid) 쓰려고 하루 동안 그대로 둠. 예전 동작: 끝난 화면(kc_fin) 또는 restore()로 지난 결과 보이기 */
     route(Ts[0]);
+    if (CFG.brand && /^#kcchange\b/.test(location.hash)) {   /* 2026.12.03 주문서 '다른 파일로 바꾸기'로 돌아온 경우: 새 문서 검사 칸으로 가서 안내 */
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e3) { /* 그대로 */ }
+      setTimeout(function () { scrollToEl(Ts[0].tool, true); toast('개선할 문서를 올려 주세요. 검사가 끝나면 바로 결제로 이어져요.'); }, 400);
+    }
     /* 뒤로 가기로 돌아와 브라우저가 떠날 때 화면을 그대로 되살린 경우(bfcache)도 새로 열어 새 문서 검사로(결제한 개선이 이어지는 중이면 그대로) */
     window.addEventListener('pageshow', function (e) { if (e && e.persisted && !F.no && !F.pass && !lget('kc_run')) { try { location.reload(); } catch (e2) { /* 그대로 */ } } });
   }
