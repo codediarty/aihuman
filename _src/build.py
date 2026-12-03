@@ -114,9 +114,9 @@ def menu_links(path, mobile=False):
     return "".join(out)
 
 
-# 2026.12.03 20:32 대표 '자동으로 해주는 사이트는 토큰 충전이 아니지않아? 우측 상단': 머리 오른쪽 '토큰 충전'(→ /pricing/) 을 '자동 개선 19,900원'(→ 첫 화면 #price)으로.
-#   토큰 충전은 요금 쪽 아래 칸 · 바닥 '요금 · 토큰 충전'에 그대로. 값을 바꾸면 이 단추 글도 같이 바꿀 것
-assert AH.PRICE == 19900, "머리 오른쪽 '자동 개선 19,900원' 단추 글도 같이 바꿀 것"
+# 2026.12.03 20:32 대표 '자동으로 해주는 사이트는 토큰 충전이 아니지않아? 우측 상단' → 20:38 '자동이라는 말이 싫다 … AI 작성률 낮추기 이걸로':
+#   머리 오른쪽 '토큰 충전'(→ /pricing/) 을 'AI 작성률 낮추기'(→ 첫 화면 #price, 값 · 결제 칸)로. 손님에게 보이는 글에 '자동'을 쓰지 않음.
+#   토큰 충전은 요금 쪽 아래 칸 · 바닥 '요금 · 토큰 충전'에 그대로
 
 def header(path):
     in_menu = any(path == u for _, items in NP.MENU_GROUPS for u, _t, _t2 in items)
@@ -133,7 +133,7 @@ def header(path):
     top = ('<div class="topbar"><div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>AI 작성률 검사 무료</b> · 가입 없이 20만 자<span class="hide-s"> · 한글 · 워드 · PDF 그대로</span></span>'
            '<a href="/#tool" data-tool>지금 검사하기 →</a></div></div>')
     return (top + '<header class="hd" id="hd"><div class="wrap hd-in">%s<nav class="nav" aria-label="주요 메뉴">%s</nav>'
-            '<div class="hd-r"><a class="btn btn-g btn-s hd-tk" href="/#price">자동 개선 19,900원</a><a class="btn btn-p btn-s" href="/#tool" data-tool>%s<span class="hl">무료 AI 작성률 검사</span><span class="hs">무료 검사</span></a>'
+            '<div class="hd-r"><a class="btn btn-g btn-s hd-tk" href="/#price">AI 작성률 낮추기</a><a class="btn btn-p btn-s" href="/#tool" data-tool>%s<span class="hl">무료 AI 작성률 검사</span><span class="hs">무료 검사</span></a>'
             '<button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">%s</button></div></div></header>'
             '<nav class="mnav" id="mnav" aria-label="모바일 메뉴">%s<a href="/#tool" data-tool>무료 AI 작성률 검사</a><a href="/#example">실제 측정 결과</a><a href="/about/">회사 소개</a></nav>') % (LOGO, nav, ico("search"), ico("menu"), mnav)
 
