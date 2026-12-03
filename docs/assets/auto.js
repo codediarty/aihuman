@@ -197,6 +197,13 @@
     if (why.length) return mk('risk', why);
     return mk('safe', ['AI 작성률 ' + s.rate + '%(안전 기준 ' + J.RISK_RATE + '% 미만)', 'AI 검출 구간 없음', 'AI 점수 ' + J.MID + ' 이상 문장 없음']);
   }
+  function rateBand(M) {
+    var B = M.band; if (!B || B.key === 'short') return B;
+    var r = Math.round(+M.rate || 0), k = r >= J.UNFIT_RATE ? 'unfit' : r >= J.RISK_RATE ? 'risk' : 'safe';
+    var why = ['AI 작성률 ' + r + '% · ' + (k === 'unfit' ? '기준치 초과' : k === 'risk' ? '고위험 구간(' + J.RISK_RATE + '~' + (J.UNFIT_RATE - 1) + '%)' : '안전 기준(' + J.RISK_RATE + '% 미만) 이내')];
+    if (M.segN) why.push('AI 검출 구간 ' + (M.segAi || 0) + '/' + M.segN);
+    return { key: k, ko: J.B[k][0], label: J.B[k][1], why: why };
+  }
   function whyFix(w) { return String(w || '').replace(/AI 가능성 중간 이상 문장/g, 'AI 점수 ' + J.MID + ' 이상 문장').replace(/^(AI 작성률 \d+%)\((\d+)% 미만\)$/, '$1(안전 기준 $2% 미만)'); }
   function merge(rs) {
     var M = { sentences: [], chars: 0, aiChars: 0, aiN: 0, n: 0, lv: { hi: 0, mid: 0, low: 0 }, segN: 0, segAi: 0, chat: 0, feat: {}, crit: '', critName: '' }, one = null;
@@ -213,6 +220,7 @@
     M.rate = M.chars ? Math.round(M.aiChars / M.chars * 100) : 0;
     if (one && one.band) M.band = { key: one.band.key, ko: one.band.ko, label: one.band.label, why: (one.band.why || []).map(whyFix) };
     else M.band = judge({ chars: M.chars, rate: M.rate, segN: M.segN, segAi: M.segAi, chat: M.chat, hi: M.lv.hi, mid: M.lv.mid });
+    M.band = rateBand(M);   /* 2026.12.03 대표: 판정은 AI 작성률로만(20% 미만 안전 · 20~39% 고위험 · 40% 이상 부적합) */
     var open = [];   /* 무료: 글 전체에서 가장 뚜렷한 2개만 열고 나머지는 블라인드 */
     M.sentences.forEach(function (s, i) { if (!s.lock && (s.g || s.ai)) open.push(i); });
     open.sort(function (a, b) { return (M.sentences[b].p || 0) - (M.sentences[a].p || 0) || a - b; });
@@ -289,8 +297,8 @@
               '<p class="kc-rep__note">AI 작성률은 판별 모델이 문장마다 매긴 점수로 계산한 추정값이에요. 검사기마다 기준이 달라 다른 검사기의 수치와 다를 수 있고, 결과만으로 글쓴이를 단정하지 마세요.</p>' +
             '</div>' +
           '</article>' +
-          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 자동 개선">' +
-            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 자동 개선</span>' +
+          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 정밀 개선">' +
+            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 정밀 개선</span>' +
             '<h3>' + hd.h + '</h3><p>' + esc(hd.p) + '</p>' +
             (can ?
               '<div class="kc-price">' + (CFG.was ? '<s class="kc-was"><span class="kc-sr">정가 </span>' + n2(CFG.was) + '원</s>' : '') + '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span></div>' +
@@ -596,7 +604,7 @@
   function flowHead(on) {
     var T = F.T, b = T && T.tool ? $('.kc-tool__bar', T.tool) : null; if (!b) return;
     var l = $('.kc-tool__live', b);
-    if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 자동 개선'; tagSet(T.tool, 'flow'); }
+    if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 정밀 개선'; tagSet(T.tool, 'flow'); }
     else if (F.head) { if (l) l.innerHTML = F.head[0]; F.head = null; tagSet(T.tool, T.doneEl && !T.doneEl.hidden ? 'new' : 'idle'); }
   }
   /* 검사 칸 오른쪽 위 이름표: idle 처음 화면(쪽 이름표, '무료 정밀 검사'면 숨김) · new 결과가 나온 뒤 '새 문서 검사' 단추 · flow 자동 개선 중 '자동 진행' */
@@ -1067,11 +1075,12 @@
     var Ts = $$('[data-kc-tool]').map(init);
     if (!Ts.length) return;
     ST.tool = Ts[0];
-    if (!route(Ts[0])) {
-      var fin = lget('kc_fin');
-      if (fin && !fin.hide && Date.now() - (fin.at || 0) < DAY && !jobGet()) { F.T = Ts[0]; finShow(fin, true); }
-      else restore(Ts[0]);
-    }
+    /* 2026.12.03 12:48 대표 '이제 자동으로 메일 발송되고 자동 다운로드 되니깐 나갔다 들어오면 새문서 검사로 되게 해줘 저렇게 저장되지말고':
+       그냥 다시 들어오면(결제 완료 ?kcpaid · 메일 단추 · 결제한 개선을 이어서 하는 경우가 아니면) 지난 검사 결과 · 끝난 화면을 다시 띄우지 않고 새 문서 검사 화면으로.
+       결제하러 가며 맡긴 문서(kc_job)는 결제하고 돌아올 때(?kcpaid) 쓰려고 하루 동안 그대로 둠. 예전 동작: 끝난 화면(kc_fin) 또는 restore()로 지난 결과 보이기 */
+    route(Ts[0]);
+    /* 뒤로 가기로 돌아와 브라우저가 떠날 때 화면을 그대로 되살린 경우(bfcache)도 새로 열어 새 문서 검사로(결제한 개선이 이어지는 중이면 그대로) */
+    window.addEventListener('pageshow', function (e) { if (e && e.persisted && !F.no && !F.pass && !lget('kc_run')) { try { location.reload(); } catch (e2) { /* 그대로 */ } } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
