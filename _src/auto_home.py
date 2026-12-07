@@ -5,6 +5,8 @@
 - 원본은 copycheck 저장소 _src/auto/auto_home.py. mk_auto.py 가 세 저장소 _src/ 로 그대로 복사함(각 저장소에서 고치지 말 것)
 - 검사 칸 · 결과 · 결제 뒤 흐름은 카피클린과 같은 스크립트(assets/auto.js, mk_auto.py 가 만듦)가 맡음. 이 파일은 그 둘레 화면만 그림
 - 쓰는 곳: 각 저장소 build.py 의 build_home() · build_niche()
+- 2026.12.07 한국휴머나이징(hg, 아임웹 260, 19,000원) 더함(대표 17:26). 값은 브랜드마다(BR[k]['price'], 없으면 PRICE),
+  hg 는 손님 글에 '자동'을 쓰지 않음(12.03 대표 규칙, _na). hm · ah · cc 가 만드는 글자는 예전과 한 글자도 다르지 않음
 """
 import html
 import json
@@ -39,7 +41,44 @@ BR = {
            "pal": {"#0b7a4b": "#087a55", "#10a366": "#0d9a6c", "#0e9a62": "#0b8f63", "#08663f": "#066a4a", "#0a5a39": "#066a4a", "#0b6b43": "#16b07c", "#0b3b2a": "#087a55",
                    "#7ee2b2": "#c9f5e1", "#ecf8f2": "#e7f7f0", "#d9efe4": "#bfe8d6", "#f6fbf8": "#f3fbf7", "#fbfdfc": "#fbfdfc",
                    "rgba(16,163,102,": "rgba(13,154,108,", "rgba(11,122,75,": "rgba(8,122,85,", "rgba(8,70,44,": "rgba(6,90,62,", "rgba(52,211,153,": "rgba(94,230,180,", "rgba(236,248,242,": "rgba(231,247,240,"}},
+    # 2026.12.07 한국휴머나이징: 남색 #082657 · 파랑 #145CE0(사이트 hg.css 와 같은 색). 값 19,000원(아임웹 260), 손님 글에 '자동' 없음(noauto)
+    "hg": {"key": "hg", "name": "한국휴머나이징", "full": "한국휴머나이징(Korean Humanizing)", "idx": 260, "site": "https://humanizing.ai.kr", "mail": "token@humanizing.ai.kr", "tag": "한국휴머나이징",
+           "tool_word": "토큰 도구", "price": 19000, "noauto": True,
+           "c": {"b": "#145ce0", "d": "#0f4fc4", "ink": "#0b3a8f", "l": "#eef3fd", "m": "#cddcf6", "g1": "#1a56d6", "g2": "#0e3a99", "g3": "#082657", "acc": "#a8c4f5"},
+           "pal": {"#0b7a4b": "#145ce0", "#10a366": "#2a6ff0", "#0e9a62": "#1a62e6", "#08663f": "#0f4fc4", "#0a5a39": "#0b3a8f", "#0b6b43": "#1450c8", "#0b3b2a": "#082657",
+                   "#7ee2b2": "#a8c4f5", "#ecf8f2": "#eef3fd", "#d9efe4": "#cddcf6", "#f6fbf8": "#f5f8fe", "#fbfdfc": "#fbfcff",
+                   "rgba(16,163,102,": "rgba(42,111,240,", "rgba(11,122,75,": "rgba(20,92,224,", "rgba(8,70,44,": "rgba(8,38,87,", "rgba(52,211,153,": "rgba(120,165,250,", "rgba(236,248,242,": "rgba(238,243,253,"}},
 }
+
+
+def _pr(k=None):
+    """브랜드마다 값(없으면 PRICE). k 가 없으면 예전처럼 PRICE"""
+    return BR[k].get("price", PRICE) if k in BR else PRICE
+
+
+# 2026.12.07 hg: 손님에게 보이는 글에 '자동'을 쓰지 않음(대표 12.03 · 12.05). 결과로 씀. 순서대로 바꾸고, 남으면 빌드를 멈춤
+NOAUTO = [
+    ("AI 작성률 자동 개선", "AI 작성률 낮추기"),
+    ("올린 파일과 같은 형식 · 이메일 자동 발송", "올린 파일과 같은 형식 · 이메일로도 발송"),
+    ("<b>자동 개선</b>", "<b>문서 개선</b>"),
+    ("문서 전체를 자동으로 다듬어요", "문서 전체를 바로 다듬어요"),
+    ("이메일로도 자동으로 받아요", "이메일로도 받아요"),
+    ("결제하는 순간 자동으로 시작돼요", "결제하는 순간 바로 시작돼요"),
+    ("주문할 때 적은 이메일로 결과 파일 자동 발송", "주문할 때 적은 이메일로 결과 파일 발송"),
+    ("자동 개선 문서 1건", "AI 작성률 낮추기 문서 1건"),
+    ("문서 전체를 자동으로 다듬어 같은 형식의 파일로", "문서 전체를 바로 다듬어 같은 형식의 파일로"),
+    ("AI 패턴 문장을 자동으로 다듬어", "AI 패턴 문장을 바로 다듬어"),
+    ('"자동 개선"', '"문서 개선"'),
+]
+
+
+def _na(k, s):
+    if not (k in BR and BR[k].get("noauto")):
+        return s
+    for a, b in NOAUTO:
+        s = s.replace(a, b)
+    assert "자동" not in s, ("hg 글에 '자동'이 남음", s[max(0, s.find("자동") - 60):s.find("자동") + 30])
+    return s
 
 # 아이콘(선 그림)
 _I = {
@@ -125,6 +164,24 @@ COPY = {
         ],
         "niche_links": [("ai-reader/", "AI 판독기 · AI 판별기 원리와 정확도"), ("ai-check-free-guide/", "무료 AI 판별 사이트 고르는 기준"), ("resume-ai-check/", "자소서 AI 판별기 · 자기소개서 AI 검사")],
     },
+    # 2026.12.07 한국휴머나이징: 형제 · AIMarker · 카피휴먼과 겹치지 않는 주제 'AI 윤문 · AI 문장 교정 · 문서 교정 · 한글 파일'(대표 17:26 '지금까지 색인 없었던 키워드')
+    "hg": {
+        "title": "AI 윤문 · AI 문장 교정, 한글 파일 그대로 | 한국휴머나이징",
+        "desc": "AI가 쓴 한국어 문서를 우리말답게 윤문해 AI 작성률을 낮추는 한국휴머나이징. 한글(HWP) · 워드 · PDF 파일을 올리면 AI 작성률과 고칠 문장을 무료로 보여 주고, 결제하면 문서 전체를 윤문해 같은 형식의 파일로 드립니다. 문서 1건 19,000원.",
+        "eyebrow": "한국어 AI 윤문 · 한글 파일 그대로",
+        "h1": "<span class=\"au-kw\">AI 윤문 · AI 문장 교정</span>AI가 쓴 문서를 우리말답게,<br><em>AI 작성률은 낮게</em>.",
+        "lead": "한국휴머나이징은 AI가 쓴 한국어 문서의 번역투, 명사 나열, 늘어진 문장을 우리말답게 고쳐요. 문서를 올리면 AI 작성률과 고칠 문장을 무료로 보여 드리고, 결제하면 문서 전체를 윤문해 올린 것과 같은 형식의 파일로 드립니다.",
+        "niche_kick": "AI 윤문",
+        "niche_h": "AI가 쓴 문서,<br><em>여기를 고치면 우리말다워져요</em>",
+        "niche_sub": "한국휴머나이징은 AI가 쓴 한국어 문서에서 자주 보이는 네 가지를 찾아 우리말 문장으로 고쳐요.",
+        "niche": [
+            ("번역투가 남아요", "'~에 있어서', '~를 통해', '~하는 것이 가능하다'처럼 영어 문장을 옮긴 듯한 표현이 이어져요.", "'~에서', '~로', '~할 수 있다'처럼 우리말 어순으로 짧게 고칩니다."),
+            ("명사만 늘어놓아요", "'업무 효율성 향상 방안 마련 필요'처럼 명사를 이어 붙이면 누가 무엇을 하자는 건지 흐려져요.", "누가 무엇을 하는지 드러나게 동사를 살려 풀어 씁니다."),
+            ("한 문장이 너무 길어요", "'~하며, ~하고, ~함으로써'로 이어지는 문장은 끝까지 읽어야 뜻이 잡혀요.", "뜻이 바뀌는 곳에서 끊어 한 문장에 한 가지만 담습니다."),
+            ("겹말과 군더더기", "'미리 예약', '다양한 여러 가지', '~할 수 있을 것으로 보인다'처럼 같은 뜻이 겹치거나 끝맺음이 늘어져요.", "겹친 말은 하나만 남기고, 늘어진 끝맺음은 짧게 줄입니다."),
+        ],
+        "niche_links": [("ai-polish/", "AI 윤문이란 · 교정 · 교열과 차이"), ("sentence-correction/", "AI 문장 교정 · 어색한 문장 고치기"), ("document-correction/", "보고서 · 기획서 AI 문서 교정"), ("hwp-ai-check/", "한글(HWP) 파일 AI 작성률 검사")],
+    },
 }
 
 FAQ = [
@@ -141,19 +198,23 @@ FAQ = [
 
 def faq_extra(k):
     w = BR[k]["tool_word"]
-    return [("토큰 코드가 있어요.", "이미 받은 토큰 코드는 %s(<a href=\"/humanize/\">/humanize/</a>)에서 그대로 쓸 수 있습니다. 메일의 단추를 누르면 그 화면으로 바로 열립니다." % w)]
+    out = [("토큰 코드가 있어요.", "이미 받은 토큰 코드는 %s(<a href=\"/humanize/\">/humanize/</a>)에서 그대로 쓸 수 있습니다. 메일의 단추를 누르면 그 화면으로 바로 열립니다." % w)]
+    if k == "hg":   # 2026.12.07 한국휴머나이징만: 파일 형식 · 맞춤법(사실대로)
+        out += [("한글(HWP) 파일도 그대로 돌려받나요?", "네. 한글(HWP · HWPX)과 워드(DOCX)는 올린 파일에서 바뀐 문단만 고쳐 같은 형식의 파일로 드립니다. PDF는 본문 글로 새 PDF를 만들어 드려서 원래 꾸밈은 달라질 수 있어요. 텍스트(TXT · MD)는 같은 형식으로 드립니다."),
+                ("맞춤법 검사도 해 주나요?", "한국휴머나이징은 맞춤법 검사기가 아니에요. AI가 쓴 티가 나는 번역투 · 명사 나열 · 긴 문장 · 겹말을 우리말답게 고치는 윤문 서비스입니다. 띄어쓰기와 표기는 받은 뒤 맞춤법 검사기로 한 번 더 확인해 주세요.")]
+    return out
 
 
 # ---------------- 조각 ----------------
 def cfg_json(k):
     b = BR[k]
     cfg = {"api": KC_API, "demo": False, "brand": b["name"], "fileTag": b["tag"], "prem": False, "chatUrl": "mailto:" + b["mail"],
-           "price": PRICE, "was": WAS, "priceNote": "문서 1건 · 결제 즉시 시작",
+           "price": _pr(k), "was": WAS, "priceNote": "문서 1건 · 결제 즉시 시작",
            "fine": "결제는 %s 운영사 성균관컨설팅의 안전결제로 진행돼요." % b["name"],   # 12.01 12:21 대표 쿠션 문구(결제 단추 바로 아래)
            "inc": ["블라인드된 문장까지 문서 전체 개선", "올린 파일과 같은 형식 · 이메일 자동 발송", "AI 작성률 검사 결과확인서(PDF) 함께 제공", "보통 5분 이내 개선 완료"],   # 12.02 13:00 대표 결과확인서 함께 제공
            "buy": "https://skkc.co.kr/shop_view/?idx=%d&kc=1" % b["idx"], "root": "/",
            "txt": {"done": "AI 작성률 분석이 끝났어요.", "go": "지금 문서 개선하기", "view": "상세 결과 보기", "again": "새 문서 검사"}}
-    return json.dumps(cfg, ensure_ascii=False, separators=(",", ":"))
+    return _na(k, json.dumps(cfg, ensure_ascii=False, separators=(",", ":")))
 
 
 def tool_html(k):
@@ -161,16 +222,16 @@ def tool_html(k):
     return t
 
 
-def price_inline():
-    return '<s><span class="au-sr">정가 </span>%s</s><b>%s</b>' % (won(WAS), won(PRICE))
+def price_inline(k=None):
+    return '<s><span class="au-sr">정가 </span>%s</s><b>%s</b>' % (won(WAS), won(_pr(k)))
 
 
 def hero(k):
     C = COPY[k]
-    steps = [("1", "무료 검사", "파일만 올리면 바로"), ("2", "결제 즉시 시작", "문서 1건 " + won(PRICE)), ("3", "파일 받기", "같은 형식 · 이메일 발송")]
+    steps = [("1", "무료 검사", "파일만 올리면 바로"), ("2", "결제 즉시 시작", "문서 1건 " + won(_pr(k))), ("3", "파일 받기", "같은 형식 · 이메일 발송")]
     trust = [("user", "회원가입 없이"), ("file", "한글 · 워드 · PDF · 텍스트"), ("lock", "문서 저장 안 함")]
     # 휴대폰에서는 제목 · 설명 → 검사 칸 → 진행 순서 · 값 · 믿음 줄 순서(첫 화면에 파일 올리기가 보이게), 넓은 화면은 왼쪽 글 · 오른쪽 검사 칸
-    return ('<section class="au-hero" id="top"><div class="au-hero__bg" aria-hidden="true"><i></i><i></i></div><div class="au-wrap au-hero__in">'
+    return _na(k, ('<section class="au-hero" id="top"><div class="au-hero__bg" aria-hidden="true"><i></i><i></i></div><div class="au-wrap au-hero__in">'
             '<div class="au-copy"><p class="au-eyebrow"><span class="au-live"></span>%s</p><h1 class="au-h1">%s</h1><p class="au-lead">%s</p></div>'
             '<div class="au-toolw" id="tool">%s</div>'
             '<div class="au-copy2"><ol class="au-steps" aria-label="진행 순서">%s</ol>'
@@ -179,8 +240,8 @@ def hero(k):
             '<div class="au-wrap au-resw"><div class="kc kc-resx" id="kcRes" hidden aria-live="polite"></div></div>') % (
         C["eyebrow"], C["h1"], C["lead"], tool_html(k),
         "".join('<li><b>%s</b><span>%s<small>%s</small></span></li>' % s for s in steps),
-        ic("bolt"), price_inline(),
-        "".join("<li>%s%s</li>" % (ic(i), t) for i, t in trust))
+        ic("bolt"), price_inline(k),
+        "".join("<li>%s%s</li>" % (ic(i), t) for i, t in trust)))
 
 
 HOW = [("scan", "무료 검사", "문서를 올리면 문장마다 AI 패턴을 찾아 AI 작성률을 바로 보여 드려요."),
@@ -189,12 +250,12 @@ HOW = [("scan", "무료 검사", "문서를 올리면 문장마다 AI 패턴을 
        ("down", "파일 받기", "같은 형식의 파일과 AI 작성률 검사 결과확인서(PDF)를 받고, 이메일로도 자동으로 받아요.")]
 
 
-def how():
+def how(k=None):
     li = "".join('<li%s><span class="au-flow__n">STEP %02d</span><span class="au-flow__ic">%s</span><b>%s</b><p>%s</p></li>' % (
         ' class="is-key"' if i == 3 else "", i + 1, ic(a), b, c) for i, (a, b, c) in enumerate(HOW))
     return ('<section class="au-sec" id="how"><div class="au-wrap"><div class="au-head"><p class="au-kick">HOW IT WORKS</p>'
             '<h2 class="au-h2">결제부터 파일 받기까지,<br><em>보통 5분이면 끝나요</em></h2><p class="au-sub">상담이나 기다림 없이, 결제하는 순간 자동으로 시작돼요.</p></div>'
-            '<ol class="au-flow">%s</ol></div></section>') % li
+            '<ol class="au-flow">%s</ol></div></section>') % li if k is None else _na(k, how())
 
 
 def price(k):
@@ -202,7 +263,7 @@ def price(k):
     # 2026.12.01 12:18 대표: '1분이라면 10분으로 하지말고 5분 이내로 안내를 바꿔' → 카드 · 알약 · 안내 글의 10분을 5분으로(예전 값 10)
     # 2026.12.01 12:27 대표: 'AI 패턴 제거 원문 의미 유지가 더 중요한건데 5분 이내 개선 완료 이거 위치를 서로 바꿔야할것같은데' → 큰 글씨 'AI 패턴 제거 / 원문 의미 유지', 아래 오른쪽 '5분 이내 개선 완료'
     inc = ["블라인드된 AI 패턴 문장까지 문서 전체 개선", "올린 파일과 같은 형식(한글 · 워드 · PDF · 텍스트)으로 받기", "AI 작성률 검사 결과확인서(PDF) 함께 제공", "개선 전후 AI 작성률을 같은 기준으로 비교", "주문할 때 적은 이메일로 결과 파일 자동 발송"]
-    return ('<section class="au-sec au-sec--soft" id="price"><div class="au-wrap au-price">'
+    return _na(k, ('<section class="au-sec au-sec--soft" id="price"><div class="au-wrap au-price">'
             '<div class="au-card" role="img" aria-label="AI 작성률 자동 개선: 결제 즉시 시작, 문서 전체 개선, 개선 결과물 이메일로 5분 이내 발송, AI 패턴 제거 · 원문 의미 유지, 한글 · 워드 · PDF · 텍스트, 5분 이내 개선 완료">'
             '<p class="au-card__t"><span>%s</span>AI 작성률 자동 개선</p><div class="au-card__chips"><span>결제 즉시 시작</span><span>문서 전체 개선</span><span>개선 결과물 이메일로 5분 이내 발송</span></div>'
             '<p class="au-card__big au-card__big--t"><b>AI 패턴 제거</b><b>원문 의미 유지</b></p>'
@@ -214,7 +275,7 @@ def price(k):
             '<a class="au-btn au-btn--p" href="#tool" data-tool>%s무료 검사부터 하기</a>'
             '<p class="au-buy__fine">%s결제는 운영사 성균관컨설팅 안전결제로 진행돼요. 회원가입 없이 이메일만 적으면 돼요.</p>'
             '<p class="au-buy__tok">토큰 코드가 있다면 <a href="/humanize/">%s</a>에서 그대로 쓰세요.</p></div></div></section>') % (
-        ic("bolt"), won(WAS), "{:,}".format(PRICE), won(WAS), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"])
+        ic("bolt"), won(WAS), "{:,}".format(_pr(k)), won(WAS), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
 
 
 def niche(k):
@@ -222,8 +283,8 @@ def niche(k):
     cards = "".join('<article class="au-nc"><span class="au-nc__n">%02d</span><h3>%s</h3><p>%s</p><p class="au-nc__fix">%s%s</p></article>' % (
         i + 1, esc(t), esc(a), ic("check"), esc(f)) for i, (t, a, f) in enumerate(C["niche"]))
     links = "".join('<a class="au-chip" href="/%s">%s%s</a>' % (u, esc(t), ic("arrow")) for u, t in C["niche_links"])
-    return ('<section class="au-sec" id="niche"><div class="au-wrap"><div class="au-head"><p class="au-kick">%s</p><h2 class="au-h2">%s</h2><p class="au-sub">%s</p></div>'
-            '<div class="au-ncs">%s</div><div class="au-chips">%s</div></div></section>') % (esc(C["niche_kick"]), C["niche_h"], esc(C["niche_sub"]), cards, links)
+    return _na(k, ('<section class="au-sec" id="niche"><div class="au-wrap"><div class="au-head"><p class="au-kick">%s</p><h2 class="au-h2">%s</h2><p class="au-sub">%s</p></div>'
+            '<div class="au-ncs">%s</div><div class="au-chips">%s</div></div></section>') % (esc(C["niche_kick"]), C["niche_h"], esc(C["niche_sub"]), cards, links))
 
 
 def faq_items(k):
@@ -233,20 +294,20 @@ def faq_items(k):
 def faq(k):
     qa = "".join('<details class="au-qa"%s><summary>%s<span>%s</span><i aria-hidden="true"></i></summary><p>%s</p></details>' % (
         " open" if i == 0 else "", ic("q"), esc(q), a) for i, (q, a) in enumerate(faq_items(k)))
-    return ('<section class="au-sec au-sec--soft" id="faq"><div class="au-wrap au-faqw"><div class="au-head au-head--l"><p class="au-kick">FAQ</p>'
+    return _na(k, ('<section class="au-sec au-sec--soft" id="faq"><div class="au-wrap au-faqw"><div class="au-head au-head--l"><p class="au-kick">FAQ</p>'
             '<h2 class="au-h2">결제 전에<br><em>가장 많이 묻는 것</em></h2><p class="au-sub">더 궁금한 점은 <a href="/faq/">자주 묻는 질문</a>이나 <a href="mailto:%s">%s</a>로 물어보세요.</p></div>'
-            '<div class="au-faq">%s</div></div></section>') % (BR[k]["mail"], BR[k]["mail"], qa)
+            '<div class="au-faq">%s</div></div></section>') % (BR[k]["mail"], BR[k]["mail"], qa))
 
 
 def final(k):
     return ('<section class="au-final"><div class="au-wrap"><div class="au-final__in"><h2>제출 전에, AI 작성률부터 확인하세요</h2>'
             '<p>무료로 검사하고, 높게 나오면 그 자리에서 바로 낮추세요. 문서 1건 %s</p>'
-            '<a class="au-btn au-btn--w" href="#tool" data-tool>%s무료로 검사하기</a></div></div></section>') % (price_inline(), ic("scan"))
+            '<a class="au-btn au-btn--w" href="#tool" data-tool>%s무료로 검사하기</a></div></div></section>') % (price_inline(k), ic("scan"))
 
 
 def home_body(k, example_html=""):
     """첫 화면 본문. example_html: 사이트의 실제 측정 예시 구역(있으면 가운데에 둠)"""
-    return (hero(k) + how() + price(k) + (example_html or "") + niche(k) + faq(k) + final(k) +
+    return (hero(k) + how(k) + price(k) + (example_html or "") + niche(k) + faq(k) + final(k) +
             '<div hidden data-kc-cfg="%s"></div>' % esc(cfg_json(k)))
 
 
@@ -264,18 +325,21 @@ def tail_scripts(textin_ver):
 
 def ld(k, site_name=None):
     b, C = BR[k], COPY[k]
-    prod = {"@type": "Product", "@id": b["site"] + "/#auto", "name": "%s AI 작성률 자동 개선" % b["name"], "brand": {"@type": "Brand", "name": b["name"]},
+    prod = {"@type": "Product", "@id": b["site"] + "/#auto", "name": _na(k, "%s AI 작성률 자동 개선" % b["name"]), "brand": {"@type": "Brand", "name": b["name"]},
             "description": "문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체의 AI 패턴 문장을 자동으로 다듬어 같은 형식(한글 · 워드 · PDF · 텍스트)의 파일과 이메일로 드립니다. 문서 1건, " + MAX_CHARS + "까지.",
             "image": b["site"] + "/assets/img/auto-card.jpg",
-            "offers": {"@type": "Offer", "price": str(PRICE), "priceCurrency": "KRW", "availability": "https://schema.org/InStock", "url": b["site"] + "/#price",
-                       "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(PRICE), "priceCurrency": "KRW"},
+            "offers": {"@type": "Offer", "price": str(_pr(k)), "priceCurrency": "KRW", "availability": "https://schema.org/InStock", "url": b["site"] + "/#price",
+                       "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(_pr(k)), "priceCurrency": "KRW"},
                                               {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/ListPrice", "price": str(WAS), "priceCurrency": "KRW"}],
                        "seller": {"@type": "Organization", "name": "성균관컨설팅"}}}
     howto = {"@type": "HowTo", "name": "%s로 AI 작성률 낮추기" % b["name"], "totalTime": "PT5M",
              "step": [{"@type": "HowToStep", "position": i + 1, "name": t, "text": d, "url": b["site"] + "/#how"} for i, (_, t, d) in enumerate(HOW)]}
     strip = lambda s: html.unescape(__import__("re").sub(r"<[^>]+>", "", s))
     faqld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq_items(k)]}
-    return [prod, howto, faqld]
+    out = [prod, howto, faqld]
+    if BR[k].get("noauto"):
+        out = json.loads(_na(k, json.dumps(out, ensure_ascii=False)))
+    return out
 
 
 # ---------------- 검색어 쪽(새 쪽 · 다시 쓴 쪽) ----------------
@@ -284,13 +348,13 @@ def art(k, crumbs, h1, lead, sections, faq_list, cta_h="내 문서로 바로 확
     toc = "".join('<li><a href="#s%d">%s</a></li>' % (i + 1, esc(h)) for i, (h, _) in enumerate(sections))
     body = "".join('<section id="s%d"><h2>%s</h2>%s</section>' % (i + 1, esc(h), x) for i, (h, x) in enumerate(sections))
     qa = "".join('<details class="au-qa"><summary>%s<span>%s</span><i aria-hidden="true"></i></summary><p>%s</p></details>' % (ic("q"), esc(q), a) for q, a in faq_list)
-    return ('<section class="au-ph"><div class="au-wrap au-wrap--n">%s<h1 class="au-h1 au-h1--s">%s</h1><p class="au-lead">%s</p>'
+    return _na(k, ('<section class="au-ph"><div class="au-wrap au-wrap--n">%s<h1 class="au-h1 au-h1--s">%s</h1><p class="au-lead">%s</p>'
             '<div class="au-ph__cta"><a class="au-btn au-btn--p" href="/#tool">%s무료로 AI 작성률 검사</a><span class="au-ph__price">자동 개선 문서 1건 %s</span></div></div></section>'
             '<div class="au-wrap au-wrap--n au-art"><nav class="au-toc" aria-label="이 글의 차례"><b>이 글의 차례</b><ol>%s</ol></nav>%s'
             '<section class="au-art__faq"><h2>자주 묻는 질문</h2><div class="au-faq">%s</div></section>'
             '<div class="au-artcta"><b>%s</b><p>문서를 올리면 AI 작성률과 AI 패턴 문장을 무료로 보여 드려요. 결제하면 문서 전체를 자동으로 다듬어 같은 형식의 파일로 드립니다.</p>'
             '<a class="au-btn au-btn--p" href="/#tool">%s무료로 검사하기</a></div></div>') % (
-        crumbs, h1, lead, ic("scan"), price_inline(), toc, body, qa, esc(cta_h), ic("scan"))
+        crumbs, h1, lead, ic("scan"), price_inline(k), toc, body, qa, esc(cta_h), ic("scan")))
 
 
 def ld_article(k, path, h1, desc, faq_list, today):
@@ -307,14 +371,14 @@ def cfg_div(k):
 
 def land_hero(k, eyebrow, h1, lead, crumbs=""):
     """검색어 쪽 첫 화면: 그 쪽의 제목 · 설명 + 같은 검사 칸(결과 · 결제 흐름은 첫 화면과 같음)"""
-    steps = [("1", "무료 검사", "파일만 올리면 바로"), ("2", "결제 즉시 시작", "문서 1건 " + won(PRICE)), ("3", "파일 받기", "같은 형식 · 이메일 발송")]
-    return ('<section class="au-hero au-hero--land" id="top"><div class="au-hero__bg" aria-hidden="true"><i></i><i></i></div><div class="au-wrap au-hero__in">'
+    steps = [("1", "무료 검사", "파일만 올리면 바로"), ("2", "결제 즉시 시작", "문서 1건 " + won(_pr(k))), ("3", "파일 받기", "같은 형식 · 이메일 발송")]
+    return _na(k, ('<section class="au-hero au-hero--land" id="top"><div class="au-hero__bg" aria-hidden="true"><i></i><i></i></div><div class="au-wrap au-hero__in">'
             '<div class="au-copy">%s<p class="au-eyebrow"><span class="au-live"></span>%s</p><h1 class="au-h1 au-h1--s">%s</h1><p class="au-lead">%s</p></div>'
             '<div class="au-toolw" id="tool">%s</div>'
             '<div class="au-copy2"><ol class="au-steps" aria-label="진행 순서">%s</ol>'
             '<div class="au-pricebar"><span class="au-pricebar__lb">%sAI 작성률 자동 개선</span><span class="au-pricebar__v">%s</span><small>문서 1건</small></div></div></div></section>'
             '<div class="au-wrap au-resw"><div class="kc kc-resx" id="kcRes" hidden aria-live="polite"></div></div>') % (
-        crumbs, eyebrow, h1, lead, tool_html(k), "".join('<li><b>%s</b><span>%s<small>%s</small></span></li>' % s for s in steps), ic("bolt"), price_inline())
+        crumbs, eyebrow, h1, lead, tool_html(k), "".join('<li><b>%s</b><span>%s<small>%s</small></span></li>' % s for s in steps), ic("bolt"), price_inline(k)))
 
 
 def css_link(k):
