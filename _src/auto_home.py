@@ -43,7 +43,7 @@ BR = {
                    "rgba(16,163,102,": "rgba(13,154,108,", "rgba(11,122,75,": "rgba(8,122,85,", "rgba(8,70,44,": "rgba(6,90,62,", "rgba(52,211,153,": "rgba(94,230,180,", "rgba(236,248,242,": "rgba(231,247,240,"}},
     # 2026.12.07 한국휴머나이징: 남색 #082657 · 파랑 #145CE0(사이트 hg.css 와 같은 색). 값 19,000원(아임웹 260), 손님 글에 '자동' 없음(noauto)
     "hg": {"key": "hg", "name": "한국휴머나이징", "full": "한국휴머나이징(Korean Humanizing)", "idx": 260, "site": "https://humanizing.ai.kr", "mail": "token@humanizing.ai.kr", "tag": "한국휴머나이징",
-           "tool_word": "토큰 도구", "price": 19000, "noauto": True,
+           "tool_word": "토큰 도구", "price": 19000, "noauto": True, "ro": "으로",
            "c": {"b": "#145ce0", "d": "#0f4fc4", "ink": "#0b3a8f", "l": "#eef3fd", "m": "#cddcf6", "g1": "#1a56d6", "g2": "#0e3a99", "g3": "#082657", "acc": "#a8c4f5"},
            "pal": {"#0b7a4b": "#145ce0", "#10a366": "#2a6ff0", "#0e9a62": "#1a62e6", "#08663f": "#0f4fc4", "#0a5a39": "#0b3a8f", "#0b6b43": "#1450c8", "#0b3b2a": "#082657",
                    "#7ee2b2": "#a8c4f5", "#ecf8f2": "#eef3fd", "#d9efe4": "#cddcf6", "#f6fbf8": "#f5f8fe", "#fbfdfc": "#fbfcff",
@@ -332,7 +332,7 @@ def ld(k, site_name=None):
                        "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(_pr(k)), "priceCurrency": "KRW"},
                                               {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/ListPrice", "price": str(WAS), "priceCurrency": "KRW"}],
                        "seller": {"@type": "Organization", "name": "성균관컨설팅"}}}
-    howto = {"@type": "HowTo", "name": "%s로 AI 작성률 낮추기" % b["name"], "totalTime": "PT5M",
+    howto = {"@type": "HowTo", "name": "%s%s AI 작성률 낮추기" % (b["name"], b.get("ro", "로")), "totalTime": "PT5M",   # 12.07 받침 있는 이름(한국휴머나이징)은 '으로'(BR ro)
              "step": [{"@type": "HowToStep", "position": i + 1, "name": t, "text": d, "url": b["site"] + "/#how"} for i, (_, t, d) in enumerate(HOW)]}
     strip = lambda s: html.unescape(__import__("re").sub(r"<[^>]+>", "", s))
     faqld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq_items(k)]}
