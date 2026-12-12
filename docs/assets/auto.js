@@ -251,7 +251,7 @@
   function bk(k) { return { unfit: 'u', risk: 'r', safe: 's' }[k] || 'n'; }
   function head(M) {
     var r = M.rate, k = M.band.key;
-    if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮추세요', p: '' };   /* 2026.12.12 15:18 대표 표: '제출 전에 낮추세요' → '지금 낮추세요', 아래 설명 줄 삭제(글씨가 너무 많음) */
+    if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮추세요', p: 'AI 작성 패턴이 많아 제출처 검사에서도 높게 나올 수 있어요.' };   /* 2026.12.12 15:18 대표 표: '제출 전에 낮추세요' → '지금 낮추세요'. 15:33 대표 표: 설명 줄은 다시 둠 */
     if (k === 'risk') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮출 수 있어요', p: '일부 구간에 AI 작성 패턴이 몰려 있어요.' };
     if (k === 'safe') return { h: 'AI 작성률 <em>' + r + '%</em>, 안전 구간이에요', p: '더 낮추고 싶을 때만 이용하세요.' };
     return { h: '글이 짧아 판정하지 않았어요', p: J.SHORT + '자 이상 넣어 다시 검사해 주세요.' };
@@ -305,15 +305,15 @@
               '<p class="kc-rep__note">AI 작성률은 판별 모델이 문장마다 매긴 점수로 계산한 추정값이에요. 검사기마다 기준이 달라 다른 검사기의 수치와 다를 수 있고, 결과만으로 글쓴이를 단정하지 마세요.</p>' +
             '</div>' +
           '</article>' +
-          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 개선">' +
-            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 개선</span>' +   /* 2026.12.12 15:18 대표 표: '정밀 개선' → '개선' */
+          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 정밀 개선">' +
+            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 정밀 개선</span>' +   /* 2026.12.12 15:33 대표 표: '정밀 개선' 그대로(15:18 '개선'에서 되돌림) */
             '<h3>' + hd.h + '</h3>' + (hd.p ? '<p>' + esc(hd.p) + '</p>' : '') +
             (can ?
               '<div class="kc-price' + (wasN() ? ' has-was' : '') + '">' +
                 (wasN() ? '<p class="kc-was"><span>정가</span><s>' + n2(wasN()) + '원</s><em>' + offPct() + '% 할인</em></p>' : '') +
-                '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span>' +
+                '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건') + '</span>' +   /* 2026.12.12 15:33 대표 표: '문서 1건 · 20만 자까지' → '문서 1건'(형제는 CFG.priceNote) */
                 '</div>' +   /* 2026.12.12 15:18 대표 표: '60,000원 할인 혜택' 줄 삭제 */
-              '<ul class="kc-inc">' + (CFG.inc || ['문서 전체 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 자동 개선']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 대표 표(카피클린 네 줄). 형제는 CFG.inc */
+              '<ul class="kc-inc">' + (CFG.inc || ['문서 전체 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 자동 개선·이메일 발송']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 · 15:33 대표 표(카피클린 네 줄). 형제는 CFG.inc */
               docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
               '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
