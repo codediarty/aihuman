@@ -268,7 +268,7 @@
     M.sentences.forEach(function (s, i) { if (M.open.indexOf(i) >= 0) shown.push(i); });
     var aiHidden = Math.max(0, M.aiN - shown.length);
     M.sentences.forEach(function (s, i) { if (shown.indexOf(i) < 0 && locked.length < 5 && s.t) locked.push(s); });
-    var sHtml = shown.map(function (i, k) { var s = M.sentences[i]; return '<li class="kc-s is-open"><span class="kc-s__n">' + (k + 1) + '</span><p><mark>' + esc(s.t) + '</mark></p><em>AI 점수 ' + (s.p || 0) + '</em></li>'; }).join('');
+    var sHtml = shown.map(function (i, k) { var s = M.sentences[i]; return '<li class="kc-s is-open"><span class="kc-s__n">' + (k + 1) + '</span><p><mark>' + esc(s.t) + '</mark></p><em>AI 패턴 검출</em></li>'; }).join('');   /* 2026.12.12 15:48 대표 'AI 점수 100 > AI 패턴 검출' */
     var lHtml = locked.map(function (s, k) { return '<li class="kc-s"><span class="kc-s__n">' + (shown.length + k + 1) + '</span><p>' + esc(s.t) + '</p></li>'; }).join('');
     var openF = M.feats.filter(function (f) { return !f.lock; }), lockF = M.feats.length - openF.length;
     var why = (M.band.why || []).slice(0, 3).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
@@ -400,7 +400,7 @@
     ST.paying = true;
     $$('[data-kc-pay]').forEach(function (b) { b.disabled = true; b.classList.add('is-wait'); });
     try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcPay', { from: from || '', rate: M.rate, band: M.band.key, chars: M.chars }); } catch (e) { /* 그대로 */ }
-    var hash = docHash(M), go = function () { location.href = CFG.buy + hash; };   /* 2026.12.03 형제: 주문서에 '개선할 문서' */
+    var hash = docHash(M), go = function () { var u = CFG.buy + hash; try { if (typeof window.kcFastBuy === 'function' && window.kcFastBuy(u)) return; } catch (e) { /* 그대로 */ } location.href = u; };   /* 2026.12.03 형제: 주문서에 '개선할 문서'. 2026.12.12 15:48: skkc.co.kr 공통 코드(q2f)가 있으면 상품 쪽 없이 바로 결제 화면 */
     within(jobSave(M, ST.text, ST.src), 2500, null).then(go, go);
     setTimeout(function () { ST.paying = false; $$('[data-kc-pay]').forEach(function (b) { b.disabled = false; b.classList.remove('is-wait'); }); }, 8000);   /* 뒤로 돌아온 경우 */
   }
