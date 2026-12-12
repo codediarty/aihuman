@@ -66,6 +66,10 @@
   function won() { return n2(CFG.price || 39000) + '원'; }
   function BN() { return CFG.brand || '카피클린'; }   /* 형제판: 브랜드 이름 */
   function PREM() { return CFG.prem !== false; }      /* 형제판: 프리미엄(사람 첨삭) 링크는 카피클린만 */
+  /* 2026.12.12 대표 '카피클린 99,000원에 팔고 있었는데 … 정가 99,000원인데 61% 할인돼서 60,000원 할인 혜택 · 담백하지만 정가가 잘 보이게':
+     CFG.was(정가)가 값보다 크면 정가(줄 그음) · 할인율 · 할인 금액을 함께 보여 줌. 할인율은 반올림(60.6% → 61%) */
+  function wasN() { var w = +CFG.was || 0, p = +CFG.price || 39000; return w > p ? w : 0; }
+  function offPct() { var w = wasN(); return w ? Math.round((w - (+CFG.price || 39000)) / w * 100) : 0; }
 
   function cid() {
     var c = '';
@@ -305,7 +309,10 @@
             '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 정밀 개선</span>' +
             '<h3>' + hd.h + '</h3><p>' + esc(hd.p) + '</p>' +
             (can ?
-              '<div class="kc-price">' + (CFG.was ? '<s class="kc-was"><span class="kc-sr">정가 </span>' + n2(CFG.was) + '원</s>' : '') + '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span></div>' +
+              '<div class="kc-price' + (wasN() ? ' has-was' : '') + '">' +
+                (wasN() ? '<p class="kc-was"><span>정가</span><s>' + n2(wasN()) + '원</s><em>' + offPct() + '% 할인</em></p>' : '') +
+                '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span>' +
+                (wasN() ? '<p class="kc-save">' + n2(wasN() - (+CFG.price || 39000)) + '원 할인 혜택</p>' : '') + '</div>' +
               '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', 'AI 작성률 검사 결과확인서(PDF) 함께 제공', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
               docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
@@ -315,7 +322,7 @@
           '</aside>' +
         '</div>' +
       '</div>' +
-      (can ? '<div class="kc-dock" data-kc-dock><div class="kc-dock__v is-' + c + '"><b>' + M.rate + '%</b><small>' + esc(M.band.ko) + '</small></div><button type="button" data-kc-pay="dock">AI 작성률 낮추기 · ' + won() + '</button></div>' : '');
+      (can ? '<div class="kc-dock" data-kc-dock><div class="kc-dock__v is-' + c + '"><b>' + M.rate + '%</b><small>' + esc(M.band.ko) + '</small></div><button type="button" data-kc-pay="dock">AI 작성률 낮추기 · ' + (wasN() ? '<em class="kc-dock__off">' + offPct() + '%</em>' : '') + won() + '</button></div>' : '');
     box.hidden = false;
     var arc = $('[data-kc-arc]', box), num = $('[data-kc-num]', box), mark = $('[data-kc-mark]', box), L = 2 * Math.PI * 80;
     requestAnimationFrame(function () {

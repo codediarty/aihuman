@@ -19,7 +19,7 @@ def tbl(head, rows):
 
 def auto_box(brand, what="문서 전체"):
     return ('<div class="au-note"><strong>%s 자동 개선</strong>은 무료 검사로 AI 패턴 문장을 먼저 보여 드리고, 결제하면 %s를 자동으로 다듬어 올린 것과 같은 형식(한글 · 워드 · PDF · 텍스트)의 파일과 이메일로 드리고, AI 작성률 검사 결과확인서(PDF)도 함께 드려요. '
-            '보통 5분 이내에 끝나고, 문서 1건 정가 <s>%s</s> <strong>%s</strong>입니다(%s까지).</div>') % (brand, what, won(WAS), won(PRICE), MAX_CHARS)
+            '보통 5분 이내에 끝나고, 문서 1건 정가 <s>%s</s>에서 %d&#37; 할인된 <strong>%s</strong>입니다(%s까지).</div>') % (brand, what, won(WAS), int(round((WAS - PRICE) * 100.0 / WAS)), won(PRICE), MAX_CHARS)
 
 
 PAGES = {

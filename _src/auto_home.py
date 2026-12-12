@@ -15,7 +15,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 KC_API = "https://script.google.com/macros/s/AKfycbyxjGaM4T0uijCQtR6RHHfxTvkzdex1aYvqaq3pRy_Xlc2NvPojXdsgoAmrw-3GkURYnw/exec"
 PRICE = 19900   # 아임웹 252 · 253 · 254 판매가와 같아야 함
-WAS = 39000     # 아임웹 정상가(줄 그어 보여 줌). 할인율 숫자는 쓰지 않음
+WAS = 39000     # 아임웹 정상가(줄 그어 보여 줌). 2026.12.12 대표 '61% 할인돼서 60,000원 할인 혜택처럼 … 다른 할인 상품도': 할인율 · 할인 금액도 보여 줌(예전: 할인율 숫자는 쓰지 않음)
 MAX_CHARS = "20만 자(A4 약 160쪽)"
 
 esc = lambda s: html.escape(str(s), quote=True)
@@ -222,8 +222,19 @@ def tool_html(k):
     return t
 
 
+def off_pct(k=None):
+    """정가 대비 할인율(반올림). 19,900원 49 · 19,000원 51"""
+    return int(round((WAS - _pr(k)) * 100.0 / WAS))
+
+
+def was_html(k=None):
+    """(% 는 &#37; 로 씀: 요금 쪽처럼 이 글을 다시 % 로 채우는 곳이 있어서)
+    2026.12.12 대표 '줄 찍 하나 그어져 있는 게 정가 금액도 잘 안 보임 · 담백하지만 구매욕구 있게': '정가' 글자를 보이게, 진한 회색 얇은 줄 + 작은 빨간 할인율 알약"""
+    return '<span class="au-was"><span class="au-was__lb">정가</span><s>%s</s></span><span class="au-off">%d&#37; 할인</span>' % (won(WAS), off_pct(k))
+
+
 def price_inline(k=None):
-    return '<s><span class="au-sr">정가 </span>%s</s><b>%s</b>' % (won(WAS), won(_pr(k)))
+    return '%s<b>%s</b>' % (was_html(k), won(_pr(k)))
 
 
 def hero(k):
@@ -269,13 +280,13 @@ def price(k):
             '<p class="au-card__big au-card__big--t"><b>AI 패턴 제거</b><b>원문 의미 유지</b></p>'
             '<div class="au-card__ft"><span>한글 · 워드 · PDF · 텍스트</span><b>5분 이내 개선 완료</b></div></div>'
             '<div class="au-buy"><p class="au-kick">PRICE</p><h2 class="au-h2">문서 1건,<br><em>결제 한 번으로 끝</em></h2>'
-            '<p class="au-buy__price"><s><span class="au-sr">정가 </span>%s</s><b>%s<i>원</i></b></p>'
-            '<p class="au-buy__note">정가 %s · 부가세 포함 · 문서 1건(%s까지)</p>'
+            '<p class="au-buy__was">%s</p><p class="au-buy__price"><b>%s<i>원</i></b></p>'
+            '<p class="au-buy__note"><strong>%s 할인 혜택</strong> · 부가세 포함 · 문서 1건(%s까지)</p>'
             '<ul class="au-buy__inc">%s</ul>'
             '<a class="au-btn au-btn--p" href="#tool" data-tool>%s무료 검사부터 하기</a>'
             '<p class="au-buy__fine">%s결제는 운영사 성균관컨설팅 안전결제로 진행돼요. 회원가입 없이 이메일만 적으면 돼요.</p>'
             '<p class="au-buy__tok">토큰 코드가 있다면 <a href="/humanize/">%s</a>에서 그대로 쓰세요.</p></div></div></section>') % (
-        ic("bolt"), won(WAS), "{:,}".format(_pr(k)), won(WAS), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
+        ic("bolt"), was_html(k), "{:,}".format(_pr(k)), won(WAS - _pr(k)), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
 
 
 def niche(k):
