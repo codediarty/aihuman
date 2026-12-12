@@ -25,6 +25,7 @@ from icons import ICONS  # noqa: E402
 import pages as P  # noqa: E402
 import more_kw as MK  # noqa: E402
 import auto_home as AH  # noqa: E402  2026.12.01 AI 작성률 자동 개선(19,900원) 첫 화면 · 검색어 쪽
+import tool1212 as TK  # noqa: E402   2026.12.12 대학 과제 · 자소서 무료 도구 쪽(형제끼리 겹치지 않게 사이트마다 하나, 글은 브라우저 안에서만)
 import auto_pages as AP  # noqa: E402
 import new_pages as NP  # noqa: E402
 P.GUIDES.extend(NP.GUIDES_NEW)   # 2026.11.24 새 가이드 네 편(검색어 주소 맨 위)
@@ -174,7 +175,7 @@ FT_KW_SUB = [("/copykiller-ai-rate/", "카피킬러 AI 작성률 낮추기"), ("
 def footer(home=False):
     gl = [("/guide/", "가이드 전체")] + [("/" + gpath(guide_by(s)), guide_by(s)["kw"].split(" · ")[0]) for s in ["ai-rate-lower", "thesis-ai-rate", "resume-ai-rate", "humanizer-compare", "free-humanizing"]]
     cols = [
-        ("서비스", [("/#tool", "무료 AI 작성률 검사"), ("/#example", "실제 측정 결과"), ("/pricing/", "요금 · 토큰 충전"), ("/faq/", "자주 묻는 질문")]),
+        ("서비스", [("/#tool", "무료 AI 작성률 검사"), ("/#example", "실제 측정 결과"), ("/pricing/", "요금 · 토큰 충전"), ("/faq/", "자주 묻는 질문"), ("/" + TK.PATH, "참고문헌 만들기(APA)")]),   # 2026.12.12 도구 쪽 더함
         ("가이드", gl),
         ("회사 · 정책", [("/about/", "회사 소개"), ("/terms/", "이용약관"), ("/privacy/", "개인정보처리방침"), ("mailto:" + BIZ["mail"], "문의 " + BIZ["mail"])]),
     ]
@@ -831,6 +832,7 @@ if __name__ == "__main__":
     build_guides()
     build_tech()
     build_static()
+    TK.build(globals())   # 2026.12.12 대학 과제 · 자소서 무료 도구 쪽(tool1212.py)
     build_seo()
     problems = verify()
     print("pages", len(PAGES), "problems", len(problems))
