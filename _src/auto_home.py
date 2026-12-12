@@ -281,12 +281,12 @@ def price(k):
             '<div class="au-card__ft"><span>한글 · 워드 · PDF · 텍스트</span><b>5분 이내 개선 완료</b></div></div>'
             '<div class="au-buy"><p class="au-kick">PRICE</p><h2 class="au-h2">문서 1건,<br><em>결제 한 번으로 끝</em></h2>'
             '<p class="au-buy__was">%s</p><p class="au-buy__price"><b>%s<i>원</i></b></p>'
-            '<p class="au-buy__note"><strong>%s 할인 혜택</strong> · 부가세 포함 · 문서 1건(%s까지)</p>'
+            '<p class="au-buy__note">부가세 포함 · 문서 1건(%s까지)</p>'   # 12.12 15:18 대표 '글씨가 너무 많은데': 할인 금액 줄은 뺌(정가 · 할인율은 위 줄)
             '<ul class="au-buy__inc">%s</ul>'
             '<a class="au-btn au-btn--p" href="#tool" data-tool>%s무료 검사부터 하기</a>'
             '<p class="au-buy__fine">%s결제는 운영사 성균관컨설팅 안전결제로 진행돼요. 회원가입 없이 이메일만 적으면 돼요.</p>'
             '<p class="au-buy__tok">토큰 코드가 있다면 <a href="/humanize/">%s</a>에서 그대로 쓰세요.</p></div></div></section>') % (
-        ic("bolt"), was_html(k), "{:,}".format(_pr(k)), won(WAS - _pr(k)), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
+        ic("bolt"), was_html(k), "{:,}".format(_pr(k)), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
 
 
 def niche(k):

@@ -67,7 +67,7 @@
   function BN() { return CFG.brand || '카피클린'; }   /* 형제판: 브랜드 이름 */
   function PREM() { return CFG.prem !== false; }      /* 형제판: 프리미엄(사람 첨삭) 링크는 카피클린만 */
   /* 2026.12.12 대표 '카피클린 99,000원에 팔고 있었는데 … 정가 99,000원인데 61% 할인돼서 60,000원 할인 혜택 · 담백하지만 정가가 잘 보이게':
-     CFG.was(정가)가 값보다 크면 정가(줄 그음) · 할인율 · 할인 금액을 함께 보여 줌. 할인율은 반올림(60.6% → 61%) */
+     CFG.was(정가)가 값보다 크면 결과 칸 값 위에 '정가(줄 그음) · N% 할인' 한 줄(15:18 대표: 할인 금액 줄 · 아래 결제 줄의 할인율은 뺌). 할인율은 반올림(60.6% → 61%) */
   function wasN() { var w = +CFG.was || 0, p = +CFG.price || 39000; return w > p ? w : 0; }
   function offPct() { var w = wasN(); return w ? Math.round((w - (+CFG.price || 39000)) / w * 100) : 0; }
 
@@ -251,7 +251,7 @@
   function bk(k) { return { unfit: 'u', risk: 'r', safe: 's' }[k] || 'n'; }
   function head(M) {
     var r = M.rate, k = M.band.key;
-    if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 제출 전에 낮추세요', p: 'AI 작성 패턴이 많아 제출처 검사에서도 높게 나올 수 있어요.' };
+    if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮추세요', p: '' };   /* 2026.12.12 15:18 대표 표: '제출 전에 낮추세요' → '지금 낮추세요', 아래 설명 줄 삭제(글씨가 너무 많음) */
     if (k === 'risk') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮출 수 있어요', p: '일부 구간에 AI 작성 패턴이 몰려 있어요.' };
     if (k === 'safe') return { h: 'AI 작성률 <em>' + r + '%</em>, 안전 구간이에요', p: '더 낮추고 싶을 때만 이용하세요.' };
     return { h: '글이 짧아 판정하지 않았어요', p: J.SHORT + '자 이상 넣어 다시 검사해 주세요.' };
@@ -305,15 +305,15 @@
               '<p class="kc-rep__note">AI 작성률은 판별 모델이 문장마다 매긴 점수로 계산한 추정값이에요. 검사기마다 기준이 달라 다른 검사기의 수치와 다를 수 있고, 결과만으로 글쓴이를 단정하지 마세요.</p>' +
             '</div>' +
           '</article>' +
-          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 정밀 개선">' +
-            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 정밀 개선</span>' +
-            '<h3>' + hd.h + '</h3><p>' + esc(hd.p) + '</p>' +
+          '<aside class="kc-cta kc-rise" aria-label="AI 작성률 개선">' +
+            '<span class="kc-cta__eb">' + ico('bolt') + 'AI 작성률 개선</span>' +   /* 2026.12.12 15:18 대표 표: '정밀 개선' → '개선' */
+            '<h3>' + hd.h + '</h3>' + (hd.p ? '<p>' + esc(hd.p) + '</p>' : '') +
             (can ?
               '<div class="kc-price' + (wasN() ? ' has-was' : '') + '">' +
                 (wasN() ? '<p class="kc-was"><span>정가</span><s>' + n2(wasN()) + '원</s><em>' + offPct() + '% 할인</em></p>' : '') +
                 '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건 · 20만 자까지') + '</span>' +
-                (wasN() ? '<p class="kc-save">' + n2(wasN() - (+CFG.price || 39000)) + '원 할인 혜택</p>' : '') + '</div>' +
-              '<ul class="kc-inc">' + (CFG.inc || ['블라인드된 문장까지 한 번에 개선', '올린 파일과 같은 형식으로 받기', 'AI 작성률 검사 결과확인서(PDF) 함께 제공', '결제 후 바로 시작, 몇 분이면 끝']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +
+                '</div>' +   /* 2026.12.12 15:18 대표 표: '60,000원 할인 혜택' 줄 삭제 */
+              '<ul class="kc-inc">' + (CFG.inc || ['문서 전체 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 자동 개선']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 대표 표(카피클린 네 줄). 형제는 CFG.inc */
               docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
               '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
@@ -322,7 +322,7 @@
           '</aside>' +
         '</div>' +
       '</div>' +
-      (can ? '<div class="kc-dock" data-kc-dock><div class="kc-dock__v is-' + c + '"><b>' + M.rate + '%</b><small>' + esc(M.band.ko) + '</small></div><button type="button" data-kc-pay="dock">AI 작성률 낮추기 · ' + (wasN() ? '<em class="kc-dock__off">' + offPct() + '%</em>' : '') + won() + '</button></div>' : '');
+      (can ? '<div class="kc-dock" data-kc-dock><div class="kc-dock__v is-' + c + '"><b>' + M.rate + '%</b><small>' + esc(M.band.ko) + '</small></div><button type="button" data-kc-pay="dock">AI 작성률 낮추기 · ' + won() + '</button></div>' : '');   /* 2026.12.12 15:18 대표 '작성률 낮추기 앞에 61%는 좀 별로다' → 아래 줄에는 할인율 없음 */
     box.hidden = false;
     var arc = $('[data-kc-arc]', box), num = $('[data-kc-num]', box), mark = $('[data-kc-mark]', box), L = 2 * Math.PI * 80;
     requestAnimationFrame(function () {
