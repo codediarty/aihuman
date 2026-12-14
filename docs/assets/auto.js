@@ -1,3 +1,4 @@
+/* '자동' 글 뺀 판(2026.12.07 한국휴머나이징, 12.14 형제 넷 모두): 손님에게 보이는 '자동' 글만 바꿈(문서 개선 · 바로). 동작은 형제판과 같음 */
 /* 형제판 auto.js(2026.12.01): 아래 카피클린 kc-check.js 를 그대로 쓰고 브랜드 글만 설정(CFG.brand · fileTag · prem · priceNote · inc)으로 바꾼 판.
    만드는 곳 copycheck 저장소 _src/auto/mk_auto.py. 이 파일을 직접 고치지 말고 kc-check.js 를 고친 뒤 다시 만들 것 */
 /* 카피클린 AI 작성률 검사 · 자동 개선(kc-check.js) 2.0 · 2026.11.30
@@ -14,7 +15,7 @@
          txt(2026.11.30 21시, 쪽마다 다른 검사 칸 결과 글): { unfit: 부적합 대신 보일 이름, done: 안내 줄, go: 큰 단추, view · again: 작은 단추 }. 없으면 예전 글
          price: 보이는 값(원) · buy: 결제로 가는 주소(상품 쪽 건너뛰기 표시 kc=1 포함). 값을 바꿀 때는 아임웹 상품 값과 price 만 바꾸면 됨
    2026.12.01 08:39 대표: 검사 칸 오른쪽 위 이름표('무료 정밀 검사')가 결과가 나온 뒤에도 그대로라 헷갈림 → 처음 화면에서 '무료 정밀 검사'는 빼고,
-     결과(또는 개선 완료)가 나오면 그 자리를 '새 문서 검사' 단추로 바꿈(누르면 처음 화면). 자동 개선 중에는 '자동 진행'. tagSet()
+     결과(또는 개선 완료)가 나오면 그 자리를 '새 문서 검사' 단추로 바꿈(누르면 처음 화면). 자동 개선 중에는 '개선 진행 중'. tagSet()
    2026.12.02 대표 12:59 · 13:00: 자동 개선 결과 메일에 'AI 작성률 검사 결과확인서'(카피휴먼 · 형제와 같은 cert.js 문서)를 개선본 파일 다음에 함께 첨부.
      개선 뒤 검사 결과(문장 · 패턴)로 한 장짜리 HTML 을 만들어 am.kcsend 에 cert 로 보내면 서버가 PDF 로 바꿔 붙임(저장하지 않음). 끝난 화면에도 PDF 저장 단추.
      받는 파일 이름은 '원본 이름_개선본.확장자'(12:43 대표, 카피휴먼 · 형제와 같게) */
@@ -313,7 +314,7 @@
                 (wasN() ? '<p class="kc-was"><span>정가</span><s>' + n2(wasN()) + '원</s><em>' + offPct() + '% 할인</em></p>' : '') +
                 '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건') + '</span>' +   /* 2026.12.12 15:33 대표 표: '문서 1건 · 20만 자까지' → '문서 1건'(형제는 CFG.priceNote) */
                 '</div>' +   /* 2026.12.12 15:18 대표 표: '60,000원 할인 혜택' 줄 삭제 */
-              '<ul class="kc-inc">' + (CFG.inc || ['원문 유지 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 자동 개선·이메일 발송']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 · 15:33 대표 표(카피클린 네 줄). 형제는 CFG.inc */
+              '<ul class="kc-inc">' + (CFG.inc || ['원문 유지 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 개선·이메일 발송']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 · 15:33 대표 표(카피클린 네 줄). 형제는 CFG.inc */
               docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
               '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
               '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
@@ -410,7 +411,7 @@
     var M = ST.res, L = [];
     if (CFG.demo) L.push('[데모 테스트]');
     if (M) { L.push('[' + BN() + ' 검사 결과] AI 작성률 ' + M.rate + '% · ' + M.band.ko + ' · ' + n2(M.chars) + '자'); }
-    L.push(PREM() ? '전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.' : '자동 개선 문의예요.');
+    L.push(PREM() ? '전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.' : '문서 개선 문의예요.');
     return L.join('\n');
   }
   function toast(m) {
@@ -640,7 +641,7 @@
     if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 정밀 개선'; tagSet(T.tool, 'flow'); }
     else if (F.head) { if (l) l.innerHTML = F.head[0]; F.head = null; tagSet(T.tool, T.doneEl && !T.doneEl.hidden ? 'new' : 'idle'); }
   }
-  /* 검사 칸 오른쪽 위 이름표: idle 처음 화면(쪽 이름표, '무료 정밀 검사'면 숨김) · new 결과가 나온 뒤 '새 문서 검사' 단추 · flow 자동 개선 중 '자동 진행' */
+  /* 검사 칸 오른쪽 위 이름표: idle 처음 화면(쪽 이름표, '무료 정밀 검사'면 숨김) · new 결과가 나온 뒤 '새 문서 검사' 단추 · flow 자동 개선 중 '개선 진행 중' */
   function tagCss() {
     if (document.getElementById('kc-tag-css')) return;
     var s = document.createElement('style'); s.id = 'kc-tag-css';
@@ -657,7 +658,7 @@
     g.classList.remove('is-new'); g.removeAttribute('data-kc-new'); g.removeAttribute('role'); g.removeAttribute('tabindex');
     g.style.removeProperty('display');
     if (mode === 'new') { g.classList.add('is-new'); g.setAttribute('data-kc-new', ''); g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.innerHTML = ico('redo') + '새 문서 검사'; }
-    else if (mode === 'flow') g.textContent = '자동 진행';
+    else if (mode === 'flow') g.textContent = '개선 진행 중';
     else { g.textContent = t0; if (!t0 || t0 === '무료 정밀 검사') g.style.setProperty('display', 'none', 'important'); }
   }
   function flowShow(step, title, note, part) {
@@ -734,7 +735,7 @@
       if (F.stop) return;
       if (!r || !r.ok) {
         if (r && r.code === 'BUSY') { F.timer = setTimeout(flowGo, 15000); return; }
-        askMsg('chat', '결제를 확인하지 못했어요', esc((r && r.message) || '잠시 뒤 다시 시도해 주세요.'), BTN_RETRY + btnChat(BN() + ' 자동 개선 결제 확인이 안 돼요. 주문 번호 ' + F.no)); return;
+        askMsg('chat', '결제를 확인하지 못했어요', esc((r && r.message) || '잠시 뒤 다시 시도해 주세요.'), BTN_RETRY + btnChat(BN() + ' 문서 개선 결제 확인이 안 돼요. 주문 번호 ' + F.no)); return;
       }
       var s = r.state;
       if (s === 'ready') { F.pass = String(r.pass || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); F.left = +r.left || 0; F.done = !!r.done; runSave(); afterPass(); return; }
@@ -742,20 +743,20 @@
       if (s === 'wait') {
         F.tries++;
         var el = Date.now() - F.t0;
-        if (el > 12 * 60000) { askMsg('redo', '결제 확인이 늦어지고 있어요', '결제가 끝났다면 잠시 뒤 다시 확인해 주세요. 메일의 단추로도 이어서 받을 수 있어요.', BTN_RETRY + btnChat(BN() + ' 자동 개선 결제 확인이 늦어요. 주문 번호 ' + F.no)); return; }
+        if (el > 12 * 60000) { askMsg('redo', '결제 확인이 늦어지고 있어요', '결제가 끝났다면 잠시 뒤 다시 확인해 주세요. 메일의 단추로도 이어서 받을 수 있어요.', BTN_RETRY + btnChat(BN() + ' 문서 개선 결제 확인이 늦어요. 주문 번호 ' + F.no)); return; }
         flowShow(1, '결제를 확인하고 있어요', el > 40000 ? '결제 확인이 조금 늦어지고 있어요. 잠시만 기다려 주세요.' : null);
         F.timer = setTimeout(flowGo, el < 60000 ? 2500 : 8000); return;
       }
-      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 단추를 보내 드려요. 이 창을 열어 두면 자동으로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
+      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 단추를 보내 드려요. 이 창을 열어 두면 바로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
       if (s === 'mailed') {
         flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>주문할 때 적은 이메일을 넣어 주세요</b><p>결제 완료 안내 메일의 단추를 눌러도 돼요.</p>' +
           '<div class="kc-flow__row"><input type="email" class="kc-flow__in" data-kc-fmailin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-fmail>확인</button></div>');
         return;
       }
-      if (s === 'lost') { askMsg('chat', '주문을 다시 여는 데 문제가 생겼어요', '바로 확인해 드릴게요. 문의하기를 눌러 주세요.', btnChat(BN() + ' 자동 개선 주문을 다시 열 수 없다고 나와요. 주문 번호 ' + F.no)); return; }
+      if (s === 'lost') { askMsg('chat', '주문을 다시 여는 데 문제가 생겼어요', '바로 확인해 드릴게요. 문의하기를 눌러 주세요.', btnChat(BN() + ' 문서 개선 주문을 다시 열 수 없다고 나와요. 주문 번호 ' + F.no)); return; }
       /* none · bad */
       lset('kc_run', null);
-      askMsg('chat', s === 'bad' ? '취소된 주문이에요' : '자동 개선 주문을 찾지 못했어요', '', '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-fexit>검사 화면으로</button>' + btnChat(BN() + ' 자동 개선 주문 확인이 필요해요. 주문 번호 ' + F.no));
+      askMsg('chat', s === 'bad' ? '취소된 주문이에요' : '문서 개선 주문을 찾지 못했어요', '', '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-fexit>검사 화면으로</button>' + btnChat(BN() + ' 문서 개선 주문 확인이 필요해요. 주문 번호 ' + F.no));
     }, function () {
       if (F.stop) return;
       F.tries++;
@@ -779,7 +780,7 @@
     }).catch(function (e) { askFile(); var er2 = $('[data-kc-ferr]', F.el); if (er2) { er2.textContent = (e && e.message) || '파일에서 글을 꺼내지 못했어요.'; er2.hidden = false; } });
   }
   function afterPass() {
-    if (!F.pass || F.pass.length !== 16) { askMsg('chat', '주문 코드를 확인하지 못했어요', '', btnChat(BN() + ' 자동 개선 코드 확인이 필요해요.')); return; }
+    if (!F.pass || F.pass.length !== 16) { askMsg('chat', '주문 코드를 확인하지 못했어요', '', btnChat(BN() + ' 문서 개선 코드 확인이 필요해요.')); return; }
     if (!F.text) { askFile(); return; }
     var C = chunk(F.text), need = costOf(C.parts);
     var go = function (left) {
@@ -788,7 +789,7 @@
           var have = o && o.id === F.job.id && o.pass === F.pass ? Object.keys(o.done || {}).length : 0;
           if (have >= C.parts.length || costOf(C.parts.filter(function (p, i) { return !(o && o.id === F.job.id && o.pass === F.pass && o.done && o.done[i]); })) <= left) { humRun(C); return; }
           askMsg('file', F.done ? '이 주문의 문서 개선은 끝났어요' : '결제할 때 검사한 문서와 분량이 달라요', F.done ? '메일로 보낸 파일을 확인해 주세요.' : '검사한 그 파일을 올려 주세요.',
-            (F.done ? '' : '<label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md"></label>') + btnChat(BN() + ' 자동 개선 문서 분량 문의예요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
+            (F.done ? '' : '<label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md"></label>') + btnChat(BN() + ' 문서 개선 문서 분량 문의예요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
         });
         return;
       }
@@ -796,7 +797,7 @@
     };
     if (typeof F.left === 'number' && F.no) { go(F.left); return; }
     post({ action: 'am.pass', _o: location.hostname, cid: cid(), pass: F.pass }, 45000).then(function (r) {
-      if (!r || !r.ok || !r.pass) { askMsg('chat', '주문 코드를 확인하지 못했어요', esc((r && r.message) || ''), BTN_RETRY + btnChat(BN() + ' 자동 개선 코드 확인이 필요해요.')); return; }
+      if (!r || !r.ok || !r.pass) { askMsg('chat', '주문 코드를 확인하지 못했어요', esc((r && r.message) || ''), BTN_RETRY + btnChat(BN() + ' 문서 개선 코드 확인이 필요해요.')); return; }
       runSave(); go(typeof r.pass.cr === 'number' ? r.pass.cr : null);
     }, function () { go(null); });
   }
@@ -984,11 +985,11 @@
         }, function (e) {
           save(true);
           var code = e && e.code;
-          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 자동 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
-          if (code === 'PASS') { F.busy = false; askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 자동 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 문서 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS') { F.busy = false; askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 문서 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
           if (auto++ < 3) { flowShow(2, 'AI 작성률을 낮추고 있어요', '연결이 잠깐 끊겼어요. 받은 곳부터 이어서 해요.', total > 1 ? nDone + '/' + total + ' 구간' : ''); return new Promise(function (ok) { setTimeout(ok, 3500 * auto); }).then(attempt); }
           F.busy = false;
-          askMsg('redo', '잠시 멈췄어요', '받은 곳부터 이어서 해요. 다시 눌러 주세요.', '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '이어서 하기</button>' + btnChat(BN() + ' 자동 개선이 중간에 멈췄어요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
+          askMsg('redo', '잠시 멈췄어요', '받은 곳부터 이어서 해요. 다시 눌러 주세요.', '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '이어서 하기</button>' + btnChat(BN() + ' 문서 개선이 중간에 멈췄어요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
         });
       };
       return attempt();

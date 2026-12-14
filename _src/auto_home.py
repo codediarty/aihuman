@@ -7,6 +7,8 @@
 - 쓰는 곳: 각 저장소 build.py 의 build_home() · build_niche()
 - 2026.12.07 한국휴머나이징(hg, 아임웹 260, 19,000원) 더함(대표 17:26). 값은 브랜드마다(BR[k]['price'], 없으면 PRICE),
   hg 는 손님 글에 '자동'을 쓰지 않음(12.03 대표 규칙, _na). hm · ah · cc 가 만드는 글자는 예전과 한 글자도 다르지 않음
+- 2026.12.14 대표 '메인(카피휴먼 · AIMarker · 한국휴머나이저 · 카피클린) 검색이랑 색인 겹치면 안 돼': 넷 모두 noauto, 상품 이름은 BR[k]['label']
+  (카피체크 AI 패턴 문장 개선 · Humani AI 말투 다듬기 · AIHuman AI 글 수정 · 한국휴머나이징 AI 윤문). 첫 화면 제목 · 설명에서 메인 검색어를 뺌
 """
 import html
 import json
@@ -24,26 +26,26 @@ won = lambda n: "{:,}원".format(n)
 # 브랜드 색: kc.css(카피클린 초록)를 이 값으로 바꿔 씀. pal 의 키는 kc.css 에 있는 초록 값
 BR = {
     "hm": {"key": "hm", "name": "Humani", "full": "Humani(휴머나이)", "idx": 252, "site": "https://humanai.io.kr", "mail": "token@humanai.io.kr", "tag": "Humani",
-           "tool_word": "휴머나이징 도구",
+           "tool_word": "휴머나이징 도구", "label": "AI 말투 다듬기", "noauto": True,   # 12.14
            "c": {"b": "#155eef", "d": "#0948d8", "ink": "#0b3a9e", "l": "#eff4ff", "m": "#d1e0ff", "g1": "#2f6bf3", "g2": "#1546c6", "g3": "#0b1f5c", "acc": "#a9c5ff"},
            "pal": {"#0b7a4b": "#155eef", "#10a366": "#2970ff", "#0e9a62": "#1d63ed", "#08663f": "#0948d8", "#0a5a39": "#0b3a9e", "#0b6b43": "#1849c6", "#0b3b2a": "#0b1f5c",
                    "#7ee2b2": "#a9c5ff", "#ecf8f2": "#eff4ff", "#d9efe4": "#d1e0ff", "#f6fbf8": "#f5f8ff", "#fbfdfc": "#fbfcff",
                    "rgba(16,163,102,": "rgba(41,112,255,", "rgba(11,122,75,": "rgba(21,94,239,", "rgba(8,70,44,": "rgba(11,31,92,", "rgba(52,211,153,": "rgba(120,160,255,", "rgba(236,248,242,": "rgba(239,244,255,"}},
     "ah": {"key": "ah", "name": "AIHuman", "full": "AIHuman(에이아이휴먼)", "idx": 253, "site": "https://aihuman.ai.kr", "mail": "token@aihuman.ai.kr", "tag": "AIHuman",
-           "tool_word": "휴머나이징 도구",
+           "tool_word": "휴머나이징 도구", "label": "AI 글 수정", "noauto": True, "ro": "으로",   # 12.14(받침 있는 이름 '으로')
            "c": {"b": "#0b63f6", "d": "#0650d6", "ink": "#0846b5", "l": "#eaf2ff", "m": "#c5daff", "g1": "#1c7bff", "g2": "#0a3fd1", "g3": "#00113a", "acc": "#64d2ff"},
            "pal": {"#0b7a4b": "#0b63f6", "#10a366": "#1c7bff", "#0e9a62": "#0a57e0", "#08663f": "#0650d6", "#0a5a39": "#0846b5", "#0b6b43": "#0a3fd1", "#0b3b2a": "#00113a",
                    "#7ee2b2": "#64d2ff", "#ecf8f2": "#eaf2ff", "#d9efe4": "#c5daff", "#f6fbf8": "#f4f8ff", "#fbfdfc": "#fafcff",
                    "rgba(16,163,102,": "rgba(28,123,255,", "rgba(11,122,75,": "rgba(11,99,246,", "rgba(8,70,44,": "rgba(0,17,58,", "rgba(52,211,153,": "rgba(28,166,254,", "rgba(236,248,242,": "rgba(234,242,255,"}},
     "cc": {"key": "cc", "name": "카피체크", "full": "카피체크(CopyCheck)", "idx": 254, "site": "https://copycheck.skkc.co.kr", "mail": "contact@skkc.co.kr", "tag": "카피체크",
-           "tool_word": "토큰 개선 도구",
+           "tool_word": "토큰 개선 도구", "label": "AI 패턴 문장 개선", "noauto": True,   # 12.14
            "c": {"b": "#0d9a6c", "d": "#087a55", "ink": "#066a4a", "l": "#e7f7f0", "m": "#bfe8d6", "g1": "#16b07c", "g2": "#0d9a6c", "g3": "#087a55", "acc": "#c9f5e1"},
            "pal": {"#0b7a4b": "#087a55", "#10a366": "#0d9a6c", "#0e9a62": "#0b8f63", "#08663f": "#066a4a", "#0a5a39": "#066a4a", "#0b6b43": "#16b07c", "#0b3b2a": "#087a55",
                    "#7ee2b2": "#c9f5e1", "#ecf8f2": "#e7f7f0", "#d9efe4": "#bfe8d6", "#f6fbf8": "#f3fbf7", "#fbfdfc": "#fbfdfc",
                    "rgba(16,163,102,": "rgba(13,154,108,", "rgba(11,122,75,": "rgba(8,122,85,", "rgba(8,70,44,": "rgba(6,90,62,", "rgba(52,211,153,": "rgba(94,230,180,", "rgba(236,248,242,": "rgba(231,247,240,"}},
     # 2026.12.07 한국휴머나이징: 남색 #082657 · 파랑 #145CE0(사이트 hg.css 와 같은 색). 값 19,000원(아임웹 260), 손님 글에 '자동' 없음(noauto)
     "hg": {"key": "hg", "name": "한국휴머나이징", "full": "한국휴머나이징(Korean Humanizing)", "idx": 260, "site": "https://humanizing.ai.kr", "mail": "token@humanizing.ai.kr", "tag": "한국휴머나이징",
-           "tool_word": "토큰 도구", "price": 19000, "noauto": True, "ro": "으로",
+           "tool_word": "토큰 도구", "price": 19000, "noauto": True, "ro": "으로", "label": "AI 윤문",   # 12.14 label
            "c": {"b": "#145ce0", "d": "#0f4fc4", "ink": "#0b3a8f", "l": "#eef3fd", "m": "#cddcf6", "g1": "#1a56d6", "g2": "#0e3a99", "g3": "#082657", "acc": "#a8c4f5"},
            "pal": {"#0b7a4b": "#145ce0", "#10a366": "#2a6ff0", "#0e9a62": "#1a62e6", "#08663f": "#0f4fc4", "#0a5a39": "#0b3a8f", "#0b6b43": "#1450c8", "#0b3b2a": "#082657",
                    "#7ee2b2": "#a8c4f5", "#ecf8f2": "#eef3fd", "#d9efe4": "#cddcf6", "#f6fbf8": "#f5f8fe", "#fbfdfc": "#fbfcff",
@@ -58,14 +60,12 @@ def _pr(k=None):
 
 # 2026.12.07 hg: 손님에게 보이는 글에 '자동'을 쓰지 않음(대표 12.03 · 12.05). 결과로 씀. 순서대로 바꾸고, 남으면 빌드를 멈춤
 NOAUTO = [
-    ("AI 작성률 자동 개선", "AI 작성률 낮추기"),
     ("올린 파일과 같은 형식 · 이메일 자동 발송", "올린 파일과 같은 형식 · 이메일로도 발송"),
     ("<b>자동 개선</b>", "<b>문서 개선</b>"),
     ("문서 전체를 자동으로 다듬어요", "문서 전체를 바로 다듬어요"),
     ("이메일로도 자동으로 받아요", "이메일로도 받아요"),
     ("결제하는 순간 자동으로 시작돼요", "결제하는 순간 바로 시작돼요"),
     ("주문할 때 적은 이메일로 결과 파일 자동 발송", "주문할 때 적은 이메일로 결과 파일 발송"),
-    ("자동 개선 문서 1건", "AI 작성률 낮추기 문서 1건"),
     ("문서 전체를 자동으로 다듬어 같은 형식의 파일로", "문서 전체를 바로 다듬어 같은 형식의 파일로"),
     ("AI 패턴 문장을 자동으로 다듬어", "AI 패턴 문장을 바로 다듬어"),
     ('"자동 개선"', '"문서 개선"'),
@@ -75,9 +75,11 @@ NOAUTO = [
 def _na(k, s):
     if not (k in BR and BR[k].get("noauto")):
         return s
+    lb = BR[k]["label"]   # 12.14 상품 이름(메인 검색어에 없는 말)
+    s = s.replace("AI 작성률 자동 개선", lb).replace("자동 개선 문서 1건", lb + " 문서 1건")
     for a, b in NOAUTO:
         s = s.replace(a, b)
-    assert "자동" not in s, ("hg 글에 '자동'이 남음", s[max(0, s.find("자동") - 60):s.find("자동") + 30])
+    assert "자동" not in s, ("%s 글에 '자동'이 남음" % k, s[max(0, s.find("자동") - 60):s.find("자동") + 30])
     return s
 
 # 아이콘(선 그림)
@@ -114,11 +116,11 @@ def asset_ver():
 # ---------------- 사이트마다 다른 글 ----------------
 COPY = {
     "hm": {
-        "title": "AI 말투 없애기 · AI 문체 변환 | Humani(휴머나이)",
-        "desc": "AI 말투 없애기, Humani(휴머나이)에서 무료로 먼저 확인하세요. 문서를 올리면 AI 작성률과 AI 패턴 문장을 바로 보여 주고, 결제하면 문서 전체의 AI 문체를 사람 문장으로 자동 변환해 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
-        "eyebrow": "AI 말투 · AI 문체 자동 변환",
-        "h1": "AI 작성률은 낮추고,<br>원문의 의미는 그대로.",
-        "lead": "문서를 올리면 AI 작성률과 AI 말투가 남은 문장을 무료로 보여 드려요. 결제하면 문서 전체의 AI 문체를 사람 문장으로 자동 변환해, 올린 것과 같은 형식의 파일로 드립니다.",
+        "title": "AI 말투 다듬기 · 논문 · 레포트 말투 손질 | Humani(휴머나이)",   # 12.14 메인과 겹치지 않게(예전: AI 말투 없애기 · AI 문체 변환 | Humani(휴머나이))
+        "desc": "AI 말투 다듬기, Humani(휴머나이)에서 무료로 먼저 확인하세요. 문서를 올리면 AI 작성률과 AI 말투가 남은 문장을 바로 보여 주고, 결제하면 문서 전체의 AI 말투를 사람 문체로 다듬어 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
+        "eyebrow": "AI 말투 · 문체 다듬기",
+        "h1": "AI 말투는 다듬고,<br>원문의 의미는 그대로.",   # 12.14 메인 검색어(AI 작성률 낮추기) 가까운 말 뺌
+        "lead": "문서를 올리면 AI 작성률과 AI 말투가 남은 문장을 무료로 보여 드려요. 결제하면 문서 전체의 AI 말투를 사람 문장으로 다듬어, 올린 것과 같은 형식의 파일로 드립니다.",
         "niche_kick": "AI 말투",
         "niche_h": "AI 말투는<br><em>이런 곳에서 드러나요</em>",
         "niche_sub": "Humani 는 문장 끝 · 접속사 · 상투어 · 번역투처럼 AI 말투가 남는 자리를 찾아 사람 문장으로 바꿔요.",
@@ -128,14 +130,14 @@ COPY = {
             ("두루뭉술한 상투어", "'중요한 역할을 합니다', '다양한 측면에서' 같은 말이 문장마다 붙어요.", "무엇이, 얼마나, 왜 중요한지 구체적인 말로 바꿉니다."),
             ("번역투 문체", "'~에 있어서', '~를 통해', '~하는 것이 가능하다'가 자주 보여요.", "'~에서', '~로', '~할 수 있다'처럼 우리말 어순으로 고칩니다."),
         ],
-        "niche_links": [("ai-tone/", "AI 말투 특징과 없애는 법"), ("ai-style/", "AI 문체 특징과 문체 바꾸는 순서"), ("ai-converter/", "AI 문체 변환 · AI 문장 변환기")],
+        "niche_links": [("ai-tone/", "AI 말투 특징과 다듬는 순서"), ("ai-style/", "AI 문체 특징과 다듬는 순서"), ("ai-converter/", "문체 변환기 쓰기 전에 볼 것")],
     },
     "ah": {
-        "title": "AI 글 자연스럽게 바꾸기 · AI 글 수정 | AIHuman 휴머나이저(에이아이휴먼 · AI휴먼)",   # 11.26 대표: 이름 '에이아이휴먼'으로도 찾히게 · 'AIHuman 휴머나이저'
-        "desc": "AI가 쓴 글을 자연스럽게 바꾸는 한국어 AI 글 수정 서비스 AIHuman(에이아이휴먼 · AI휴먼). 문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체를 사람이 쓴 글처럼 자동으로 다듬어 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
-        "eyebrow": "AI 글 자연스럽게 · 자동 수정",
-        "h1": "<span class=\"au-kw\">AI가 쓴 글, 자연스럽게</span>원문의 의미는 유지하고,<br><em>AI 작성률은 낮추고</em>.",
-        "lead": "AIHuman(AI휴먼)은 AI가 쓴 한국어 글을 사람이 쓴 글처럼 자연스럽게 다듬어요. 문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체를 자동으로 수정해 같은 형식의 파일로 드립니다.",
+        "title": "AI 글 수정 · AI가 쓴 글 다듬기 | AIHuman(에이아이휴먼 · AI휴먼)",   # 12.14 메인과 겹치지 않게(예전: AI 글 자연스럽게 바꾸기 · AI 글 수정 | AIHuman 휴머나이저(에이아이휴먼 · AI휴먼), 11.26 대표 이름 '에이아이휴먼'으로도 찾히게)
+        "desc": "AI가 쓴 한국어 글을 다듬는 AI 글 수정 서비스 AIHuman(에이아이휴먼 · AI휴먼). 문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체를 사람이 쓴 글처럼 다듬어 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
+        "eyebrow": "AI가 쓴 글 · AI 글 수정",
+        "h1": "<span class=\"au-kw\">AI가 쓴 글 수정</span>원문의 의미는 유지하고,<br><em>어색한 문장만 고치고</em>.",   # 12.14
+        "lead": "AIHuman(AI휴먼)은 AI가 쓴 한국어 글을 사람이 쓴 글처럼 자연스럽게 다듬어요. 문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체를 다듬어 같은 형식의 파일로 드립니다.",
         "niche_kick": "AI 글 자연스럽게",
         "niche_h": "AI 글이 어색한 까닭,<br><em>네 가지만 고쳐도 달라져요</em>",
         "niche_sub": "AIHuman 은 아래 네 가지를 기준으로 문서 전체를 사람이 쓴 글처럼 다듬어요.",
@@ -145,14 +147,14 @@ COPY = {
             ("요약을 되풀이해요", "문단마다 '즉', '결론적으로'로 앞 내용을 다시 정리해요.", "한 번 말한 내용은 다시 요약하지 않고 다음 이야기로 넘어갑니다."),
             ("홍보 문구 같은 낱말", "'혁신적인', '효율적인', '획기적인'이 근거 없이 붙어요.", "평소 쓰는 말과 구체적인 근거로 바꿉니다."),
         ],
-        "niche_links": [("ai-natural-rewrite/", "AI 글 자연스럽게 바꾸기 체크리스트"), ("ai-text-edit/", "AI 글 수정 사이트 · 프로그램 고르는 법"), ("ai-rate-meaning/", "AI 작성률이란? 뜻과 계산 방식")],
+        "niche_links": [("ai-natural-rewrite/", "어색한 AI 문장 고치는 체크리스트"), ("ai-text-edit/", "AI 글 수정 사이트 · 프로그램 고르는 법"), ("ai-rate-meaning/", "AI 작성률이란? 뜻과 계산 방식")],
     },
     "cc": {
-        "title": "AI 판별기 · AI 판독기 무료 검사, AI 작성률 낮추기 | 카피체크",
-        "desc": "카피체크(CopyCheck)는 회원가입 없이 쓰는 무료 AI 판별기입니다. 문서를 올리면 AI 판독기처럼 문장마다 AI 패턴을 찾아 AI 작성률을 보여 주고, 결제하면 문서 전체의 AI 작성률을 자동으로 낮춰 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
-        "eyebrow": "무료 AI 판별기 · 자동 개선",
-        "h1": "<span class=\"au-kw\">AI 판별부터 AI 작성률 낮추기까지</span>원문의 의미는 그대로,<br><em>AI 작성률은 대폭 낮추세요</em>.",
-        "lead": "카피체크는 문장마다 AI 패턴을 찾아 AI 작성률을 무료로 판별해요. 높게 나오면 결제 한 번으로 문서 전체의 AI 패턴 문장을 자동으로 고쳐, 같은 형식의 파일로 드립니다.",
+        "title": "AI 판별기 무료 검사 · AI 패턴 문장 개선 | 카피체크",   # 12.14 메인과 겹치지 않게(예전: AI 판별기 · AI 판독기 무료 검사, AI 작성률 낮추기 | 카피체크)
+        "desc": "카피체크(CopyCheck)는 회원가입 없이 쓰는 무료 AI 판별기입니다. 문서를 올리면 문장마다 AI 패턴을 찾아 AI 작성률을 보여 주고, 결제하면 문서 전체의 AI 패턴 문장을 고쳐 같은 형식의 파일로 드립니다. 문서 1건 19,900원.",
+        "eyebrow": "무료 AI 판별기 · AI 패턴 문장 개선",
+        "h1": "<span class=\"au-kw\">AI 판별부터 AI 패턴 문장 개선까지</span>원문의 의미는 그대로,<br><em>AI 패턴 문장만 고치세요</em>.",   # 12.14
+        "lead": "카피체크는 문장마다 AI 패턴을 찾아 AI 작성률을 무료로 판별해요. 높게 나오면 결제 한 번으로 문서 전체의 AI 패턴 문장을 고쳐, 같은 형식의 파일로 드립니다.",
         "niche_kick": "AI 판별기",
         "niche_h": "AI 판별기는<br><em>무엇을 보고 판단할까요</em>",
         "niche_sub": "AI 판독기는 글 전체의 인상이 아니라 문장 하나하나의 패턴을 셉니다. 카피체크도 같은 방식으로 문장마다 판정해요.",
@@ -162,14 +164,14 @@ COPY = {
             ("같은 짜임의 반복", "같은 구조의 문장, 같은 어미가 이어지면 AI 패턴으로 잡혀요.", "문장 길이와 끝맺음을 섞으면 패턴이 흐려집니다."),
             ("판별기마다 기준이 달라요", "같은 글도 판별기마다 수치가 다르게 나올 수 있어요.", "제출처에서 쓰는 검사기 기준을 먼저 확인하는 것이 좋아요."),
         ],
-        "niche_links": [("ai-reader/", "AI 판독기 · AI 판별기 원리와 정확도"), ("ai-check-free-guide/", "무료 AI 판별 사이트 고르는 기준"), ("resume-ai-check/", "자소서 AI 판별기 · 자기소개서 AI 검사")],
+        "niche_links": [("ai-reader/", "AI 판별기 원리와 정확도"), ("ai-check-free-guide/", "무료 AI 판별 사이트 고르는 기준"), ("resume-ai-check/", "자소서 AI 판별기 · 자기소개서 AI 검사")],
     },
     # 2026.12.07 한국휴머나이징: 형제 · AIMarker · 카피휴먼과 겹치지 않는 주제 'AI 윤문 · AI 문장 교정 · 문서 교정 · 한글 파일'(대표 17:26 '지금까지 색인 없었던 키워드')
     "hg": {
         "title": "AI 윤문 · AI 문장 교정, 한글 파일 그대로 | 한국휴머나이징",
         "desc": "AI가 쓴 한국어 문서를 우리말답게 윤문해 AI 작성률을 낮추는 한국휴머나이징. 한글(HWP) · 워드 · PDF 파일을 올리면 AI 작성률과 고칠 문장을 무료로 보여 주고, 결제하면 문서 전체를 윤문해 같은 형식의 파일로 드립니다. 문서 1건 19,000원.",
         "eyebrow": "한국어 AI 윤문 · 한글 파일 그대로",
-        "h1": "<span class=\"au-kw\">AI 윤문 · AI 문장 교정</span>AI가 쓴 문서를 우리말답게,<br><em>AI 작성률은 낮게</em>.",
+        "h1": "<span class=\"au-kw\">AI 윤문 · AI 문장 교정</span>AI가 쓴 문서를 우리말답게,<br><em>문장은 매끄럽게</em>.",   # 12.14
         "lead": "한국휴머나이징은 AI가 쓴 한국어 문서의 번역투, 명사 나열, 늘어진 문장을 우리말답게 고쳐요. 문서를 올리면 AI 작성률과 고칠 문장을 무료로 보여 드리고, 결제하면 문서 전체를 윤문해 올린 것과 같은 형식의 파일로 드립니다.",
         "niche_kick": "AI 윤문",
         "niche_h": "AI가 쓴 문서,<br><em>여기를 고치면 우리말다워져요</em>",
@@ -343,7 +345,8 @@ def ld(k, site_name=None):
                        "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(_pr(k)), "priceCurrency": "KRW"},
                                               {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/ListPrice", "price": str(WAS), "priceCurrency": "KRW"}],
                        "seller": {"@type": "Organization", "name": "성균관컨설팅"}}}
-    howto = {"@type": "HowTo", "name": "%s%s AI 작성률 낮추기" % (b["name"], b.get("ro", "로")), "totalTime": "PT5M",   # 12.07 받침 있는 이름(한국휴머나이징)은 '으로'(BR ro)
+    howto = {"@type": "HowTo", "name": "%s%s %s" % (b["name"], b.get("ro", "로"), b.get("label", "AI 작성률 낮추기")),   # 12.14 메인 검색어 대신 상품 이름
+             "totalTime": "PT5M",   # 12.07 받침 있는 이름(한국휴머나이징)은 '으로'(BR ro)
              "step": [{"@type": "HowToStep", "position": i + 1, "name": t, "text": d, "url": b["site"] + "/#how"} for i, (_, t, d) in enumerate(HOW)]}
     strip = lambda s: html.unescape(__import__("re").sub(r"<[^>]+>", "", s))
     faqld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq_items(k)]}
@@ -360,7 +363,7 @@ def art(k, crumbs, h1, lead, sections, faq_list, cta_h="내 문서로 바로 확
     body = "".join('<section id="s%d"><h2>%s</h2>%s</section>' % (i + 1, esc(h), x) for i, (h, x) in enumerate(sections))
     qa = "".join('<details class="au-qa"><summary>%s<span>%s</span><i aria-hidden="true"></i></summary><p>%s</p></details>' % (ic("q"), esc(q), a) for q, a in faq_list)
     return _na(k, ('<section class="au-ph"><div class="au-wrap au-wrap--n">%s<h1 class="au-h1 au-h1--s">%s</h1><p class="au-lead">%s</p>'
-            '<div class="au-ph__cta"><a class="au-btn au-btn--p" href="/#tool">%s무료로 AI 작성률 검사</a><span class="au-ph__price">자동 개선 문서 1건 %s</span></div></div></section>'
+            '<div class="au-ph__cta"><a class="au-btn au-btn--p" href="/#tool">%s무료로 검사하기</a><span class="au-ph__price">자동 개선 문서 1건 %s</span></div></div></section>'
             '<div class="au-wrap au-wrap--n au-art"><nav class="au-toc" aria-label="이 글의 차례"><b>이 글의 차례</b><ol>%s</ol></nav>%s'
             '<section class="au-art__faq"><h2>자주 묻는 질문</h2><div class="au-faq">%s</div></section>'
             '<div class="au-artcta"><b>%s</b><p>문서를 올리면 AI 작성률과 AI 패턴 문장을 무료로 보여 드려요. 결제하면 문서 전체를 자동으로 다듬어 같은 형식의 파일로 드립니다.</p>'
