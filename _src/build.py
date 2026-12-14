@@ -210,7 +210,7 @@ ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "alternate
 WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": BRAND, "alternateName": ALT, "url": SITE + "/", "inLanguage": "ko-KR", "publisher": {"@id": SITE + "/#org"}}
 APP = {"@type": "WebApplication", "@id": SITE + "/#app", "name": BRAND + " AI 글 수정", "alternateName": [BRAND_KO + " AI 글 수정", "AI 글 수정 도구"], "url": SITE + "/",
        "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "inLanguage": "ko-KR",
-       "description": "AI가 쓴 한국어 글 수정. 어색한 AI 문장만 골라 사람 문장으로 고치고, 같은 기준으로 AI 작성률을 다시 잽니다. 검사는 무료, 문서 1건 19,900원.",
+       "description": "AI가 쓴 한국어 글 수정. 어색한 AI 문장만 골라 사람 문장으로 고치고, 같은 기준으로 AI 작성률을 다시 잽니다. 검사는 무료, 문서 1건 39,000원.",
        "featureList": ["무료 검사(20만 자)", "문장 단위 AI 패턴 표시", "AI 글 수정(한국어 전용 엔진, 생성 AI 사용 안 함)", "한글 HWP · HWPX · 워드 DOCX · PDF 파일 지원", "말투 맞춤", "숫자 · 이름 · 인용 보존", "결과확인서 PDF"],
        "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "0", "highPrice": "19900", "offerCount": "2"}, "publisher": {"@id": SITE + "/#org"}}
 
@@ -623,12 +623,12 @@ def build_pricing():
     trail = [("요금", "pricing/")]
     # 2026.12.14 대표 '카피체크 자동 개선인데 왜 토큰이고 상품도 그렇지 … 형제들도 언매칭 아니야?': 요금 쪽은 AI 글 수정(문서 1건 19,900원) 하나만.
     #   예전 아래 칸 '여러 문서를 직접 다듬는다면, 토큰 충전'(pricing_cards · calc_block) · P.pricing_detail · MK.PRICING_MORE · P.PRICE_FAQ 는 이 쪽에서 뺌(함수는 남김, 토큰 도구 /humanize/ 는 그대로)
-    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AIHuman 요금</h1><p class="lead">검사는 언제나 무료이고, AI 글 수정은 문서 1건 19,900원이에요(20만 자까지). 결제하면 바로 시작해 보통 5분 이내에 올린 것과 같은 형식의 파일로 드려요.</p></div></section>' % crumbs_html(trail)
+    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AIHuman 요금</h1><p class="lead">검사는 언제나 무료이고, AI 글 수정은 문서 1건 39,000원이에요(20만 자까지). 결제하면 바로 시작해 보통 5분 이내에 올린 것과 같은 형식의 파일로 드려요.</p></div></section>' % crumbs_html(trail)
             + AH.price("ah") + AH.how("ah"))
     body += '<section class="sec alt"><div class="wrap-n"><h2 class="h2 center">결제 · 이용 자주 묻는 질문</h2>%s</div></section>' % faq_html(AH.faq_items("ah"))
     body += cta_band("먼저 무료로 검사해 보세요", "AI 작성률이 높게 나왔을 때만 결제하면 됩니다. 문서 1건, 20만 자까지 같은 값입니다.")
-    page("pricing/", "요금 · 문서 1건 19,900원, 검사는 무료 | AIHuman(AI휴먼)", "AIHuman 요금. 검사는 무료이고, AI 글 수정은 문서 1건 19,900원(정가 39,000원, 20만 자까지)입니다. 결제하면 바로 시작해 같은 형식의 파일과 결과확인서(PDF)를 드립니다.",
-         body, ld=AH.ld("ah")[:1] + [ld_faq(AH.faq_items("ah")), ld_crumbs(trail)], priority="0.9", keywords="AIHuman 요금, AI 글 수정 가격, 문서 1건 19,900원", extra_head=AH.css_link("ah"))
+    page("pricing/", "요금 · 문서 1건 39,000원, 검사는 무료 | AIHuman(AI휴먼)", "AIHuman 요금. 검사는 무료이고, AI 글 수정은 문서 1건 39,000원(정가 300,000원, 20만 자까지)입니다. 결제하면 바로 시작해 같은 형식의 파일과 결과확인서(PDF)를 드립니다.",
+         body, ld=AH.ld("ah")[:1] + [ld_faq(AH.faq_items("ah")), ld_crumbs(trail)], priority="0.9", keywords="AIHuman 요금, AI 글 수정 가격, 문서 1건 39,000원", extra_head=AH.css_link("ah"))
 
 
 # 2026.12.14 자주 묻는 질문 쪽: 토큰 · 코드 이야기를 뺀 질문만(토큰 코드가 있는 손님 질문은 AH.faq_items 에 하나 남음). 제목 · 설명에서 메인 검색어(AI 휴머나이저 · AI 탐지기) 뺌
@@ -641,7 +641,7 @@ def faq_ok(q, a):
 
 def build_faq():
     trail = [("자주 묻는 질문", "faq/")]
-    groups = [("AI 글 수정(문서 1건 19,900원)", AH.faq_items("ah")), ("서비스와 사용", [x for x in P.HOME["faq"] + P.MORE_FAQ if faq_ok(*x)])]
+    groups = [("AI 글 수정(문서 1건 39,000원)", AH.faq_items("ah")), ("서비스와 사용", [x for x in P.HOME["faq"] + P.MORE_FAQ if faq_ok(*x)])]
     allq = [x for _, L in groups for x in L]
     gv = [g for g in P.GUIDES if gpath(g) not in NOINDEX_1201]   # 12.14 검색에 나가는 가이드만(제목이 메인 검색어인 쪽은 뺌)
     gl = "".join('<a href="/%s">%s</a>' % (gpath(g), esc(g["h1"].split(":")[0])) for g in gv)
