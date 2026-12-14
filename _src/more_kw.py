@@ -70,7 +70,7 @@ GUIDE_MORE["ai-rate-check"] = {
     "faq": [("AI 표절 검사를 받기 전에 무엇을 준비하나요?", "낼 글의 마지막 파일을 준비하세요. 표지 · 목차 · 참고문헌은 빼고 본문만 재므로 파일을 그대로 올려도 됩니다. 인용한 부분은 출처가 제대로 달렸는지 먼저 확인하면 표절 검사에도 대비할 수 있습니다.")],
 }
 
-GUIDE_HUB = (
+GUIDE_HUB_OLD_HEAD = (
     '<section class="sec-s"><div class="wrap-n prose">'
     "<h2>가이드, 이 순서로 읽으세요</h2>"
     "<ul>"
@@ -79,6 +79,17 @@ GUIDE_HUB = (
     '<li><b>검사기 결과를 받았다면</b>: <a href="/copykiller-ai-rate/">카피킬러 AI 작성률</a>, <a href="/gptkiller-ai-rate/">GPT킬러 AI 작성률</a>, <a href="/ai-detector/">AI 탐지기 원리</a>를 보세요.</li>'
     '<li><b>글 종류에 맞춰</b>: <a href="/thesis-ai-rate/">논문</a>, <a href="/resume-ai-rate/">자기소개서</a>, <a href="/chatgpt-ai-rate/">챗GPT로 쓴 글</a> 가이드가 있습니다.</li>'
     '<li><b>도구를 고른다면</b>: <a href="/ai-humanizer-compare/">AI 휴머나이징 사이트 비교</a>와 <a href="/ai-humanizing-free/">무료로 되는 것</a>을 함께 보세요.</li>'
+    "</ul>"
+)
+# 2026.12.14 대표 '메인 검색이랑 색인 겹치면 안 돼': 읽는 순서를 AIHuman 이 맡는 쪽(검색에 나가는 쪽)으로만(예전 앞부분은 GUIDE_HUB_OLD_HEAD)
+GUIDE_HUB = (
+    '<section class="sec-s"><div class="wrap-n prose">'
+    "<h2>가이드, 이 순서로 읽으세요</h2>"
+    "<ul>"
+    '<li><b>처음이라면</b>: <a href="/ai-rate-meaning/">AI 작성률이란</a>에서 숫자의 뜻을 보고, <a href="/ai-natural-rewrite/">어색한 AI 문장 고치는 체크리스트</a>로 이어 읽으세요.</li>'
+    '<li><b>해외 감지 도구 결과를 받았다면</b>: <a href="/turnitin-ai/">턴잇인 AI 감지</a>, <a href="/gptzero/">GPTZero 한국어</a>, <a href="/zerogpt/">ZeroGPT 정확도</a>를 보세요.</li>'
+    '<li><b>도구를 고른다면</b>: <a href="/ai-text-edit/">AI 글 수정 사이트 고르는 법</a>과 <a href="/quillbot/">퀼봇 한국어</a>를 함께 보세요.</li>'
+    '<li><b>참고문헌이 필요하다면</b>: <a href="/apa-reference/">참고문헌 만들기(APA 7판)</a>.</li>'
     "</ul>"
     "<h2>이 가이드를 쓰는 방식</h2>"
     "<p>가이드의 설명은 AIHuman 엔진으로 직접 재고 바꿔 본 내용을 바탕으로 씁니다. 예문은 설명을 위해 만든 글이며, 검사기마다 기준이 달라 같은 글도 숫자가 다를 수 있다는 점을 함께 적습니다. 내용이 바뀌면 글마다 고친 날짜를 새로 적습니다.</p>"
