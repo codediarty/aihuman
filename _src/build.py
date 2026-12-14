@@ -212,7 +212,7 @@ APP = {"@type": "WebApplication", "@id": SITE + "/#app", "name": BRAND + " AI �
        "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "inLanguage": "ko-KR",
        "description": "AI가 쓴 한국어 글 수정. 어색한 AI 문장만 골라 사람 문장으로 고치고, 같은 기준으로 AI 작성률을 다시 잽니다. 검사는 무료, 문서 1건 39,000원.",
        "featureList": ["무료 검사(20만 자)", "문장 단위 AI 패턴 표시", "AI 글 수정(한국어 전용 엔진, 생성 AI 사용 안 함)", "한글 HWP · HWPX · 워드 DOCX · PDF 파일 지원", "말투 맞춤", "숫자 · 이름 · 인용 보존", "결과확인서 PDF"],
-       "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "0", "highPrice": "19900", "offerCount": "2"}, "publisher": {"@id": SITE + "/#org"}}
+       "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "0", "highPrice": "39000", "offerCount": "2"}, "publisher": {"@id": SITE + "/#org"}}
 
 
 def ld_faq(faq):

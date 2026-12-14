@@ -509,6 +509,7 @@ font-size: 15px; font-weight: 750; letter-spacing: -0.015em; transition: backgro
 .au-artcta{margin:24px 0 0;padding:30px;border-radius:24px;background:linear-gradient(135deg,var(--au-l),#fff);border:1px solid var(--au-m);text-align:center}
 .au-artcta b{display:block;font-size:22px;letter-spacing:-.03em;color:#0b1220}
 .au-artcta p{margin:10px auto 20px;max-width:560px;font-size:16px;color:#475569}
+.au-art a.au-btn{text-decoration:none}.au-art a.au-btn--p{color:#fff}
 .kc .kc-price s.kc-was{display:block;margin-bottom:2px;font-size:16px;font-weight:600;color:rgba(255,255,255,.6);text-decoration:line-through}
 @media (max-width:1080px){
 .au-flow,.au-ncs{grid-template-columns:repeat(2,1fr)}
