@@ -1193,13 +1193,17 @@
 })();
 
 /* 2026.12.18 대표: 손님 화면의 '단추'는 '버튼'으로. 아임웹 코드 위젯(카피클린 /ai-humanizer · /ai-detector 자주 묻는 질문)에 남은 옛 문구 '메일의 단추로'를 화면에서 '메일의 버튼으로'로 바꿔 보여 줌.
-   위젯 원본(_src/skkc/dist/kc_ai-*_widget.html)은 이미 고쳤고, 다음에 위젯 코드를 아임웹에 다시 넣으면 이 줄은 할 일이 없어짐 */
+   위젯 원본(_src/skkc/dist/kc_ai-*_widget.html)은 이미 고쳤고, 다음에 위젯 코드를 아임웹에 다시 넣으면 이 줄은 할 일이 없어짐
+   2026.12.18 밤 대표 '20만자 이런건 굳이 적지마' · 한도 50만 자: 위젯 자주 묻는 질문의 '문서 1건(20만 자까지)'도 화면(과 구조화 데이터 글)에서 '문서 1건'으로 */
 (function () {
+  var FIX = [['메일의 단추로', '메일의 버튼으로'], ['문서 1건(20만 자까지) ', '문서 1건 '], [' 문서 1건은 20만 자(A4 약 160쪽)까지예요.', '']];
+  function fixStr(s) { FIX.forEach(function (p) { if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); }); return s; }
   function fixWord() {
     try {
       var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, list = [];
-      while ((n = w.nextNode())) if (n.nodeValue.indexOf('메일의 단추로') >= 0) list.push(n);
-      list.forEach(function (t) { t.nodeValue = t.nodeValue.split('메일의 단추로').join('메일의 버튼으로'); });
+      while ((n = w.nextNode())) if (n.parentNode && n.parentNode.nodeName !== 'SCRIPT' && fixStr(n.nodeValue) !== n.nodeValue) list.push(n);
+      list.forEach(function (t) { t.nodeValue = fixStr(t.nodeValue); });
+      Array.prototype.forEach.call(document.querySelectorAll('script[type="application/ld+json"]'), function (s) { var v = s.textContent || '', v2 = fixStr(v); if (v2 !== v) s.textContent = v2; });
     } catch (e) { /* 그대로 */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixWord); else fixWord();

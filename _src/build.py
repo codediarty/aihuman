@@ -132,7 +132,7 @@ def header(path):
     nav = "".join(parts)
     mnav = "".join('<a href="/%s">%s</a>' % (p, t) for p, t in NAV if p != "@menu")
     mnav += '<details class="m-dd"><summary>상황별 안내%s</summary><div class="m-dd-in">%s</div></details>' % (ico("chev", "ico dd-i"), menu_links(path, True))
-    top = ('<div class="topbar"><div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>AI 글 검사 무료</b> · 가입 없이 20만 자<span class="hide-s"> · 한글 · 워드 · PDF 그대로</span></span>'
+    top = ('<div class="topbar"><div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>AI 글 검사 무료</b> · 가입 없이 바로<span class="hide-s"> · 한글 · 워드 · PDF 그대로</span></span>'
            '<a href="/#tool" data-tool>지금 검사하기 →</a></div></div>')
     return (top + '<header class="hd" id="hd"><div class="wrap hd-in">%s<nav class="nav" aria-label="주요 메뉴">%s</nav>'
             '<div class="hd-r"><a class="btn btn-g btn-s hd-tk" href="/#price">AI 글 수정</a><a class="btn btn-p btn-s" href="/#tool" data-tool>%s<span class="hl">무료 AI 글 검사</span><span class="hs">무료 검사</span></a>'
@@ -211,7 +211,7 @@ WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": BRAND, "altern
 APP = {"@type": "WebApplication", "@id": SITE + "/#app", "name": BRAND + " AI 글 수정", "alternateName": [BRAND_KO + " AI 글 수정", "AI 글 수정 도구"], "url": SITE + "/",
        "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "inLanguage": "ko-KR",
        "description": "AI가 쓴 한국어 글 수정. 어색한 AI 문장만 골라 사람 문장으로 고치고, 같은 기준으로 AI 작성률을 다시 잽니다. 검사는 무료, 문서 1건 39,000원.",
-       "featureList": ["무료 검사(20만 자)", "문장 단위 AI 패턴 표시", "AI 글 수정(한국어 전용 엔진, 생성 AI 사용 안 함)", "한글 HWP · HWPX · 워드 DOCX · PDF 파일 지원", "말투 맞춤", "숫자 · 이름 · 인용 보존", "결과확인서 PDF"],
+       "featureList": ["무료 검사", "문장 단위 AI 패턴 표시", "AI 글 수정(한국어 전용 엔진, 생성 AI 사용 안 함)", "한글 HWP · HWPX · 워드 DOCX · PDF 파일 지원", "말투 맞춤", "숫자 · 이름 · 인용 보존", "결과확인서 PDF"],
        "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "0", "highPrice": "39000", "offerCount": "2"}, "publisher": {"@id": SITE + "/#org"}}
 
 
@@ -560,7 +560,7 @@ def hero(eyebrow, h1, lead, pts=None):
 
 
 def tool_section(flat=False):
-    badges = [("lock", "가입 없이 무료"), ("file", "20만 자"), ("check", "한글 · 워드 · PDF"), ("shield", "글은 저장하지 않음")]
+    badges = [("lock", "가입 없이 무료"), ("file", "긴 문서도 한 번에"), ("check", "한글 · 워드 · PDF"), ("shield", "글은 저장하지 않음")]
     return ('<section class="tool-sec%s" aria-labelledby="toolH"><div class="wrap"><div class="tool-panel">'
             '<div class="tool-head"><h2 id="toolH"><span class="ic">%s</span>AI 작성률 검사 · AI 휴머나이징</h2><div class="tool-badges">%s</div></div>'
             '<div id="tool" class="tool-w">%s</div></div><div class="demo-slot" id="demoSlot"></div></div></section>') % (
@@ -623,11 +623,11 @@ def build_pricing():
     trail = [("요금", "pricing/")]
     # 2026.12.14 대표 '카피체크 자동 개선인데 왜 토큰이고 상품도 그렇지 … 형제들도 언매칭 아니야?': 요금 쪽은 AI 글 수정(문서 1건 19,900원) 하나만.
     #   예전 아래 칸 '여러 문서를 직접 다듬는다면, 토큰 충전'(pricing_cards · calc_block) · P.pricing_detail · MK.PRICING_MORE · P.PRICE_FAQ 는 이 쪽에서 뺌(함수는 남김, 토큰 도구 /humanize/ 는 그대로)
-    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AIHuman 요금</h1><p class="lead">검사는 언제나 무료이고, AI 글 수정은 문서 1건 39,000원이에요(20만 자까지). 결제하면 바로 시작해 보통 5분 이내에 올린 것과 같은 형식의 파일로 드려요.</p></div></section>' % crumbs_html(trail)
+    body = ('<section class="ph"><div class="wrap">%s<h1 class="h1">AIHuman 요금</h1><p class="lead">검사는 언제나 무료이고, AI 글 수정은 문서 1건 39,000원이에요. 결제하면 바로 시작해 보통 5분 이내에 올린 것과 같은 형식의 파일로 드려요.</p></div></section>' % crumbs_html(trail)
             + AH.price("ah") + AH.how("ah"))
     body += '<section class="sec alt"><div class="wrap-n"><h2 class="h2 center">결제 · 이용 자주 묻는 질문</h2>%s</div></section>' % faq_html(AH.faq_items("ah"))
-    body += cta_band("먼저 무료로 검사해 보세요", "AI 작성률이 높게 나왔을 때만 결제하면 됩니다. 문서 1건, 20만 자까지 같은 값입니다.")
-    page("pricing/", "요금 · 문서 1건 39,000원, 검사는 무료 | AIHuman(AI휴먼)", "AIHuman 요금. 검사는 무료이고, AI 글 수정은 문서 1건 39,000원(정가 300,000원, 20만 자까지)입니다. 결제하면 바로 시작해 같은 형식의 파일과 결과확인서(PDF)를 드립니다.",
+    body += cta_band("먼저 무료로 검사해 보세요", "AI 작성률이 높게 나왔을 때만 결제하면 됩니다. 글 길이와 상관없이 문서 1건 같은 값입니다.")
+    page("pricing/", "요금 · 문서 1건 39,000원, 검사는 무료 | AIHuman(AI휴먼)", "AIHuman 요금. 검사는 무료이고, AI 글 수정은 문서 1건 39,000원(정가 300,000원)입니다. 결제하면 바로 시작해 같은 형식의 파일과 결과확인서(PDF)를 드립니다.",
          body, ld=AH.ld("ah")[:1] + [ld_faq(AH.faq_items("ah")), ld_crumbs(trail)], priority="0.9", keywords="AIHuman 요금, AI 글 수정 가격, 문서 1건 39,000원", extra_head=AH.css_link("ah"))
 
 

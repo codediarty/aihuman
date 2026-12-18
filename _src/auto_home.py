@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KC_API = "https://script.google.com/macros/s/AKfycbyxjGaM4T0uijCQtR6RHHfxTvkzdex1aYvqaq3pRy_Xlc2NvPojXdsgoAmrw-3GkURYnw/exec"
 PRICE = 39000   # 아임웹 252 · 253 · 254 · 260 판매가와 같아야 함. 2026.12.14 16:15 대표 '자동개선은 이제 금액 39000원으로 통일해줘 정가는 30만원'(예전 19,900)
 WAS = 300000    # 아임웹 정상가(줄 그어 보여 줌). 12.14 30만 원(예전 39,000). 2026.12.12 대표 '61% 할인돼서 60,000원 할인 혜택처럼 … 다른 할인 상품도': 할인율 · 할인 금액도 보여 줌(예전: 할인율 숫자는 쓰지 않음)
-MAX_CHARS = "20만 자(A4 약 160쪽)"
+MAX_CHARS = "50만 자(A4 약 400쪽)"   # 2026.12.18 한도 50만 자(손님 글에는 쓰지 않음, 대표 '20만자 이런건 굳이 적지마')
 
 esc = lambda s: html.escape(str(s), quote=True)
 won = lambda n: "{:,}원".format(n)
@@ -189,7 +189,7 @@ COPY = {
 FAQ = [
     ("검사만 무료로 해도 되나요?", "네. AI 작성률 검사는 회원가입 없이 무료입니다. 결과를 보고 개선이 필요할 때만 결제하면 됩니다."),
     ("결제하면 어떻게 진행되나요?", "결제가 끝나면 이 화면으로 돌아와 문서 개선이 바로 시작됩니다. 보통 5분 이내에 끝나고, 올린 것과 같은 형식의 파일과 AI 작성률 검사 결과확인서(PDF)를 화면에서 받고, 주문할 때 적은 이메일로도 함께 보내 드립니다."),
-    ("어떤 파일을 올릴 수 있나요?", "한글(HWP · HWPX), 워드(DOCX), PDF, 텍스트 파일입니다. 한 번 결제로 문서 1건, " + MAX_CHARS + "까지 개선합니다. 글을 붙여 넣어도 됩니다."),
+    ("어떤 파일을 올릴 수 있나요?", "한글(HWP · HWPX), 워드(DOCX), PDF, 텍스트 파일입니다. 한 번 결제로 문서 1건 전체를 개선합니다. 글을 붙여 넣어도 됩니다."),
     ("원문의 의미가 바뀌지 않나요?", "AI 패턴이 남은 문장을 중심으로 다듬고 숫자 · 인용 · 고유명사는 그대로 두도록 만들었습니다. 받은 뒤 중요한 부분은 원문과 한 번 대조해 주세요."),
     ("AI 작성률이 꼭 낮아지나요?", "AI 작성률은 판별 모델이 매긴 추정값이라 검사기마다 결과가 다를 수 있습니다. 개선 전후 AI 작성률을 같은 기준으로 다시 재서 함께 보여 드립니다."),
     ("결제는 어디서 하나요?", "운영사 성균관컨설팅의 안전결제 화면에서 회원가입 없이 이메일만 적고 결제합니다. 카드와 간편결제를 쓸 수 있고, 영수증은 성균관컨설팅 이름으로 나옵니다."),
@@ -283,12 +283,12 @@ def price(k):
             '<div class="au-card__ft"><span>한글 · 워드 · PDF · 텍스트</span><b>5분 이내 개선 완료</b></div></div>'
             '<div class="au-buy"><p class="au-kick">PRICE</p><h2 class="au-h2">문서 1건,<br><em>결제 한 번으로 끝</em></h2>'
             '<p class="au-buy__was">%s</p><p class="au-buy__price"><b>%s<i>원</i></b></p>'
-            '<p class="au-buy__note">부가세 포함 · 문서 1건(%s까지)</p>'   # 12.12 15:18 대표 '글씨가 너무 많은데': 할인 금액 줄은 뺌(정가 · 할인율은 위 줄)
+            '<p class="au-buy__note">부가세 포함 · 문서 1건</p>'   # 12.12 15:18 대표 '글씨가 너무 많은데': 할인 금액 줄은 뺌(정가 · 할인율은 위 줄)
             '<ul class="au-buy__inc">%s</ul>'
             '<a class="au-btn au-btn--p" href="#tool" data-tool>%s무료 검사부터 하기</a>'
             '<p class="au-buy__fine">%s결제는 운영사 성균관컨설팅 안전결제로 진행돼요. 회원가입 없이 이메일만 적으면 돼요.</p>'
             '<p class="au-buy__tok">토큰 코드가 있다면 <a href="/humanize/">%s</a>에서 그대로 쓰세요.</p></div></div></section>') % (
-        ic("bolt"), was_html(k), "{:,}".format(_pr(k)), MAX_CHARS, "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
+        ic("bolt"), was_html(k), "{:,}".format(_pr(k)), "".join("<li>%s%s</li>" % (ic("check"), x) for x in inc), ic("scan"), ic("shield"), BR[k]["tool_word"]))
 
 
 def niche(k):
@@ -339,7 +339,7 @@ def tail_scripts(textin_ver):
 def ld(k, site_name=None):
     b, C = BR[k], COPY[k]
     prod = {"@type": "Product", "@id": b["site"] + "/#auto", "name": _na(k, "%s AI 작성률 자동 개선" % b["name"]), "brand": {"@type": "Brand", "name": b["name"]},
-            "description": "문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체의 AI 패턴 문장을 자동으로 다듬어 같은 형식(한글 · 워드 · PDF · 텍스트)의 파일과 이메일로 드립니다. 문서 1건, " + MAX_CHARS + "까지.",
+            "description": "문서를 올리면 AI 작성률을 무료로 검사하고, 결제하면 문서 전체의 AI 패턴 문장을 자동으로 다듬어 같은 형식(한글 · 워드 · PDF · 텍스트)의 파일과 이메일로 드립니다.",
             "image": b["site"] + "/assets/img/auto-card.jpg",
             "offers": {"@type": "Offer", "price": str(_pr(k)), "priceCurrency": "KRW", "availability": "https://schema.org/InStock", "url": b["site"] + "/#price",
                        "priceSpecification": [{"@type": "UnitPriceSpecification", "price": str(_pr(k)), "priceCurrency": "KRW"},
