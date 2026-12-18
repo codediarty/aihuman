@@ -11,7 +11,7 @@
   'use strict';
   var ROOT = (document.body && document.body.getAttribute('data-root')) || '/';
   var VER = (function () { var s = document.querySelector('script[src*="textin.js"]'); var m = s && /[?&]v=([\w.-]+)/.exec(s.getAttribute('src') || ''); return m ? m[1] : ''; })();
-  var MAXB = 50 * 1024 * 1024, MAXC = 200000, MAXPDF = 300;   // 2026.12.05 파일은 50MB까지(대표: 30 → 50MB)
+  var MAXB = 50 * 1024 * 1024, MAXC = 500000, MAXPDF = 1000;   // 2026.12.05 파일은 50MB까지(대표: 30 → 50MB) · 2026.12.18 PDF 는 50만 자(빈칸 뺀 60만 자) · 1,000쪽까지 읽음(대표 '50만 자로')
   var ACCEPT = '.hwp,.hwpx,.docx,.pdf,.txt,.md,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   var W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   var MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
@@ -291,6 +291,7 @@
   /* ---------- PDF(글자가 든 PDF) ---------- */
   var END_RE = /[.!?。？！…:;)\]"'”’」』]$/;
   function pdfRead(u8) {
+    var more = null;   // 2026.12.18 끝 쪽까지 못 읽었으면 { read, all }(화면이 한도를 넘은 문서로 보고 나눠 올리기 안내)
     return pdfjs().then(function (L) {
       return L.getDocument({ data: u8, cMapUrl: ROOT + 'assets/vendor/pdfjs/cmaps/', cMapPacked: true, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false }).promise;
     }).catch(function (e) {
@@ -302,13 +303,15 @@
         if (k > N || total > MAXC * 1.2) return Promise.resolve();
         return pdf.getPage(k).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { var lines = pdfLines(tc.items, FONT); pages.push(lines); lines.forEach(function (l) { total += l.t.replace(/\s+/g, '').length; }); return next(k + 1); });   // 2026.12.04 빈칸은 빼고 셈(줄이 바르게 이어져 빈칸이 늘면서 아주 긴 PDF의 끝쪽을 덜 읽던 것)
       };
-      return next(1).then(function () { var t = pdfParas(pages); try { pdf.destroy(); } catch (e) { /* 그대로 */ } return t; });
+      return next(1).then(function () { var t = pdfParas(pages); if (pages.length < pdf.numPages) more = { read: pages.length, all: pdf.numPages }; try { pdf.destroy(); } catch (e) { /* 그대로 */ } return t; });
     }).then(function (text) {
       var plain = text.replace(/\s+/g, '');
       if (plain.length < 20) throw err('이 PDF에는 꺼낼 글자가 없어요(스캔한 문서이거나 그림으로 된 PDF). 원본 파일(한글 · 워드)을 올리거나 글을 붙여 넣어 주세요.', 'EMPTY');
       var bad = (plain.match(/[\uE000-\uF8FF\uFFFD]/g) || []).length;
       if (bad > plain.length * 0.05) throw err('이 PDF는 글꼴 정보가 없어 글자를 바르게 꺼낼 수 없어요. 원본 파일(한글 · 워드)을 올리거나 글을 붙여 넣어 주세요.', 'GARBLED');
-      return { text: text, doc: null };
+      var o = { text: text, doc: null };
+      if (more) { o.more = 1; o.pagesRead = more.read; o.pagesAll = more.all; }
+      return o;
     });
   }
   var HAN = /[가-힣ㄱ-ㆎ]/, LAT = /[A-Za-z0-9%]/, MK = String.fromCharCode(1), MKG = new RegExp(MK, 'g');
@@ -1190,5 +1193,5 @@
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
   }
 
-  G.AMTextIn = { ACCEPT: ACCEPT, canon: canon, read: read, exportSame: exportSame, newDocx: newDocx, newPdf: newPdf, save: save, sim: sim, _t: { sniff: sniff, decodeText: decodeText, cfb: cfb, hwpParas: hwpParas, pdfOrder: pdfOrder, pdfLines: pdfLines, pdfParas: pdfParas, align: align, plan: plan, sim: sim, docxToks: docxToks, hwpxToks: hwpxToks, rewritePara: rewritePara, buildPdf: buildPdf, cfbWrite: cfbWrite, hwpNewUnits: hwpNewUnits, hwpEditPara: hwpEditPara, hwpExport: hwpExport, wdiff: wdiff } };
+  G.AMTextIn = { MAXC: MAXC, MAXPDF: MAXPDF, ACCEPT: ACCEPT, canon: canon, read: read, exportSame: exportSame, newDocx: newDocx, newPdf: newPdf, save: save, sim: sim, _t: { sniff: sniff, decodeText: decodeText, cfb: cfb, hwpParas: hwpParas, pdfOrder: pdfOrder, pdfLines: pdfLines, pdfParas: pdfParas, align: align, plan: plan, sim: sim, docxToks: docxToks, hwpxToks: hwpxToks, rewritePara: rewritePara, buildPdf: buildPdf, cfbWrite: cfbWrite, hwpNewUnits: hwpNewUnits, hwpEditPara: hwpEditPara, hwpExport: hwpExport, wdiff: wdiff } };
 })(window);
