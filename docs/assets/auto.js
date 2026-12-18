@@ -667,7 +667,7 @@
     d.hidden = false; $('[data-kc-frun]', d).hidden = false; $('[data-kc-fask]', d).hidden = true;
     $$('[data-s]', d).forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < step ? 'is-done' : s === step ? 'is-on' : ''; });
     $('[data-kc-ft]', d).textContent = title || '';
-    $('[data-kc-fnote]', d).textContent = note == null ? '창을 닫아도 메일의 단추로 이어서 받을 수 있어요.' : note;
+    $('[data-kc-fnote]', d).textContent = note == null ? '창을 닫아도 메일의 버튼으로 이어서 받을 수 있어요.' : note;
     var sm = $('[data-kc-fpart]', d); if (sm) sm.textContent = part || '';
     if (!P.timer) P.timer = setInterval(function () { if (P.shown < P.target) P.shown = Math.min(P.target, P.shown + Math.max(0.3, (P.target - P.shown) * 0.08)); flowPaint(); }, 60);
   }
@@ -743,13 +743,13 @@
       if (s === 'wait') {
         F.tries++;
         var el = Date.now() - F.t0;
-        if (el > 12 * 60000) { askMsg('redo', '결제 확인이 늦어지고 있어요', '결제가 끝났다면 잠시 뒤 다시 확인해 주세요. 메일의 단추로도 이어서 받을 수 있어요.', BTN_RETRY + btnChat(BN() + ' 문서 개선 결제 확인이 늦어요. 주문 번호 ' + F.no)); return; }
+        if (el > 12 * 60000) { askMsg('redo', '결제 확인이 늦어지고 있어요', '결제가 끝났다면 잠시 뒤 다시 확인해 주세요. 메일의 버튼으로도 이어서 받을 수 있어요.', BTN_RETRY + btnChat(BN() + ' 문서 개선 결제 확인이 늦어요. 주문 번호 ' + F.no)); return; }
         flowShow(1, '결제를 확인하고 있어요', el > 40000 ? '결제 확인이 조금 늦어지고 있어요. 잠시만 기다려 주세요.' : null);
         F.timer = setTimeout(flowGo, el < 60000 ? 2500 : 8000); return;
       }
-      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 단추를 보내 드려요. 이 창을 열어 두면 바로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
+      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 버튼을 보내 드려요. 이 창을 열어 두면 바로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
       if (s === 'mailed') {
-        flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>주문할 때 적은 이메일을 넣어 주세요</b><p>결제 완료 안내 메일의 단추를 눌러도 돼요.</p>' +
+        flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>주문할 때 적은 이메일을 넣어 주세요</b><p>결제 완료 안내 메일의 버튼을 눌러도 돼요.</p>' +
           '<div class="kc-flow__row"><input type="email" class="kc-flow__in" data-kc-fmailin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-fmail>확인</button></div>');
         return;
       }
@@ -912,7 +912,7 @@
         return true;
       })
       .then(null, function () {
-        if (auto) toast('결과확인서 PDF는 아래 \'결과확인서 PDF 다운로드\' 단추로 받아 주세요.');
+        if (auto) toast('결과확인서 PDF는 아래 \'결과확인서 PDF 다운로드\' 버튼으로 받아 주세요.');
         else certPrint(cs);
         return false;
       })

@@ -590,7 +590,7 @@ def guides_section():
 # ---------------- 홈 ----------------
 def build_home():
     """2026.12.01 첫 화면을 'AI 작성률 자동 개선'(19,900원, 정가 39,000원) 판매 화면으로. 검사 칸 · 결과 · 결제 뒤 흐름은 assets/auto.js(카피클린과 같은 스크립트).
-    예전 첫 화면(토큰 도구)은 build_humanize() 가 /humanize/ 에 그대로 만듦(메일 단추 · ?pass= · #buy 는 그리로 넘김)"""
+    예전 첫 화면(토큰 도구)은 build_humanize() 가 /humanize/ 에 그대로 만듦(메일 버튼 · ?pass= · #buy 는 그리로 넘김)"""
     k = "ah"
     C = AH.COPY[k]
     body = AH.hero(k) + AH.how(k) + AH.price(k) + demo_json() + example_section(alt=False) + AH.niche(k) + AH.faq(k) + AH.final(k) + AH.cfg_div(k)
@@ -598,7 +598,7 @@ def build_home():
 
 
 def build_humanize():
-    """2026.12.01 토큰 도구 쪽(예전 첫 화면 그대로, 검색 제외). 토큰 메일 단추(/humanize/?pass=)가 오는 곳"""
+    """2026.12.01 토큰 도구 쪽(예전 첫 화면 그대로, 검색 제외). 토큰 메일 버튼(/humanize/?pass=)가 오는 곳"""
     H = P.HOME
     body = hero(H["eyebrow"], H["h1"], H["lead"])
     body += tool_section()
@@ -616,7 +616,7 @@ def build_humanize():
     body += '<section class="sec alt" id="faq"><div class="wrap-n"><div class="center"><p class="kick">%s자주 묻는 질문</p><h2 class="h2">AI 휴머나이징, 궁금한 점부터</h2></div>%s<p class="center" style="margin-top:22px"><a class="btn btn-g" href="/faq/">질문 모두 보기</a></p></div></section>' % (ico("chat"), faq_html(H["faq"]))
     body += cta_band()
     ld = [APP, ld_faq(H["faq"]), ld_howto("AI 작성률 낮추기(%s)" % BRAND, P.HOW_STEPS)]
-    page("humanize/", "AI 휴머나이징 도구 · 토큰 코드로 이어서 하기 | AIHuman", "AIHuman 토큰 코드로 AI 작성률 검사와 휴머나이징을 이어서 하는 도구입니다. 메일로 받은 토큰 코드 단추를 누르면 이 화면에서 하던 글을 이어서 합니다.", body, ld=ld, tool=True, priority="0.5", keywords=H["keywords"])
+    page("humanize/", "AI 휴머나이징 도구 · 토큰 코드로 이어서 하기 | AIHuman", "AIHuman 토큰 코드로 AI 작성률 검사와 휴머나이징을 이어서 하는 도구입니다. 메일로 받은 토큰 코드 버튼을 누르면 이 화면에서 하던 글을 이어서 합니다.", body, ld=ld, tool=True, priority="0.5", keywords=H["keywords"])
 
 
 def build_pricing():
