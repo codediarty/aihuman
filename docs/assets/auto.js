@@ -1033,6 +1033,7 @@
       if (cs) { cs.doc = (F.job && F.job.name) || ''; cs.order = F.no || ''; }
       FIN = { blob: o && o.blob, name: o ? o.name : '', text: text, cert: cs || null, pdf: null };
       var fin = { no: F.no, pass: F.pass, at: Date.now(), name: o ? o.name : '', ext: o ? o.ext : '', before: before, after: after, band: band ? band.key : '', kept: o ? o.kept : 0, to: '', mail: '', cert: cs ? 1 : 0 };
+      fin.xd = (function () { var jk = F.job && F.job.file ? F.job.kind : '', fam = function (x) { return x === 'hwpx' ? 'hwp' : x === 'md' ? 'txt' : x; }; return !o || !jk || fam(o.ext) !== fam(jk) ? 1 : 0; })();   // 2026.12.18 올린 형식과 다르게 줄 때만 1(단추에 형식 적기)
       lset('kc_fin', fin); lset('kc_run', null);
       dbPut('res', { no: F.no, pass: F.pass, blob: o && o.blob, name: fin.name, text: text, cert: cs || null });
       lset('kc_job', null); dbPut('t', null); dbPut('f', null); dbPut('out', null); try { sessionStorage.removeItem('kc_t'); } catch (eS) { /* 그대로 */ }
@@ -1068,10 +1069,10 @@
     box.innerHTML = '<div class="kc-res kc-fin"><div class="kc-fin__card kc-rise">' +
       '<span class="kc-eb">COMPLETE</span><h2>문서 개선이 끝났어요</h2>' +
       (a != null && b != null ? '<div class="kc-fin__ba"><div class="kc-fin__v is-b"><small>개선 전</small><b>' + b + '<i>%</i></b></div><span class="kc-fin__ar">' + ico('arrow') + '</span><div class="kc-fin__v is-a is-' + key + '"><small>개선 후</small><b>' + a + '<i>%</i></b></div></div>' : '') +
-      '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
+      '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext && fin.xd ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
       (fin.cert ? '<button type="button" class="kc-fin__cert" data-kc-cert>' + ico('rpt') + '<span><span class="kc-fin__pre">AI 작성률 검사 </span>결과확인서 PDF 다운로드</span></button>' : '') +
       '<p class="kc-fin__mail" data-kc-mailst>' + (fin.mail === 'ok' ? mailOk(fin) : '') + '</p>' +
-      '<p class="kc-fin__fine">숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
+      '<p class="kc-fin__fine">' + (a != null && a === b ? '<b style="display:block;margin:0 0 4px;color:#0f172a;font-weight:750">개선 전후 숫자가 같아도, 개선한 문서를 카피킬러에서 확인해 보세요.</b>검사기마다 AI 문장을 판단하는 기준이 달라, 결과가 다르게 나올 수 있어요. ' : '') + '숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
       '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '바꾼 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
       '</div></div>';
     box.hidden = false; certCss(box);
