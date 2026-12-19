@@ -1084,8 +1084,9 @@
     });
   }
   /* 같은 형식의 파일 만들기: 한글 · 워드는 원본 위에서 바뀐 문단만, PDF 는 새 PDF, 텍스트는 그대로, 붙여 넣은 글은 워드 */
+  /* 2026.12.19 밤: '이 문서 더 낮추기'로 개선본을 다시 올리면 이름 끝 '_개선본'을 한 번만(보고서_개선본_개선본 → 보고서_개선본) */
   function buildFile(text) {
-    var job = F.job || {}, base = String(job.name || '문서').replace(/\.[^.]+$/, '').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
+    var job = F.job || {}, base = String(job.name || '문서').replace(/\.[^.]+$/, '').replace(/(_개선본)+$/, '').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
     var name = function (ext) { return base + '_개선본.' + ext; };
     var getFile = function () { return F.src && F.src.file ? Promise.resolve(F.src.file) : dbGet('f'); };
     return textIn().then(function (T) {
