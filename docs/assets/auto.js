@@ -657,6 +657,7 @@
   function keepOn() { if (KEEP.on) return; KEEP.on = true; keepLock(); window.addEventListener('beforeunload', keepWarn); }
   function keepOff() { KEEP.on = false; try { if (KEEP.wl) KEEP.wl.release(); } catch (e) { /* 그대로 */ } KEEP.wl = null; window.removeEventListener('beforeunload', keepWarn); }
   document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && BG.on) bgBeat(false);
     if (document.visibilityState !== 'visible' || !KEEP.on) return;
     keepLock();
     var d = F.el, a = d ? $('[data-kc-fask]', d) : null, r = a && !a.hidden ? $('[data-kc-fretry]', a) : null;
@@ -990,8 +991,38 @@
   function mailOk(fin) { return ico('check') + '<span><b>결과 파일을 이메일로 발송했습니다</b>' + (fin.to || fin.mc ? '<small>' + (fin.to ? esc(fin.to) : '') + (fin.to && fin.mc ? ' · ' : '') + (fin.mc ? '결과확인서 포함' : '') + '</small>' : '') + '</span>'; }
   function mailWait() { return ico('mail') + '<span><b>결과 파일을 이메일로 발송하고 있습니다</b><small>잠시만 기다려 주세요.</small></span>'; }
   function mailBad(fin) { return ico('mail') + '<span><b>' + (fin && fin.mail === 'big' ? '파일이 커서 이메일로 보내지 못했습니다' : '이메일 발송이 지연되고 있습니다') + '</b><small>아래 버튼으로 바로 내려받아 주세요.</small></span>'; }
+  /* 2026.12.19 서버 이어받기(KC 3.5.0, 대표 12:36 '화면에는 나가지말라고는 되어있지만 나가더라도 작업은 이어서 진행되어 결과는 메일로 가게끔'):
+     개선을 시작할 때 문서를 서버에 한 번 더 맡김(am.kcwatch). 서버는 이 화면의 신호(am.kcbeat, 10초마다)를 지켜보다가 30초 넘게 끊기면
+     (창을 닫음 · 다른 앱으로 가서 화면이 멈춤 · 파일을 못 만듦) 같은 개선을 이어서 돌려 결과를 메일로 보냄. 화면이 끝까지 가면 '끝' 신호로 서버는 아무것도 안 함.
+     서버는 그 요청이 도는 동안만 문서를 메모리에 두고 저장하지 않음. 아주 큰 문서(30조각 넘음)는 맡기지 않음(서버가 다시 돌릴 시간이 모자라서)
+     KC 3.5.1(대표 13:35 '업로드한 서식 확장자 그대로 받아야지 결과확인서도 pdf같이'): 서버도 이 화면과 같은 파일을 만들도록 buildFile 이 쓰는 것을 함께 맡김.
+     한글 · hwpx · 워드는 원본 파일(같은 형식으로 다시 만들 때 필요), PDF · 텍스트는 파일이 있다는 표시만, 브랜드 · 주문 번호(결과확인서). 원본이 14MB 를 넘으면
+     (화면도 메일로 못 보내는 크기) 맡기지 않음 */
+  var BG = { on: false, t: 0, MAX: 30 };
+  function bgBeat(done) { if (!F.pass) return; post({ action: 'am.kcbeat', _o: location.hostname, cid: cid(), pass: F.pass, done: done ? 1 : 0 }, 15000).then(null, function () { /* 그대로 */ }); }
+  function bgStart(C) {
+    try {
+      if (!F.pass || !F.job || !F.job.id || F.job.cut || !C || !C.parts || !C.parts.length || C.parts.length > BG.MAX) return;
+      BG.on = true; clearInterval(BG.t); BG.t = setInterval(function () { if (BG.on) bgBeat(false); }, 10000);
+      var job = F.job, kind = job.file ? (job.kind || '') : '', same = !!(job.file && job.hasDoc && (kind === 'hwp' || kind === 'hwpx' || kind === 'docx'));
+      var body = { action: 'am.kcwatch', _o: location.hostname, cid: cid(), pass: F.pass, id: job.id, parts: C.parts, seps: C.seps, kind: kind, name: job.name || '', before: typeof job.rate === 'number' ? job.rate : null, en: EN_DOC ? 1 : 0,
+        hasDoc: job.hasDoc ? 1 : 0, hasFile: 0, brand: CFG.brand || '', root: CFG.root || '', order: F.no || '' };
+      if (F.mail) body.mail = F.mail;
+      var send = function () { if (BG.on) post(body, 360000).then(null, function () { /* 그대로: 이어받기는 덤이라 화면 흐름과 상관없음 */ }); };
+      if (!job.file) { send(); return; }
+      (F.src && F.src.file ? Promise.resolve(F.src.file) : dbGet('f')).then(null, function () { return null; }).then(function (file) {   /* buildFile 의 getFile 과 같은 파일 */
+        if (!file) { send(); return; }
+        body.hasFile = 1;
+        if (!same) { send(); return; }
+        if (!file.size || file.size > 14 * 1024 * 1024) { bgStop(false); return; }
+        return b64(file).then(function (s) { if (!s) { bgStop(false); return; } body.file = s; send(); });
+      }).then(null, function () { bgStop(false); });
+    } catch (e) { /* 그대로 */ }
+  }
+  function bgStop(done) { if (!BG.on) return; BG.on = false; clearInterval(BG.t); BG.t = 0; if (done) bgBeat(true); }
   function humRun(C) {
     if (F.busy) return; F.busy = true;
+    bgStart(C);
     var id = F.job.id, total = C.parts.length, done = {}, tn = 'auto', nDone = 0, saveT = 0, auto = 0;
     var paint = function () { P.target = Math.max(P.target, 10 + 78 * nDone / total); flowShow(2, 'AI 작성률을 낮추고 있어요', null, total > 1 ? nDone + '/' + total + ' 구간' : ''); };
     var save = function (now) { clearTimeout(saveT); var w = function () { dbPut('out', { id: id, pass: F.pass, tn: tn, done: done, at: Date.now() }); }; if (now) w(); else saveT = setTimeout(w, 400); };
@@ -1041,10 +1072,10 @@
         }, function (e) {
           save(true);
           var code = e && e.code;
-          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 문서 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
-          if (code === 'PASS') { F.busy = false; askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 문서 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; bgStop(true); askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 문서 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS') { F.busy = false; bgStop(true); askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 문서 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
           if (auto++ < 3) { flowShow(2, 'AI 작성률을 낮추고 있어요', '연결이 잠깐 끊겼어요. 받은 곳부터 이어서 해요.', total > 1 ? nDone + '/' + total + ' 구간' : ''); return new Promise(function (ok) { setTimeout(ok, 3500 * auto); }).then(attempt); }
-          F.busy = false;
+          F.busy = false; bgStop(false);
           askMsg('redo', '잠시 멈췄어요', '받은 곳부터 이어서 해요. 다시 눌러 주세요.', '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '이어서 하기</button>' + btnChat(BN() + ' 문서 개선이 중간에 멈췄어요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
         });
       };
@@ -1100,11 +1131,11 @@
         if (o && o.blob) saveBlob(o.blob, o.name);
         if (cs) setTimeout(function () { certDl(cs, true); }, o && o.blob ? 1200 : 300);   /* 2026.12.02 밤: 결과확인서 PDF 도 함께 */
       };
-      if (!FIN.blob) { show(); sendMail(fin, null); }
+      if (!FIN.blob) { show(); sendMail(fin, null); bgStop(false); }
       else {
         P.target = 96; flowShow(3, '결과 파일을 이메일로 보내고 있어요', null);
         var tm = setTimeout(show, 45000);
-        sendMail(fin, cs ? certHtml(cs) : null).then(function () { clearTimeout(tm); show(); });
+        sendMail(fin, cs ? certHtml(cs) : null).then(function () { clearTimeout(tm); show(); bgStop(fin.mail === 'ok' || fin.mail === 'big'); });
       }
       try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcDone', { before: before, after: after, chars: text.length }); } catch (e2) { /* 그대로 */ }
     });
