@@ -64,6 +64,8 @@
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+    scan: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="m8 11 2 2 4-4"/>',
+    spark: '<path d="M12 3l1.8 5.4a2 2 0 0 0 1.3 1.3L20.5 11.5l-5.4 1.8a2 2 0 0 0-1.3 1.3L12 20l-1.8-5.4a2 2 0 0 0-1.3-1.3L3.5 11.5l5.4-1.8a2 2 0 0 0 1.3-1.3z"/>',
     rpt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>'
   };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -260,8 +262,8 @@
   function head(M) {
     var r = M.rate, k = M.band.key;
     if (k === 'unfit') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮추세요', p: 'AI 작성 패턴이 많아 제출처 검사에서 위험한 수준이에요.' };   /* 2026.12.12 15:18 대표 표: '제출 전에 낮추세요' → '지금 낮추세요'. 15:33 설명 줄 다시 둠, 15:41 대표: 설명 글 '…위험한 수준이에요.' */
-    if (k === 'risk') return { h: 'AI 작성률 <em>' + r + '%</em>, 지금 낮출 수 있어요', p: '일부 구간에 AI 작성 패턴이 몰려 있어요.' };
-    if (k === 'safe') return { h: 'AI 작성률 <em>' + r + '%</em>, 안전 구간이에요', p: '더 낮추고 싶을 때만 이용하세요.' };
+    if (k === 'risk') return { h: 'AI 작성률 <em>' + r + '%</em>, 제출 전에 낮추는 걸 권장해요', p: 'AI 작성 패턴이 있어요.' };
+    if (k === 'safe') return { h: 'AI 작성률 <em>' + r + '%</em>, 안전 구간이에요', p: '제출 전에 한 번 더 낮춰 두면 더 안심할 수 있어요.' };
     return { h: '글이 짧아 판정하지 않았어요', p: J.SHORT + '자 이상 넣어 다시 검사해 주세요.' };
   }
   function judgeLine(M) {
@@ -301,16 +303,15 @@
               '<div class="kc-stat"><small>AI 검출 구간</small><b>' + n2(M.segAi) + '<i>/ ' + n2(M.segN) + '구간</i></b></div>' +
               '<div class="kc-stat"><small>AI 패턴 유형</small><b>' + n2(M.feats.length) + '<i>가지</i></b></div></div>' +
               (why ? '<div class="kc-why"><b>판정 근거</b><ul>' + why + '</ul></div>' : '') +
-              (M.n ? '<div class="kc-sents"><div class="kc-sents__hd"><b>AI 패턴 문장</b><span>' + shown.length + '개 공개 · ' + n2(aiHidden) + '개 블라인드</span></div>' +
+              (M.n ? '<div class="kc-sents"><div class="kc-sents__hd"><b>AI 패턴 문장</b><span>' + shown.length + '개 공개 · ' + n2(aiHidden) + '개 가려짐</span></div>' +
                 (sHtml ? '<ol class="kc-sl">' + sHtml + '</ol>' : '') +
                 (lHtml ? '<div class="kc-lockwrap"><ol class="kc-sl" aria-hidden="true">' + lHtml + '</ol>' +
-                  '<div class="kc-blind"><span class="kc-blind__ic">' + ico('lock') + '</span><b>AI 패턴 문장 ' + n2(aiHidden) + '개는 블라인드 처리됐어요</b>' +
-                  '<p>블라인드된 문장까지 한 번에 다듬어, 같은 형식의 파일로 드려요.</p>' +
+                  '<div class="kc-blind"><span class="kc-blind__ic">' + ico('lock') + '</span><b>나머지 AI 패턴 문장 ' + n2(aiHidden) + '개는 결제하면 함께 개선돼요</b>' +
+                  '<p>가려진 문장까지 한 번에 다듬어, 같은 형식의 파일로 드려요.</p>' +
                   '<button type="button" data-kc-pay="blind">' + ico('bolt') + '지금 AI 작성률 낮추기</button></div></div>' : '') +
               '</div>' : '') +
               (M.feats.length ? '<div class="kc-feat"><b>이 글에서 보인 AI 패턴</b>' + openF.map(function (f) { return '<span class="kc-chip">' + esc(f.name) + '</span>'; }).join('') +
                 (lockF ? '<span class="kc-chip is-lock">' + ico('lock') + lockF + '가지 더</span>' : '') + '</div>' : '') +
-              '<p class="kc-rep__note">AI 작성률은 판별 모델이 문장마다 매긴 점수로 계산한 추정값이에요. 검사기마다 기준이 달라 다른 검사기의 수치와 다를 수 있고, 결과만으로 글쓴이를 단정하지 마세요.</p>' +
             '</div>' +
           '</article>' +
           '<aside class="kc-cta kc-rise" aria-label="AI 작성률 정밀 개선">' +
@@ -321,10 +322,10 @@
                 (wasN() ? '<p class="kc-was"><span>정가</span><s>' + n2(wasN()) + '원</s><em>' + offPct() + '% 할인</em></p>' : '') +
                 '<b>' + n2(CFG.price || 39000) + '<i>원</i></b><span>' + esc(CFG.priceNote || '문서 1건') + '</span>' +   /* 2026.12.12 15:33 대표 표: '문서 1건 · 20만 자까지' → '문서 1건'(형제는 CFG.priceNote) */
                 '</div>' +   /* 2026.12.12 15:18 대표 표: '60,000원 할인 혜택' 줄 삭제 */
-              '<ul class="kc-inc">' + (CFG.inc || ['원문 유지 AI 패턴 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 개선·이메일 발송']).map(function (x) { return '<li>' + ico('check') + esc(x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 · 15:33 대표 표(카피클린 네 줄). 형제는 CFG.inc */
+              '<ul class="kc-inc">' + (CFG.inc || ['원문 의미는 그대로, AI 패턴만 정밀 개선', '원본 파일 형식 유지', 'AI 작성률 결과확인서 제공', '결제 즉시 시작 · 평균 5분 안에 이메일로 받기']).map(function (x) { return '<li>' + ico('check') + esc(x === '블라인드된 문장까지 문서 전체 개선' ? '가려진 문장까지 문서 전체 개선' : x) + '</li>'; }).join('') + '</ul>' +   /* 2026.12.12 15:18 · 15:33 대표 표(카피클린 네 줄). 형제는 CFG.inc */
               docLine() + payBtn('cta', '지금 AI 작성률 낮추기') +
-              '<p class="kc-cta__fine">' + esc(CFG.fine || '결과 파일은 화면과 메일로 받아요.') + '</p>' +
-              '<div class="kc-cta__as"><span>' + ico('shield') + '안전결제</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('trash') + '문서 저장<br>안 함</span></div>' +
+              '<p class="kc-cta__fine">성균관컨설팅 안전결제를 통해 진행되며, 결제 완료 즉시 자동 개선이 시작됩니다.</p>' +
+              '<div class="kc-cta__as" style="grid-template-columns:repeat(2,minmax(0,1fr))"><span>' + ico('shield') + '성균관컨설팅<br>안전결제</span><span>' + ico('bolt') + '결제 즉시<br>자동 개선</span><span>' + ico('user') + '회원가입<br>없이</span><span>' + ico('lock') + '철저한 문서 보안<br>및 자동 삭제</span></div>' +
               ''   /* 2026.12.12 15:41 대표 '전문 에디터 ~ 별도 견적 여기 멘트들은 지워줘' → 결과 칸 맨 아래 프리미엄 링크 뺌(끝난 화면 링크는 그대로) */
               : '<button type="button" class="kc-cta__go" data-kc-again>' + ico('redo') + '<span>다시 검사하기</span></button>') +
           '</aside>' +
@@ -522,9 +523,10 @@
     }
     function chip() {
       if (!fileEl) return;
+      pxCss();
       if (!src) { fileEl.hidden = true; fileEl.innerHTML = ''; return; }
       fileEl.hidden = false;
-      fileEl.innerHTML = '<span class="kc-file__ic">' + ico('file') + '</span><span class="kc-file__nm"><b>' + esc(src.name) + '</b><small>' + esc(src.kindKo || '파일') + (src.over ? '' : ' · ' + n2(src.chars) + '자') + '</small></span><button type="button" class="kc-file__x" data-kc-unfile aria-label="올린 파일 빼기">' + ico('x') + '</button>';
+      fileEl.innerHTML = '<span class="kc-file__ic">' + ico('file') + '</span><span class="kc-file__nm"><b>' + esc(src.name) + '</b><small>' + (kcRound(src.name) ? '<em class="kc-file__rd">' + kcRound(src.name) + '차 개선본</em>' : '') + esc(src.kindKo || '파일') + (src.over ? '' : ' · ' + n2(src.chars) + '자') + '</small></span><button type="button" class="kc-file__x" data-kc-unfile aria-label="올린 파일 빼기">' + ico('x') + '</button>';
     }
     function takeFile(f) {
       if (!f || busy) return;
@@ -563,7 +565,7 @@
       if (body) body.hidden = true;
       if (!doneEl) return;
       doneEl.hidden = false; tagSet(tool, 'new');
-      var X = CFG.txt || {}, tx = function (k, d) { return esc(X[k] || d); };
+      var X = CFG.txt || {}, tx = function (k, d) { var v = X[k] || d; if (k === 'go' && v === '지금 문서 개선하기') v = '지금 AI 작성률 낮추기'; return esc(v); };
       doneEl.innerHTML = '<span class="kc-pill is-' + bk(M.band.key) + '">' + (M.band.key === 'unfit' && X.unfit ? esc(X.unfit) : esc(M.band.ko)) + '</span><span class="kc-done__v is-' + bk(M.band.key) + '" style="color:var(--kcb)">' + M.rate + '<small>%</small></span>' +
         '<p>' + tx('done', 'AI 작성률 검사를 마쳤어요.') + '</p>' +
         '<div class="kc-done__row">' + (M.band.key !== 'short' ? '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-pay="done">' + ico('bolt') + tx('go', '지금 AI 작성률 낮추기') + '</button>' : '') +
@@ -613,7 +615,7 @@
           doneCard(M);
           if (resBox) { render(M, resBox); setTimeout(function () { scrollToEl(resBox); }, 80); }
           try { if (typeof window.ChannelIO === 'function') window.ChannelIO('track', 'KcFreeCheck', { rate: M.rate, band: M.band.key, chars: M.chars }); } catch (e) { /* 그대로 */ }
-          if (ST.autoPay) { ST.autoPay = false; if (M.band.key !== 'short') setTimeout(function () { toast('검사가 끝났어요. 결제 화면으로 이어서 갈게요.'); goPay('mail'); }, 1600); }   /* 2026.12.19 대표 17:34 '결제까지 그래야 자동화지' */
+          if (ST.autoPay) { ST.autoPay = false; if (M.band.key !== 'short') setTimeout(function () { toast(kcRound(ST.name) ? '검사가 끝났어요. ' + (kcRound(ST.name) + 1) + '차 개선 결제 화면으로 이어서 갈게요.' : '검사가 끝났어요. 결제 화면으로 이어서 갈게요.'); goPay('mail'); }, 1600); }   /* 2026.12.19 대표 17:34 '결제까지 그래야 자동화지' */
         });
       }).catch(function (e) {
         runEnd(false).then(function () {
@@ -630,15 +632,90 @@
   }
 
   /* ================= 결제 뒤: 결제 확인 → 문서 개선 → 파일 ================= */
-  var F = { no: '', k: '', pass: '', mail: '', text: '', job: null, file: null, src: null, T: null, el: null, timer: 0, tries: 0, t0: 0, stop: false, busy: false, hop: false };
-  var STEPS = ['결제 확인', '문서 개선', '결과 발송'];
+  var F = { no: '', k: '', pass: '', mail: '', text: '', job: null, file: null, src: null, T: null, el: null, timer: 0, tries: 0, t0: 0, stop: false, busy: false, hop: false, cur: 0, ts: {}, te: {}, vt: '', vtried: 0, stashed: 0, mw: 0, fixT: '' };
+  /* 진행 화면: 다섯 단계 · 경과 시간 · 막대 진행률(2026.12.19) */
+  var STEPS = ['원문 구조 분석', 'AI 패턴 탐지', '원문 유지 정밀 개선', 'AI 패턴 정밀 검증', '최종 품질 검수'];
+  var STEP_EN = ['ANALYZE', 'DETECT', 'REFINE', 'VERIFY', 'REVIEW'];
+  var STEP_D = ['문단 · 문장 단위 구조 파악', '생성형 AI 패턴 DB 대조', '원문 구조 및 문맥 분석', '개선 결과 AI 패턴 재측정', '결과 파일 · 결과확인서 생성'];
+  function mm2(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+  function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function durTxt(ms) { var s = Math.round(ms / 1000); if (s < 1 || s > 1800) return '완료'; if (s < 60) return s + '초'; return Math.floor(s / 60) + '분' + (s % 60 ? ' ' + (s % 60) + '초' : ''); }
+  function stepMeta(s, cur) {
+    if (s > cur) return '대기';
+    if (s === cur) return '처리 중';
+    var a = F.ts[s], b = F.te[s];
+    return a && b && b >= a && b - a < 1800000 ? mm2(b - a) : '완료';
+  }
+  /* 진행 · 끝난 화면 모양(색은 브랜드 변수 --au-* 가 있으면 그것) */
+  function pxCss() {
+    if (document.getElementById('kc-px-css')) return;
+    var X = 'html body .kc ', B = 'var(--au-b,#0b7a4b)', L = 'var(--au-l,#f3faf6)', M = 'var(--au-m,#cfe6da)', MO = "ui-monospace,'SFMono-Regular','JetBrains Mono','Roboto Mono',Menlo,Consolas,monospace", s = document.createElement('style'); s.id = 'kc-px-css';
+    s.textContent = [
+      X + '.kc-flow.kc-run{padding:30px 26px!important}',
+      X + '.kc-flow__run.kc-px{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:520px!important;margin:0 auto!important;text-align:left!important}',
+      X + '.kc-flow__run.kc-px[hidden]{display:none!important}',
+      X + '.kc-px__tx{flex:1!important;min-width:0!important}',
+      X + '.kc-px__eb{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 5px!important}',
+      X + '.kc-px__eb em{font-family:' + MO + '!important;font-size:12px!important;font-weight:800!important;font-style:normal!important;letter-spacing:.12em!important;color:' + B + '!important;line-height:1.3!important}',
+      X + '.kc-px__eb span{font-family:' + MO + '!important;font-size:12.5px!important;font-weight:650!important;color:#94a3b8!important;font-variant-numeric:tabular-nums!important;line-height:1.3!important;white-space:nowrap!important}',
+      X + '.kc-px__t{margin-top:4px!important;font-size:22px!important;font-weight:850!important;letter-spacing:-.03em!important;line-height:1.3!important;color:#0f172a!important}',
+      X + '.kc-px__d{margin-top:5px!important;font-size:14px!important;font-weight:600!important;line-height:1.55!important;color:#64748b!important}',
+      X + '.kc-px__bar{display:flex!important;align-items:center!important;gap:14px!important;margin-top:20px!important}',
+      X + '.kc-px__trk{position:relative!important;display:block!important;flex:1!important;height:8px!important;border-radius:99px!important;background:#edf1f5!important;overflow:hidden!important}',
+      X + '.kc-px__trk i{position:absolute!important;left:0!important;top:0!important;bottom:0!important;width:2%;border-radius:99px!important;background:linear-gradient(90deg,var(--au-g1,#19b979),' + B + ')!important;transition:width .45s ease!important;overflow:hidden!important}',
+      X + '.kc-px__trk i::after{content:""!important;position:absolute!important;top:0!important;bottom:0!important;left:0!important;width:100%!important;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))!important;animation:kcPxSheen 1.9s ease-in-out infinite!important}',
+      X + '.kc-px__bar b{flex:none!important;min-width:64px!important;text-align:right!important;font-size:28px!important;font-weight:850!important;letter-spacing:-.04em!important;line-height:1!important;color:#0f172a!important;font-variant-numeric:tabular-nums!important}',
+      X + '.kc-px__bar b small{margin-left:1px!important;font-size:14px!important;font-weight:800!important}',
+      X + '.kc-px__st{display:block!important;margin:18px 0 0!important;padding:0!important;border:1px solid #e8edf2!important;border-radius:14px!important;background:#fff!important;overflow:hidden!important}',
+      X + '.kc-px__st li{display:grid!important;grid-template-columns:30px 1fr auto!important;align-items:center!important;gap:8px!important;margin:0!important;padding:12px 16px!important;border-top:1px solid #eef2f6!important;font-size:14px!important;font-weight:700!important;line-height:1.4!important;color:#94a3b8!important;list-style:none!important;transition:background-color .3s,color .3s!important}',
+      X + '.kc-px__st li:first-child{border-top:0!important}',
+      X + '.kc-px__st li i{font-family:' + MO + '!important;font-size:12px!important;font-weight:800!important;font-style:normal!important;color:#cbd5e1!important}',
+      X + '.kc-px__st li span{min-width:0!important;letter-spacing:-.02em!important}',
+      X + '.kc-px__st li span em{margin-left:7px!important;font-family:' + MO + '!important;font-size:10.5px!important;font-weight:700!important;font-style:normal!important;letter-spacing:.08em!important;color:#cbd5e1!important}',
+      X + '.kc-px__st li small{display:inline-flex!important;align-items:center!important;gap:6px!important;font-size:12px!important;font-weight:700!important;color:#b3bdc9!important;white-space:nowrap!important}',
+      X + '.kc-px__st li small.is-t{font-family:' + MO + '!important;font-variant-numeric:tabular-nums!important}',
+      X + '.kc-px__st li.is-done{color:#334155!important}' + X + '.kc-px__st li.is-done i{color:' + B + '!important}' + X + '.kc-px__st li.is-done span em{color:#94a3b8!important}' + X + '.kc-px__st li.is-done small{color:#64748b!important}',
+      X + '.kc-px__st li.is-on{background:' + L + '!important;color:#0f172a!important;box-shadow:inset 3px 0 0 ' + B + '!important}' + X + '.kc-px__st li.is-on i{color:' + B + '!important}' + X + '.kc-px__st li.is-on span em{color:var(--au-g1,#19b979)!important}',
+      X + '.kc-px__st li.is-on small{color:' + B + '!important}',
+      X + '.kc-px__st li.is-on small::before{content:""!important;width:11px!important;height:11px!important;border-radius:50%!important;border:2px solid ' + M + '!important;border-top-color:' + B + '!important;animation:kcPxSpin .8s linear infinite!important}',
+      X + '.kc-px .kc-run__note.kc-run__keep{max-width:none!important;margin:12px 0 0!important;padding:0!important;background:none!important;border:0!important;justify-content:flex-start!important;color:#64748b!important;font-size:12.5px!important;font-weight:600!important}' + X + '.kc-px .kc-run__note.kc-run__keep svg{width:14px!important;height:14px!important;margin-top:3px!important;stroke:#94a3b8!important}',
+      X + '.kc-px__mail{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px 8px!important;margin:16px 0 0!important;font-size:13px!important;font-weight:600!important;line-height:1.5!important;color:#64748b!important}' + X + '.kc-px__mail[hidden]{display:none!important}',
+      X + '.kc-px__mail svg{width:15px!important;height:15px!important;color:#94a3b8!important}' + X + '.kc-px__mail b{color:#0f172a!important;font-weight:750!important;word-break:break-all!important}',
+      X + '.kc-px__mail > button{padding:2px 9px!important;border-radius:8px!important;border:1px solid #d5dde6!important;background:#fff!important;color:' + B + '!important;font-size:12.5px!important;font-weight:750!important;cursor:pointer!important}',
+      X + '.kc-px__mrow{display:flex!important;gap:6px!important;width:100%!important}' + X + '.kc-px__mrow input{flex:1!important;min-width:0!important;height:38px!important;padding:0 11px!important;border-radius:9px!important;border:1.5px solid #cfd8e3!important;background:#fff!important;color:#0f172a!important;font-size:14px!important;font-weight:600!important}',
+      X + '.kc-px__mrow button{flex:none!important;height:38px!important;padding:0 12px!important;border-radius:9px!important;border:1px solid #d5dde6!important;background:#fff!important;color:#475569!important;font-size:13.5px!important;font-weight:750!important;cursor:pointer!important}' + X + '.kc-px__mrow button.is-go{background:' + B + '!important;border-color:' + B + '!important;color:#fff!important}',
+      X + '.kc-fin__ck{display:flex!important;align-items:flex-start!important;gap:12px!important;margin-top:14px!important;padding:15px 16px!important;border-radius:16px!important;background:#f8fafc!important;border:1px solid #e3e8ef!important;text-align:left!important}',
+      X + '.kc-fin__cki{display:flex!important;flex:none!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;border-radius:11px!important;background:#fff!important;border:1px solid #e3e8ef!important;color:' + B + '!important}',
+      X + '.kc-fin__cki svg{width:19px!important;height:19px!important}',
+      X + '.kc-fin__ckt{flex:1!important;min-width:0!important}',
+      X + '.kc-fin__ckt b{display:block!important;font-size:14.5px!important;font-weight:750!important;line-height:1.45!important;letter-spacing:-.015em!important;color:#0f172a!important}',
+      X + '.kc-fin__ckt span{display:block!important;margin-top:2px!important;font-size:13.5px!important;font-weight:550!important;line-height:1.55!important;color:#475569!important}',
+      X + '.kc-fin__ckt button{display:inline-flex!important;align-items:center!important;gap:5px!important;margin-top:10px!important;padding:8px 12px!important;border-radius:10px!important;background:#fff!important;border:1px solid ' + M + '!important;color:' + B + '!important;font-size:13.5px!important;font-weight:750!important;line-height:1.2!important;cursor:pointer!important;transition:background-color .15s,border-color .15s!important}',
+      X + '.kc-fin__ckt button:hover{background:' + L + '!important;border-color:' + B + '!important}',
+      X + '.kc-fin__ckt button svg{width:15px!important;height:15px!important}',
+      X + '.kc-file__rd{display:inline-block!important;margin:0 6px 0 0!important;padding:0 7px!important;border-radius:999px!important;background:' + L + '!important;border:1px solid ' + M + '!important;color:' + B + '!important;font-size:11.5px!important;font-weight:800!important;font-style:normal!important;line-height:1.6!important;vertical-align:1px!important;white-space:nowrap!important}',
+      X + '.kc-fin__mail.kc-fin__top.kc-fin__fix{align-items:flex-start!important}' + X + '.kc-fin__mail.kc-fin__top.kc-fin__fix svg{margin-top:2px!important}' + X + '.kc-fin__fixrow{display:flex!important;gap:8px!important;margin-top:10px!important;width:100%!important}',
+      X + '.kc-fin__fixrow input{flex:1!important;min-width:0!important;height:42px!important;padding:0 12px!important;border-radius:10px!important;border:1.5px solid #e2c9a8!important;background:#fff!important;color:#0f172a!important;font-size:14.5px!important;font-weight:600!important}',
+      X + '.kc-fin__fixrow button{flex:none!important;height:42px!important;padding:0 14px!important;border-radius:10px!important;background:#9a3412!important;color:#fff!important;font-size:14px!important;font-weight:750!important;cursor:pointer!important}',
+      '@media (max-width:600px){' + X + '.kc-flow.kc-run{padding:24px 16px!important}' + 
+        X + '.kc-px__t{font-size:20px!important}' + X + '.kc-px__d{font-size:13.5px!important}' + X + '.kc-px__bar{margin-top:18px!important;gap:12px!important}' + X + '.kc-px__bar b{min-width:56px!important;font-size:25px!important}' +
+        X + '.kc-px__st li{grid-template-columns:26px 1fr auto!important;gap:6px!important;padding:11px 13px!important;font-size:13.5px!important}' + X + '.kc-px__st li span em{margin-left:5px!important;font-size:9.5px!important;letter-spacing:.05em!important}' + X + '.kc-px__st li small{font-size:11.5px!important}' + X + '.kc-fin__ck{padding:13px 14px!important;gap:11px!important}' + X + '.kc-fin__cki{width:32px!important;height:32px!important}}',
+      '@media (prefers-reduced-motion:reduce){' + X + '.kc-px__trk i::after,' + X + '.kc-px__st li.is-on small::before{animation:none!important}}',
+      '@keyframes kcPxSheen{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}',
+      '@keyframes kcPxSpin{to{transform:rotate(360deg)}}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(s);
+  }
   function flowEl() {
     if (F.el && F.el.isConnected) return F.el;
     var T = F.T, d = document.createElement('div');
     d.className = 'kc-run kc-flow'; d.setAttribute('data-kc-flow', ''); d.setAttribute('aria-live', 'polite');
-    d.innerHTML = '<div class="kc-flow__run" data-kc-frun><div class="kc-run__ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="trk" cx="56" cy="56" r="48"/><circle class="val" cx="56" cy="56" r="48"/></svg><b data-kc-fpct>0<small>%</small></b></div>' +
-      '<p class="kc-run__t" data-kc-ft></p>' +
-      '<ol class="kc-run__steps">' + STEPS.map(function (s, i) { return '<li data-s="' + (i + 1) + '"><i></i>' + s + (i === 1 ? '<small data-kc-fpart></small>' : '') + '</li>'; }).join('') + '</ol>' +
+    pxCss();
+    d.innerHTML = '<div class="kc-flow__run kc-px" data-kc-frun>' +
+      '<div class="kc-px__tx"><p class="kc-px__eb"><em data-kc-fstep></em><span data-kc-fel aria-hidden="true"></span></p><p class="kc-px__t" data-kc-ft></p><p class="kc-px__d" data-kc-fdet></p></div>' +
+      '<div class="kc-px__bar"><span class="kc-px__trk"><i data-kc-fbar></i></span><b data-kc-fpct>0<small>%</small></b></div>' +
+      '<ol class="kc-px__st">' + STEPS.map(function (s, i) { return '<li data-s="' + (i + 1) + '"><i>0' + (i + 1) + '</i><span>' + s + '<em>' + STEP_EN[i] + '</em></span><small data-kc-fm></small></li>'; }).join('') + '</ol>' +
+      '<p class="kc-px__mail" data-kc-fmrow hidden></p>' +
       '<p class="kc-run__note" data-kc-fnote></p></div>' +
       '<div class="kc-flow__ask" data-kc-fask hidden></div>';
     T.tool.appendChild(d); F.el = d;
@@ -646,6 +723,10 @@
       if (e.target.closest('[data-kc-fretry]')) { flowGo(); }
       if (e.target.closest('[data-kc-fmail]')) { var i = $('[data-kc-fmailin]', d), v = i ? String(i.value || '').trim().toLowerCase() : ''; if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { F.mail = v; flowGo(); } else if (i) i.focus(); }
       if (e.target.closest('[data-kc-fexit]')) { flowExit(); }
+      if (e.target.closest('[data-kc-fxgo]')) { fixGo(); }
+      if (e.target.closest('[data-kc-fmedit]')) { mailRow(true); }
+      if (e.target.closest('[data-kc-fmcancel]')) { mailRow(false); }
+      if (e.target.closest('[data-kc-fmsave]')) { mailSave(); }
     });
     d.addEventListener('change', function (e) { var p = e.target.closest && e.target.closest('[data-kc-fpick]'); if (p && p.files && p.files[0]) flowFile(p.files[0]); });
     return d;
@@ -679,14 +760,15 @@
   }
   function flowPaint() {
     var d = F.el; if (!d) return;
-    var c = $('.val', d), b = $('[data-kc-fpct]', d);
-    if (c) c.style.setProperty('--kcr', (3.02 * P.shown).toFixed(1) + ' 302');
-    if (b) b.innerHTML = Math.round(P.shown) + '<small>%</small>';
+    var c = $('[data-kc-fbar]', d), b = $('[data-kc-fpct]', d), el = $('[data-kc-fel]', d), pc = Math.round(P.shown);
+    if (c) c.style.width = Math.max(2, Math.min(100, P.shown)).toFixed(1) + '%';
+    if (b && b.getAttribute('data-v') !== String(pc)) { b.setAttribute('data-v', String(pc)); b.innerHTML = pc + '<small>%</small>'; }
+    if (el && F.t0) { var t = mm2(Date.now() - F.t0); if (el.textContent !== t) el.textContent = t; }
   }
   function flowHead(on) {
     var T = F.T, b = T && T.tool ? $('.kc-tool__bar', T.tool) : null; if (!b) return;
     var l = $('.kc-tool__live', b);
-    if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 정밀 개선'; tagSet(T.tool, 'flow'); }
+    if (on) { if (!F.head) F.head = [l ? l.innerHTML : '']; if (l) l.innerHTML = '<i></i>AI 작성률 정밀 개선' + (F.job && kcRound(F.job.name) ? ' · ' + (kcRound(F.job.name) + 1) + '차' : ''); tagSet(T.tool, 'flow'); }
     else if (F.head) { if (l) l.innerHTML = F.head[0]; F.head = null; tagSet(T.tool, T.doneEl && !T.doneEl.hidden ? 'new' : 'idle'); }
   }
   /* 검사 칸 오른쪽 위 이름표: idle 처음 화면(쪽 이름표, '무료 정밀 검사'면 숨김) · new 결과가 나온 뒤 '새 문서 검사' 단추 · flow 자동 개선 중 '개선 진행 중' */
@@ -706,21 +788,48 @@
     g.classList.remove('is-new'); g.removeAttribute('data-kc-new'); g.removeAttribute('role'); g.removeAttribute('tabindex');
     g.style.removeProperty('display');
     if (mode === 'new') { g.classList.add('is-new'); g.setAttribute('data-kc-new', ''); g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.innerHTML = ico('redo') + '새 문서 검사'; }
-    else if (mode === 'flow') g.textContent = '개선 진행 중';
+    else if (mode === 'flow') g.textContent = '처리 중';
     else { g.textContent = t0; if (!t0 || t0 === '무료 정밀 검사') g.style.setProperty('display', 'none', 'important'); }
   }
   function flowShow(step, title, note, part) {
     var T = F.T, d = flowEl(); flowHead(true);
     if (T.body) T.body.hidden = true; if (T.doneEl) T.doneEl.hidden = true;
     d.hidden = false; $('[data-kc-frun]', d).hidden = false; $('[data-kc-fask]', d).hidden = true;
-    $$('[data-s]', d).forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < step ? 'is-done' : s === step ? 'is-on' : ''; });
-    $('[data-kc-ft]', d).textContent = title || '';
+    var now = Date.now(), k;
+    if (F.cur !== step) {   /* 단계마다 시작 · 끝 시각(끝난 단계 옆에 걸린 시간) */
+      if (F.cur && F.cur < step) for (k = F.cur; k < step; k++) { if (!F.ts[k]) F.ts[k] = now; if (!F.te[k]) F.te[k] = now; }
+      if (!F.ts[step] || F.cur > step) F.ts[step] = now;
+      F.te[step] = 0; F.cur = step;
+    }
+    $$('[data-s]', d).forEach(function (li) { var s = +li.getAttribute('data-s'), m = $('[data-kc-fm]', li); li.className = s < step ? 'is-done' : s === step ? 'is-on' : ''; if (m) { m.textContent = stepMeta(s, step); m.className = /^\d\d:\d\d$/.test(m.textContent) ? 'is-t' : ''; } });
+    $('[data-kc-ft]', d).textContent = (STEPS[step - 1] || title || '') + ' 중';
+    var se = $('[data-kc-fstep]', d); if (se) se.textContent = 'STEP 0' + step + ' / 0' + STEPS.length;
+    var de = $('[data-kc-fdet]', d); if (de) de.textContent = note || ((STEP_D[step - 1] || '') + (part ? ' · 구간 ' + part : ''));
     var fnE = $('[data-kc-fnote]', d); keepCss();
-    if (note == null) { fnE.className = 'kc-run__note kc-run__keep'; fnE.innerHTML = ico('lock') + '<span>완료될 때까지 이 화면을 유지해 주세요.<br>결과 파일은 이메일로 먼저 발송됩니다.</span>'; }
-    else { fnE.className = 'kc-run__note'; fnE.textContent = note; }
-    keepOn();
-    var sm = $('[data-kc-fpart]', d); if (sm) sm.textContent = part || '';
+    if (fnE.getAttribute('data-k') !== '1') { fnE.setAttribute('data-k', '1'); fnE.className = 'kc-run__note kc-run__keep'; fnE.innerHTML = ico('lock') + '<span>개선 완료 즉시 다운로드 및 이메일 자동 발송됩니다.</span>'; }
+    keepOn(); flowPaint(); if (!F.medit || F.cur >= 5) mailRow(false);
     if (!P.timer) P.timer = setInterval(function () { if (P.shown < P.target) P.shown = Math.min(P.target, P.shown + Math.max(0.3, (P.target - P.shown) * 0.08)); flowPaint(); }, 60);
+  }
+  /* 진행 화면 '결과 받을 이메일 · 바꾸기': 이 브라우저에서 주문서에 적은 주소가 있고 코드를 받은 뒤에만 */
+  function mailRow(edit) {
+    var d = F.el, e = d ? $('[data-kc-fmrow]', d) : null; if (!e) return;
+    F.medit = !!edit;
+    if (!F.mail || !F.pass || F.cur >= 5) { e.hidden = true; F.medit = false; return; }
+    if (e.getAttribute('data-m') === F.mail + (edit ? '|e' : '') && !e.hidden) return;
+    e.setAttribute('data-m', F.mail + (edit ? '|e' : '')); e.hidden = false;
+    e.innerHTML = edit ? '<span class="kc-px__mrow"><input type="email" data-kc-fmin value="' + esc(F.mail) + '" autocomplete="email" inputmode="email"><button type="button" class="is-go" data-kc-fmsave>저장</button><button type="button" data-kc-fmcancel>취소</button></span>'
+      : ico('mail') + '<span>결과 수신 이메일 <b>' + esc(F.mail) + '</b></span><button type="button" data-kc-fmedit>변경</button>';
+    if (edit) { var i = $('[data-kc-fmin]', e); if (i) { i.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); mailSave(); } else if (ev.key === 'Escape') mailRow(false); }; i.focus(); try { i.setSelectionRange(0, i.value.length); } catch (eS) { /* 그대로 */ } } }
+  }
+  function mailSave() {
+    var d = F.el, i = d ? $('[data-kc-fmin]', d) : null, v = i ? String(i.value || '').trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { if (i) i.focus(); toast('이메일 주소를 확인해 주세요.'); return; }
+    if (v === F.mail) { mailRow(false); return; }
+    var bt = d ? $('[data-kc-fmsave]', d) : null; if (bt) bt.disabled = true;
+    post({ action: 'am.kcmailset', _o: location.hostname, cid: cid(), pass: F.pass, mail: v, old: F.mail }, 30000).then(function (r) {
+      if (r && r.ok && r.mail) { F.mail = String(r.mail); runSave(); var o = lget('kc_ord'); if (o && o.no === F.no) { o.mail = F.mail; lset('kc_ord', o); } mailRow(false); toast('결과를 이 주소로 보내 드릴게요.'); }
+      else { if (bt) bt.disabled = false; toast((r && r.message) || '바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+    }, function () { if (bt) bt.disabled = false; toast('바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
   }
   function flowAsk(html) {
     var T = F.T, d = flowEl(); flowHead(true);
@@ -735,6 +844,23 @@
   }
   var BTN_RETRY = '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '다시 확인</button>';
   function btnChat(msg) { return '<button type="button" class="kc-btn2 kc-btn2--w" data-kc-chat="flow" data-kc-msg="' + esc(msg) + '">' + ico('chat') + '문의하기</button>'; }
+  function fixPage(T, t) {
+    F.T = T; F.stop = true; F.fixT = t;
+    var w = { p: '결제 안내 메일을', c: '이용 코드를' }[String(t || '').charAt(0)] || '결과 파일을';
+    flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>' + w + ' 전달하지 못했어요</b><p>입력하신 이메일로 ' + w + ' 전달하지 못했어요. 올바른 이메일 주소를 입력하시면 즉시 재발송됩니다.</p>' +
+      '<div class="kc-flow__row"><input type="email" class="kc-flow__in" data-kc-fxin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-fxgo>이메일 재발송</button></div><p class="kc-flow__err" data-kc-fxerr hidden></p>');
+    scrollToEl(T.tool, true);
+  }
+  function fixGo() {
+    var d = F.el, i = d ? $('[data-kc-fxin]', d) : null, v = i ? String(i.value || '').trim().toLowerCase() : '', er = d ? $('[data-kc-fxerr]', d) : null, bt = d ? $('[data-kc-fxgo]', d) : null;
+    var bad = function (m) { if (er) { er.textContent = m; er.hidden = false; } if (bt) bt.disabled = false; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { bad('이메일 주소를 확인해 주세요.'); if (i) i.focus(); return; }
+    if (bt) bt.disabled = true; if (er) er.hidden = true;
+    post({ action: 'am.kcfix', _o: location.hostname, cid: cid(), t: F.fixT, mail: v }, 120000).then(function (r) {
+      if (r && r.ok) { flowAsk('<span class="kc-flow__ic">' + ico('check') + '</span><b>다시 보내 드렸어요</b><p>' + esc(r.to || v) + ' 메일함을 확인해 주세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.</p><div class="kc-flow__row"><button type="button" class="kc-btn2 kc-btn2--w" data-kc-fexit>검사 화면으로</button></div>'); return; }
+      bad((r && r.message) || '보내지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    }, function () { bad('보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
+  }
   function flowExit() { keepOff(); F.stop = true; clearTimeout(F.timer); lset('kc_run', null); flowHead(false); if (F.el) F.el.hidden = true; if (F.T && F.T.body) F.T.body.hidden = false; }
   function runSave() { lset('kc_run', { no: F.no, k: F.k, pass: F.pass, mail: F.mail, at: Date.now() }); }
 
@@ -751,7 +877,7 @@
     F.T = T; F.no = no; F.k = k; F.hop = hopped; F.pass = code && code.length === 16 ? code : (run && run.no === no && run.pass ? run.pass : '');
     var ord = lget('kc_ord');
     F.mail = (ord && ord.no === no && ord.mail) ? String(ord.mail).toLowerCase() : (run && run.no === no && run.mail ? run.mail : '');
-    F.stop = false; F.tries = 0; F.t0 = Date.now(); P.shown = 0; P.target = 6;
+    F.stop = false; F.tries = 0; F.t0 = Date.now(); P.shown = 0; P.target = 6; F.cur = 0; F.ts = {}; F.te = {}; F.vt = ''; F.vtried = 0; F.stashed = 0;
     var fin = lget('kc_fin');
     if (fin && ((no && fin.no === no) || (code && fin.pass === code)) && Date.now() - (fin.at || 0) < 7 * DAY) { finShow(fin, true); return true; }
     flowShow(1, '결제를 확인하고 있어요'); scrollToEl(T.tool, true);
@@ -790,8 +916,9 @@
         askMsg('chat', '결제를 확인하지 못했어요', esc((r && r.message) || '잠시 뒤 다시 시도해 주세요.'), BTN_RETRY + btnChat(BN() + ' 문서 개선 결제 확인이 안 돼요. 주문 번호 ' + F.no)); return;
       }
       var s = r.state;
+      if (r.vt) F.vt = String(r.vt);
       if (s === 'ready') { F.pass = String(r.pass || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); F.left = +r.left || 0; F.done = !!r.done; runSave(); afterPass(); return; }
-      if (s === 'need') { askFile(); return; }
+      if (s === 'need') { needDoc({ action: 'am.kcstashget', _o: location.hostname, cid: cid(), no: F.no, vt: F.vt }); return; }
       if (s === 'wait') {
         F.tries++;
         var el = Date.now() - F.t0;
@@ -799,7 +926,7 @@
         flowShow(1, '결제를 확인하고 있어요', el > 40000 ? '결제 확인이 조금 늦어지고 있어요. 잠시만 기다려 주세요.' : null);
         F.timer = setTimeout(flowGo, el < 60000 ? 2500 : 8000); return;
       }
-      if (s === 'dep') { askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 메일로 버튼을 보내 드려요. 이 창을 열어 두면 바로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
+      if (s === 'dep') { vaultStash(); askMsg('mail', '입금을 기다리고 있어요', '입금이 확인되면 이메일로 알려 드려요. 이 창을 열어 두면 바로 시작돼요.', BTN_RETRY); F.timer = setTimeout(flowGo, 30000); return; }
       if (s === 'mailed') {
         flowAsk('<span class="kc-flow__ic">' + ico('mail') + '</span><b>주문할 때 적은 이메일을 넣어 주세요</b><p>결제 완료 안내 메일의 버튼을 눌러도 돼요.</p>' +
           '<div class="kc-flow__row"><input type="email" class="kc-flow__in" data-kc-fmailin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-fmail>확인</button></div>');
@@ -820,9 +947,31 @@
     flowAsk('<span class="kc-flow__ic">' + ico('up') + '</span><b>개선할 문서를 올려 주세요</b><p>결제할 때 검사한 파일을 올리면 바로 시작돼요.</p>' +
       '<div class="kc-flow__row"><label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label></div><p class="kc-flow__err" data-kc-ferr hidden></p>');
   }
+  /* 서버 보관함: 입금을 기다리는 주문은 검사한 문서를 맡겨 두고, 이 브라우저에 문서가 없으면 맡긴 문서로 이어서 함 */
+  function vaultFile(r) {
+    if (!r || !r.ok || !r.b64 || !r.name) return null;
+    try { var bin = atob(r.b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], r.name, { type: r.type || '' }); } catch (e) { return null; }
+  }
+  function needDoc(body) {
+    if (F.vtried || F.stop) { askFile(); return; }
+    F.vtried = 1;
+    flowShow(1, '문서를 불러오고 있어요', null);
+    post(body, 90000).then(function (r) { if (F.stop) return; var f = vaultFile(r); if (f) flowFile(f); else askFile(); }, function () { if (!F.stop) askFile(); });
+  }
+  function vaultStash() {
+    if (F.stashed || !F.no || !F.vt || !F.job) return;
+    F.stashed = 1;
+    var job = F.job;
+    (job.file ? within(dbGet('f'), 4000, null) : Promise.resolve(null)).then(function (f) {
+      var blob = f || (F.text ? new Blob([F.text], { type: 'text/plain' }) : null);
+      if (!blob || blob.size > 14 * 1024 * 1024) return null;
+      var nm = f ? (job.name || f.name || '문서') : String(job.name || '문서').replace(/\.[^.]+$/, '') + '.txt';
+      return b64(blob).then(function (s) { return post({ action: 'am.kcstash', _o: location.hostname, cid: cid(), no: F.no, vt: F.vt, id: job.id || '', name: nm, chars: F.text ? F.text.length : (job.chars || 0), b64: s }, 120000); });
+    }).then(function (r) { if (r === null) return; if (!r || !r.ok) F.stashed = 0; }, function () { F.stashed = 0; });
+  }
   function flowFile(f) {
     var er = $('[data-kc-ferr]', F.el); if (er) { er.hidden = true; }
-    flowShow(1, '문서를 읽고 있어요', '');
+    flowShow(1, '문서를 읽고 있어요', null);
     readFile(f).then(function (s) {
       if (s.over) {   /* 2026.12.18 한도를 넘은 문서: 앞부분만 개선하지 않고 나눠 올리기 안내 */
         askMsg('file', OVER_T, esc(overMsg(s.est)), '<label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '나눈 파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md"></label>' + btnChat('문서가 길어 나눠 올려야 한다고 나와요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
@@ -837,14 +986,15 @@
   }
   function afterPass() {
     if (!F.pass || F.pass.length !== 16) { askMsg('chat', '주문 코드를 확인하지 못했어요', '', btnChat(BN() + ' 문서 개선 코드 확인이 필요해요.')); return; }
-    if (!F.text) { askFile(); return; }
+    if (!F.text) { needDoc({ action: 'am.kcstashget', _o: location.hostname, cid: cid(), pass: F.pass, no: F.no }); return; }
     var C = chunk(F.text), need = costOf(C.parts);
+    flowShow(2, '문서를 정밀 분석하고 있어요');
     var go = function (left) {
       if (left != null && need > left) {
         dbGet('out').then(function (o) {   /* 이미 받은 조각이 있으면(이어서 하기) 모자라지 않을 수 있음 */
           var have = o && o.id === F.job.id && o.pass === F.pass ? Object.keys(o.done || {}).length : 0;
           if (have >= C.parts.length || costOf(C.parts.filter(function (p, i) { return !(o && o.id === F.job.id && o.pass === F.pass && o.done && o.done[i]); })) <= left) { humRun(C); return; }
-          askMsg('file', F.done ? '이 주문의 문서 개선은 끝났어요' : '결제할 때 검사한 문서와 분량이 달라요', F.done ? '메일로 보낸 파일을 확인해 주세요.' : '검사한 그 파일을 올려 주세요.',
+          askMsg('file', F.done ? '이 주문의 문서 개선은 끝났어요' : '결제할 때 검사한 문서와 달라요', F.done ? '메일로 보낸 파일을 확인해 주세요.' : '그 문서를 올려 주시면 바로 이어서 개선해요.',
             (F.done ? '' : '<label class="kc-btn2 kc-btn2--g kc-flow__pick">' + ico('up') + '파일 올리기<input type="file" data-kc-fpick accept=".hwp,.hwpx,.docx,.pdf,.txt,.md"></label>') + btnChat(BN() + ' 문서 개선 문서 분량 문의예요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
         });
         return;
@@ -936,7 +1086,10 @@
     return certLib().then(function (AM) { return certBrand().then(function (B) { return AM.doc(certD(cs, AM, B, '%%KC_TO%%'), B); }); })
       .then(function (h) { return h && h.length < 3800000 ? h : ''; }, function () { return ''; });
   }
-  function certName(name) { var b = String(name || '').replace(/\.[^.]+$/, '').replace(/_개선본$/, '').trim() || '문서'; return b + '_AI작성률검사_결과확인서.pdf'; }
+  function kcRound(name) { var b = String(name || '').replace(/\.[^.]+$/, ''), m = /_(\d{1,2})차개선본$/.exec(b), k = 0; if (m) return +m[1]; while (/_개선본$/.test(b)) { b = b.replace(/_개선본$/, ''); k++; } return k; }
+  function kcBase0(name) { return String(name || '').replace(/\.[^.]+$/, '').replace(/_\d{1,2}차개선본$/, '').replace(/(_개선본)+$/, ''); }
+  function kcOutName(name, ext) { var r = kcRound(name), b = kcBase0(name).replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서'; return b + (r ? '_' + (r + 1) + '차개선본.' : '_개선본.') + ext; }
+  function certName(name) { var r = kcRound(name), b = kcBase0(name).trim() || '문서'; return b + (r >= 2 ? '_' + r + '차' : '') + '_AI작성률검사_결과확인서.pdf'; }
   function certPrint(cs) {
     certLib().then(function (AM) {
       return certBrand().then(function (B) { AM.print(certD(cs, AM, B, F.mail || ''), B, { title: certName(FIN.name).replace(/\.pdf$/, '') }); });
@@ -1025,7 +1178,7 @@
     if (F.busy) return; F.busy = true;
     bgStart(C);
     var id = F.job.id, total = C.parts.length, done = {}, tn = 'auto', nDone = 0, saveT = 0, auto = 0;
-    var paint = function () { P.target = Math.max(P.target, 10 + 78 * nDone / total); flowShow(2, 'AI 작성률을 낮추고 있어요', null, total > 1 ? nDone + '/' + total + ' 구간' : ''); };
+    var paint = function () { P.target = Math.max(P.target, 10 + 78 * nDone / total); flowShow(3, 'AI 작성률을 낮추고 있어요', null, total > 1 ? nDone + '/' + total : ''); };
     var save = function (now) { clearTimeout(saveT); var w = function () { dbPut('out', { id: id, pass: F.pass, tn: tn, done: done, at: Date.now() }); }; if (now) w(); else saveT = setTimeout(w, 400); };
     var run = function () {
       paint();
@@ -1051,7 +1204,7 @@
         var pick = [];
         cand.forEach(function (x) { var c = costOf([rs[x[0]].text]); if (c <= left) { left -= c; pick.push(x[0]); } });
         if (!pick.length) return rs;
-        P.target = Math.max(P.target, 89); flowShow(2, 'AI 작성률을 낮추고 있어요', '높게 남은 구간을 더 다듬고 있어요.', '');
+        P.target = Math.max(P.target, 89); flowShow(4, '최종 품질을 검수하고 있어요', null, '');
         return parTone(pick, function (i) {
           var keep = function () { rs[i].p2 = 1; done[i] = rs[i]; save(false); };
           return hedge({ action: 'am.humanize', _o: location.hostname, cid: cid(), text: rs[i].text, tone: tn, variant: 0, pass: F.pass, rid: id + '.' + i + '.b' }, 150000).then(function (r) {
@@ -1073,9 +1226,9 @@
         }, function (e) {
           save(true);
           var code = e && e.code;
-          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; bgStop(true); askMsg('file', '결제한 분량을 모두 썼어요', '이 주문의 문서 개선은 한 번이에요. 메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 문서 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
+          if (code === 'PASS_USED' || code === 'PASS_END') { F.busy = false; bgStop(true); askMsg('file', '이 주문의 개선은 끝났어요', '메일로 보낸 파일을 확인해 주세요.', btnChat(BN() + ' 문서 개선을 끝까지 받지 못했어요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
           if (code === 'PASS') { F.busy = false; bgStop(true); askMsg('chat', '이 주문은 지금 쓸 수 없어요', esc((e && e.message) || ''), btnChat(BN() + ' 문서 개선 주문 확인이 필요해요.' + (F.no ? ' 주문 번호 ' + F.no : ''))); return; }
-          if (auto++ < 3) { flowShow(2, 'AI 작성률을 낮추고 있어요', '연결이 잠깐 끊겼어요. 받은 곳부터 이어서 해요.', total > 1 ? nDone + '/' + total + ' 구간' : ''); return new Promise(function (ok) { setTimeout(ok, 3500 * auto); }).then(attempt); }
+          if (auto++ < 3) { flowShow(3, 'AI 작성률을 낮추고 있어요', '연결이 잠깐 끊겼어요. 받은 곳부터 이어서 해요.', total > 1 ? nDone + '/' + total : ''); return new Promise(function (ok) { setTimeout(ok, 3500 * auto); }).then(attempt); }
           F.busy = false; bgStop(false);
           askMsg('redo', '잠시 멈췄어요', '받은 곳부터 이어서 해요. 다시 눌러 주세요.', '<button type="button" class="kc-btn2 kc-btn2--g" data-kc-fretry>' + ico('redo') + '이어서 하기</button>' + btnChat(BN() + ' 문서 개선이 중간에 멈췄어요.' + (F.no ? ' 주문 번호 ' + F.no : '')));
         });
@@ -1084,10 +1237,10 @@
     });
   }
   /* 같은 형식의 파일 만들기: 한글 · 워드는 원본 위에서 바뀐 문단만, PDF 는 새 PDF, 텍스트는 그대로, 붙여 넣은 글은 워드 */
-  /* 2026.12.19 밤: '이 문서 더 낮추기'로 개선본을 다시 올리면 이름 끝 '_개선본'을 한 번만(보고서_개선본_개선본 → 보고서_개선본) */
+  /* 받는 파일 이름: 처음 '_개선본', 개선본을 다시 개선하면 '_2차개선본' · '_3차개선본'(kcOutName) */
   function buildFile(text) {
-    var job = F.job || {}, base = String(job.name || '문서').replace(/\.[^.]+$/, '').replace(/(_개선본)+$/, '').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
-    var name = function (ext) { return base + '_개선본.' + ext; };
+    var job = F.job || {}, base = kcBase0(job.name || '문서').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || '문서', kind = job.file ? job.kind : '';
+    var name = function (ext) { return kcOutName(job.name || '문서', ext); };
     var getFile = function () { return F.src && F.src.file ? Promise.resolve(F.src.file) : dbGet('f'); };
     return textIn().then(function (T) {
       return getFile().then(function (file) {
@@ -1115,7 +1268,7 @@
   }
   var FIN = { blob: null, name: '', text: '', cert: null, pdf: null };
   function finish(text, before, after, band, cs) {
-    P.target = 92; flowShow(3, '결과 파일을 만들고 있어요', null);
+    P.target = 92; flowShow(5, '결과 파일을 만들고 있어요', null);
     return buildFile(text).then(function (o) { return o; }, function () { return null; }).then(function (o) {
       F.busy = false;
       if (cs) { cs.doc = (F.job && F.job.name) || ''; cs.order = F.no || ''; }
@@ -1135,7 +1288,7 @@
       };
       if (!FIN.blob) { show(); sendMail(fin, null); bgStop(false); }
       else {
-        P.target = 96; flowShow(3, '결과 파일을 이메일로 보내고 있어요', null);
+        P.target = 96; flowShow(5, '결과 파일을 이메일로 보내고 있어요', '결과 파일 · 결과확인서 이메일 발송');
         var tm = setTimeout(show, 45000);
         sendMail(fin, cs ? certHtml(cs) : null).then(function () { clearTimeout(tm); show(); bgStop(fin.mail === 'ok' || fin.mail === 'big'); });
       }
@@ -1147,15 +1300,45 @@
     if (!FIN.blob) { st('', ''); return Promise.resolve(); }
     if (FIN.blob.size > 14 * 1024 * 1024) { fin.mail = 'big'; lset('kc_fin', fin); st(mailBad(fin), 'is-bad'); return Promise.resolve(); }
     st(mailWait(), '');
+    var b0 = '';
     return Promise.all([b64(FIN.blob), within((certP || Promise.resolve('')).then(null, function () { return ''; }), 20000, '')]).then(function (x) {
+      b0 = x[0];
       var body = { action: 'am.kcsend', _o: location.hostname, cid: cid(), pass: fin.pass, name: fin.name, b64: x[0], before: fin.before, after: fin.after };
       if (F.mail) body.mail = F.mail;
       if (x[1]) body.cert = { name: certName(fin.name), html: x[1] };   /* 결과확인서(서버가 PDF 로 바꿔 파일 다음에 첨부) */
       return post(body, x[1] ? 180000 : 120000);
     }).then(function (r) {
-      if (r && r.ok) { fin.to = (r.to || [])[0] || ''; fin.mail = 'ok'; fin.mc = r.cert ? 1 : 0; lset('kc_fin', fin); st(mailOk(fin), 'is-ok'); }
+      if (r && r.ok) {
+        fin.to = (r.to || [])[0] || ''; fin.mail = 'ok'; fin.mc = r.cert ? 1 : 0; if (r.r) fin.r = String(r.r); lset('kc_fin', fin); st(mailOk(fin), 'is-ok');
+        if (r.r && b0) { var rb = b0; setTimeout(function () { post({ action: 'am.kcresput', _o: location.hostname, cid: cid(), pass: fin.pass, r: fin.r, name: fin.name, b64: rb }, 120000).then(null, function () { /* 그대로 */ }); }, 8000); }
+        if (!r.dup) mailWatch(fin);
+      }
       else { fin.mail = 'no'; lset('kc_fin', fin); st((r && r.code === 'KC_TO') ? '' : mailBad(fin), 'is-bad'); }
     }, function () { fin.mail = 'no'; lset('kc_fin', fin); st(mailBad(fin), 'is-bad'); });
+  }
+  /* 결과 메일이 반송되면(주소 오타 등) 끝난 화면에서 바로 다른 주소를 받아 다시 보냄 */
+  function mailWatch(fin) {
+    if (!fin || !fin.pass || F.mw) return;
+    F.mw = 1;
+    var at = [45, 100, 180, 300], i = 0;
+    var tick = function () {
+      if (i >= at.length) { F.mw = 0; return; }
+      var wait = (at[i] - (i ? at[i - 1] : 0)) * 1000; i++;
+      setTimeout(function () {
+        post({ action: 'am.kcmailst', _o: location.hostname, cid: cid(), pass: fin.pass }, 30000).then(function (r) {
+          if (r && r.ok && r.st === 'bnc') { F.mw = 0; mailFixShow(r.to || ''); return; }
+          tick();
+        }, tick);
+      }, wait);
+    };
+    tick();
+  }
+  function mailFixShow(to) {
+    var e = $('[data-kc-mailst]'); if (!e) return;
+    pxCss();
+    e.hidden = false; e.className = 'kc-fin__mail kc-fin__top is-bad kc-fin__fix';
+    e.innerHTML = ico('mail') + '<span><b>입력하신 이메일' + (to ? '(' + esc(to) + ')' : '') + '로 결과 파일을 전달하지 못했어요</b><small>올바른 이메일 주소를 입력하시면 즉시 재발송됩니다.</small>' +
+      '<span class="kc-fin__fixrow"><input type="email" data-kc-fixin placeholder="이메일" autocomplete="email" inputmode="email"><button type="button" data-kc-fixgo>이메일 재발송</button></span></span>';
   }
   function finShow(fin, again) {
     var T = F.T, box = T.resBox, EXT = { hwp: '한글', hwpx: '한글', docx: '워드', pdf: 'PDF', txt: '텍스트', md: '텍스트' };
@@ -1165,16 +1348,17 @@
     if (T.doneEl) { T.doneEl.hidden = false; T.doneEl.innerHTML = '<span class="kc-pill is-s">개선 완료</span>' + (a != null ? '<span class="kc-done__v is-' + key + '" style="color:var(--kcb)">' + a + '<small>%</small></span>' : '') + '<p>문서 개선이 끝났어요.</p><div class="kc-done__row"><button type="button" class="kc-btn2 kc-btn2--g" data-kc-dl>' + ico('dl') + '파일 내려받기</button><button type="button" class="kc-btn2 kc-btn2--w" data-kc-new>' + ico('redo') + '다른 글 검사</button></div>'; tagSet(T.tool, 'new'); }
     if (!box) return;
     box.innerHTML = '<div class="kc-res kc-fin"><div class="kc-fin__card kc-rise">' +
-      '<span class="kc-eb">COMPLETE</span><h2>문서 개선이 끝났어요</h2>' +
+      '<span class="kc-eb">COMPLETE' + (kcRound(fin.name) >= 2 ? ' · ' + kcRound(fin.name) + '차' : '') + '</span><h2>' + (kcRound(fin.name) >= 2 ? kcRound(fin.name) + '차 개선이 끝났어요' : '문서 개선이 끝났어요') + '</h2>' +
       '<p class="kc-fin__mail kc-fin__top' + (fin.mail === 'ok' ? ' is-ok' : (fin.mail === 'no' || fin.mail === 'big') ? ' is-bad' : '') + '" data-kc-mailst' + (fin.mail === 'ok' || fin.mail === 'no' || fin.mail === 'big' || !again ? '' : ' hidden') + '>' + (fin.mail === 'ok' ? mailOk(fin) : (fin.mail === 'no' || fin.mail === 'big') ? mailBad(fin) : mailWait()) + '</p>' +
       (a != null && b != null ? '<div class="kc-fin__ba"><div class="kc-fin__v is-b"><small>개선 전</small><b>' + b + '<i>%</i></b></div><span class="kc-fin__ar">' + ico('arrow') + '</span><div class="kc-fin__v is-a is-' + key + '"><small>개선 후</small><b>' + a + '<i>%</i></b></div></div>' : '') +
+      '<div class="kc-fin__ck"><div class="kc-fin__cki">' + ico('scan') + '</div><div class="kc-fin__ckt"><b>카피킬러에서도 개선 결과를 확인해 보세요.</b><span>한 번 더 개선하면 AI 작성률을 더욱 낮출 수 있어요.</span><button type="button" data-kc-more>이 문서 AI 작성률 더 낮추기' + ico('arrow') + '</button></div></div>' +
       '<button type="button" class="kc-fin__dl" data-kc-dl>' + ico('dl') + '<span>개선된 파일 내려받기' + (fin.ext && fin.xd ? ' · ' + (EXT[fin.ext] || fin.ext) : '') + '</span></button>' +
       (fin.cert ? '<button type="button" class="kc-fin__cert" data-kc-cert>' + ico('rpt') + '<span><span class="kc-fin__pre">AI 작성률 검사 </span>결과확인서 PDF 다운로드</span></button>' : '') +
 
-      '<p class="kc-fin__fine">' + (a != null && a === b ? '<b style="display:block;margin:0 0 4px;color:#0f172a;font-weight:750">개선 전후 숫자가 같아도, 개선한 문서를 카피킬러에서 확인해 보세요.</b>검사기마다 AI 문장을 판단하는 기준이 달라, 결과가 다르게 나올 수 있어요. ' : '') + '숫자 · 인용 · 고유명사는 원문과 한 번 대조해 주세요.' + (fin.kept ? ' 각주 · 링크가 든 문단 ' + n2(fin.kept) + '개는 원래 글 그대로 두었어요.' : '') + '</p>' +
-      '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '바꾼 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
+      '<p class="kc-fin__fine">제출 전에 숫자 · 인용 · 고유명사만 한 번 확인해 주세요.' + (fin.kept ? ' 중요 문장들은 그대로 두었어요.' : '') + '</p>' +
+      '<div class="kc-fin__sub"><button type="button" data-kc-copy>' + ico('copy') + '개선된 글 복사</button><button type="button" data-kc-again>' + ico('redo') + '다른 글 검사</button>' + (PREM() ? '<a href="' + esc(CFG.chatUrl || 'https://skcdesk.channel.io/home') + '" target="_blank" rel="noopener" data-kc-chat="fin" data-kc-msg="전문 에디터 직접 첨삭(프리미엄) 견적을 받고 싶어요.">전문 에디터 직접 첨삭 · 프리미엄' + ico('arrow') + '</a>' : '') + '</div>' +
       '</div></div>';
-    box.hidden = false; certCss(box);
+    box.hidden = false; certCss(box); pxCss();
     setTimeout(function () { scrollToEl(again ? T.tool : box, !!again); }, 80);
     if (again && !FIN.blob) dbGet('res').then(function (r) { if (r && ((fin.no && r.no === fin.no) || (fin.pass && r.pass === fin.pass))) FIN = { blob: r.blob || null, name: r.name || fin.name, text: r.text || '', cert: r.cert || null, pdf: r.pdf || null }; resend(); });
     else if (again) resend();
@@ -1183,14 +1367,24 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('[data-kc-dl]')) {
       if (FIN.blob) { if (!saveBlob(FIN.blob, FIN.name)) toast('내려받지 못했어요. 메일의 첨부 파일을 확인해 주세요.'); }
-      else if (FIN.text) { copyText(FIN.text); toast('파일을 만들지 못해 바꾼 글을 복사했어요. 붙여 넣어 쓰세요.'); }
+      else if (FIN.text) { copyText(FIN.text); toast('파일을 만들지 못해 개선된 글을 복사했어요. 붙여 넣어 쓰세요.'); }
       else toast('이 브라우저에 파일이 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.');
     }
     if (e.target.closest && e.target.closest('[data-kc-cert]')) {   /* 2026.12.02 결과확인서 PDF 저장 → 밤: PDF 파일로 내려받기(못 받으면 인쇄 창) */
       var cgo = function (cs) { if (cs || FIN.pdf) certDl(cs, false); else toast('이 브라우저에 결과확인서 자료가 남아 있지 않아요. 메일의 첨부 파일을 확인해 주세요.'); };
       if (FIN.cert) cgo(FIN.cert); else dbGet('res').then(function (r) { cgo(r && r.cert); }, function () { cgo(null); });
     }
-    if (e.target.closest && e.target.closest('[data-kc-copy]')) { if (FIN.text) { copyText(FIN.text); toast('바꾼 글을 복사했어요.'); } else toast('이 브라우저에 글이 남아 있지 않아요.'); }
+    if (e.target.closest && e.target.closest('[data-kc-more]')) {   /* 끝난 화면 '이 문서 AI 작성률 더 낮추기'(결과 메일 버튼과 같은 길) */
+      var mf = lget('kc_fin') || {}, m6 = String(mf.no || F.no || '').replace(/\D/g, '').slice(-6);
+      location.href = location.pathname + '?kcgo=more' + (m6 ? '&n=' + m6 : '') + (mf.r ? '&r=' + encodeURIComponent(mf.r) : '');
+    }
+    if (e.target.closest && e.target.closest('[data-kc-fixgo]')) {   /* 반송된 결과 메일: 받을 이메일을 다시 받아 보냄 */
+      var fi = $('[data-kc-fixin]'), fv = fi ? String(fi.value || '').trim().toLowerCase() : '', ff = lget('kc_fin') || {};
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fv)) { if (fi) fi.focus(); toast('이메일 주소를 확인해 주세요.'); }
+      else if (FIN.blob && ff.pass) { F.mail = fv; ff.mail = ''; sendMail(ff, FIN.cert ? certHtml(FIN.cert) : null); }
+      else if (ff.pass) { post({ action: 'am.kcfix', _o: location.hostname, cid: cid(), pass: ff.pass, mail: fv }, 120000).then(function (r) { if (r && r.ok) { var me = $('[data-kc-mailst]'); ff.to = r.to || ''; if (me) { me.className = 'kc-fin__mail kc-fin__top is-ok'; me.innerHTML = mailOk(ff); } } else toast((r && r.message) || '보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }, function () { toast('보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }); }
+    }
+    if (e.target.closest && e.target.closest('[data-kc-copy]')) { if (FIN.text) { copyText(FIN.text); toast('개선된 글을 복사했어요.'); } else toast('이 브라우저에 글이 남아 있지 않아요.'); }
   });
 
   /* 결제하러 갔다가 그냥 돌아온 경우: 다시 검사하지 않고 결과를 그대로 보여 줌 */
@@ -1220,11 +1414,16 @@
              개선본이 없으면(다른 기기 · 서버가 이어받아 보낸 경우) 메일 첨부를 올리라는 안내, 올려서 검사가 끝나면 역시 바로 결제로.
        new: 새 문서 검사 칸으로 내려가 안내. 손님 문서는 이 브라우저 안에서만 다룸(서버에 두지 않음) */
     var gq0 = null; try { gq0 = new URLSearchParams(location.search); } catch (eg) { gq0 = null; }
-    var kcgo = gq0 ? String(gq0.get('kcgo') || '') : '', kcgn = gq0 ? String(gq0.get('n') || '').replace(/\D/g, '').slice(-6) : '';
+    var kcgo = gq0 ? String(gq0.get('kcgo') || '') : '', kcgn = gq0 ? String(gq0.get('n') || '').replace(/\D/g, '').slice(-6) : '', kcgr = gq0 ? String(gq0.get('r') || '').replace(/[^0-9a-f]/g, '').slice(0, 24) : '';
     if (kcgo !== 'more' && kcgo !== 'new') kcgo = '';
     if (kcgo) {
       lset('kc_run', null);
-      try { gq0.delete('kcgo'); gq0.delete('n'); var gs = gq0.toString(); history.replaceState(null, '', location.pathname + (gs ? '?' + gs : '') + location.hash); } catch (eh) { /* 그대로 */ }
+      try { gq0.delete('kcgo'); gq0.delete('n'); gq0.delete('r'); var gs = gq0.toString(); history.replaceState(null, '', location.pathname + (gs ? '?' + gs : '') + location.hash); } catch (eh) { /* 그대로 */ }
+    }
+    var kcfx = gq0 ? String(gq0.get('kcfix') || '') : '';
+    if (/^[rcp]\.\d{8,20}\.\d{9,11}\.[0-9a-f]{20}$/.test(kcfx)) {
+      try { gq0.delete('kcfix'); var gs2 = gq0.toString(); history.replaceState(null, '', location.pathname + (gs2 ? '?' + gs2 : '') + location.hash); } catch (ef2) { /* 그대로 */ }
+      fixPage(Ts[0], kcfx); return;
     }
     route(Ts[0]);
     if (kcgo) {
@@ -1250,8 +1449,13 @@
         within(dbGet('res'), 3000, null).then(function (r) {
           var rn = r ? String(r.no || '').replace(/\D/g, '').slice(-6) : '', gf = null;
           if (r && r.blob && r.name && (!kcgn || rn === kcgn) && typeof Ts[0].take === 'function') { try { gf = new File([r.blob], r.name, { type: r.blob.type || '' }); } catch (ef) { gf = null; } }
-          if (gf) { gtop('방금 개선한 문서를 불러와 검사하고 있어요. 검사가 끝나면 바로 결제 화면으로 이어져요.'); Ts[0].take(gf); }
-          else { ghint(gm2); gtop(gm2); }
+          var gtake = function (f) { var rr = kcRound(f.name), m = rr ? rr + '차 개선본(' + f.name + ')을 불러와 검사하고 있어요. 검사가 끝나면 ' + (rr + 1) + '차 개선 결제 화면으로 이어져요.' : '방금 개선한 문서를 불러와 검사하고 있어요. 검사가 끝나면 바로 결제 화면으로 이어져요.'; ghint(m); gtop(m); Ts[0].take(f); };
+          if (gf) { gtake(gf); return; }
+          if (kcgr && typeof Ts[0].take === 'function') {   /* 이 브라우저에 없으면 서버 보관함에서(다른 기기) */
+            post({ action: 'am.kcresget', _o: location.hostname, cid: cid(), r: kcgr }, 90000).then(function (x) { var vf = vaultFile(x); if (vf) gtake(vf); else { ghint(gm2); gtop(gm2); } }, function () { ghint(gm2); gtop(gm2); });
+            return;
+          }
+          ghint(gm2); gtop(gm2);
         }, function () { ghint(gm2); gtop(gm2); });
       }
     }
@@ -1269,7 +1473,9 @@
    위젯 원본(_src/skkc/dist/kc_ai-*_widget.html)은 이미 고쳤고, 다음에 위젯 코드를 아임웹에 다시 넣으면 이 줄은 할 일이 없어짐
    2026.12.18 밤 대표 '20만자 이런건 굳이 적지마' · 한도 50만 자: 위젯 자주 묻는 질문의 '문서 1건(20만 자까지)'도 화면(과 구조화 데이터 글)에서 '문서 1건'으로 */
 (function () {
-  var FIX = [['메일의 단추로', '메일의 버튼으로'], ['문서 1건(20만 자까지) ', '문서 1건 '], [' 문서 1건은 20만 자(A4 약 160쪽)까지예요.', '']];
+  var FIX = [['메일의 단추로', '메일의 버튼으로'], ['문서 1건(20만 자까지) ', '문서 1건 '], [' 문서 1건은 20만 자(A4 약 160쪽)까지예요.', ''],
+    ['글을 문장 단위로 나누는 중', '문서 구조 분석'], ['문장마다 AI 작성 패턴 분석', '생성형 AI 패턴 DB 대조'], ['AI 작성률 계산 · 판정', 'AI 작성률 산출'],
+    ['글 길이에 따라 몇 초에서 1분쯤 걸려요. 창을 닫지 마세요.', '잠시만 기다려 주세요. 긴 문서는 1분쯤 걸릴 수 있어요.'], ['업로드 문서 저장 없음', '철저한 문서 보안 · 자동 삭제'], ['AI Pattern', 'AI 패턴']];
   function fixStr(s) { FIX.forEach(function (p) { if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); }); return s; }
   function fixWord() {
     try {
