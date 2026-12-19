@@ -560,7 +560,7 @@ def hero(eyebrow, h1, lead, pts=None):
 
 
 def tool_section(flat=False):
-    badges = [("lock", "가입 없이 무료"), ("file", "긴 문서도 한 번에"), ("check", "한글 · 워드 · PDF"), ("shield", "글은 저장하지 않음")]
+    badges = [("lock", "가입 없이 무료"), ("file", "긴 문서도 한 번에"), ("check", "한글 · 워드 · PDF"), ("shield", "문서 자동 삭제")]
     return ('<section class="tool-sec%s" aria-labelledby="toolH"><div class="wrap"><div class="tool-panel">'
             '<div class="tool-head"><h2 id="toolH"><span class="ic">%s</span>AI 작성률 검사 · AI 휴머나이징</h2><div class="tool-badges">%s</div></div>'
             '<div id="tool" class="tool-w">%s</div></div><div class="demo-slot" id="demoSlot"></div></div></section>') % (
@@ -737,7 +737,7 @@ def build_tech():
     body += ('<section class="sec"><div class="wrap-n prose"><h2 id="why">생성 AI로 다시 쓰지 않는 까닭</h2>%s<h2 id="keep">원문의 의미를 지키는 장치</h2><ul>%s</ul>'
              '<h2 id="case">자체 엔진 측정 사례</h2><div class="tbl-w"><table class="tbl tk-case"><thead><tr><th scope="col">글 종류</th><th scope="col">휴머나이징 전</th><th scope="col">휴머나이징 후</th><th scope="col">AI 작성률 변화</th></tr></thead><tbody>%s</tbody></table></div>'
              '<p class="meta">2026.11.22 AIHuman HUM 2.5 엔진, 한 번의 휴머나이징. 자체 엔진 측정 사례이며 문서에 따라 결과는 달라질 수 있습니다.</p>'
-             '<h2 id="data">넣은 글은 저장하지 않습니다</h2>%s<h2 id="note">알아 둘 점</h2><ul>%s</ul></div></section>') % (
+             '<h2 id="data">넣은 글은 자동 삭제됩니다</h2>%s<h2 id="note">알아 둘 점</h2><ul>%s</ul></div></section>') % (
         T["why"], "".join("<li>%s</li>" % esc(x) for x in T["keep"]), cases, T["data"], "".join("<li>%s</li>" % esc(x) for x in T["note"]))
     body += '<section class="sec alt"><div class="wrap-n"><h2 class="h2 center">자주 묻는 질문</h2>%s</div></section>' % faq_html(T["faq"])
     body += cta_band("원리는 같고, 결과는 내 글로 확인하세요", "가입 없이 무료로 AI 작성률을 검사하고, 걸린 문장만 휴머나이징하면 됩니다.")
