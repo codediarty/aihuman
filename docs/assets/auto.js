@@ -1212,7 +1212,30 @@
     /* 2026.12.03 12:48 대표 '이제 자동으로 메일 발송되고 자동 다운로드 되니깐 나갔다 들어오면 새문서 검사로 되게 해줘 저렇게 저장되지말고':
        그냥 다시 들어오면(결제 완료 ?kcpaid · 메일 단추 · 결제한 개선을 이어서 하는 경우가 아니면) 지난 검사 결과 · 끝난 화면을 다시 띄우지 않고 새 문서 검사 화면으로.
        결제하러 가며 맡긴 문서(kc_job)는 결제하고 돌아올 때(?kcpaid) 쓰려고 하루 동안 그대로 둠. 예전 동작: 끝난 화면(kc_fin) 또는 restore()로 지난 결과 보이기 */
+    /* 2026.12.19 대표 17:25 '밑에 버튼들 누르면 어디로 연결되는거야? 바로 편리하게 되게끔': 결과 메일 버튼(?kcgo=more 이 문서 더 낮추기 · ?kcgo=new 다른 문서)으로 오면
+       이미 끝난 주문을 이어서 하지 않게 남아 있던 진행(kc_run, 개선 도중 창을 닫아 서버가 이어받은 경우 남음)을 지우고, 새 문서 검사 칸으로 내려가 안내를 띄움 */
+    var kcgo = '';
+    try { kcgo = String(new URLSearchParams(location.search).get('kcgo') || ''); } catch (eg) { kcgo = ''; }
+    if (kcgo !== 'more' && kcgo !== 'new') kcgo = '';
+    if (kcgo) {
+      lset('kc_run', null);
+      try { var gq = new URLSearchParams(location.search); gq.delete('kcgo'); var gs = gq.toString(); history.replaceState(null, '', location.pathname + (gs ? '?' + gs : '') + location.hash); } catch (eh) { /* 그대로 */ }
+    }
     route(Ts[0]);
+    if (kcgo) {
+      var gmsg = kcgo === 'more' ? '메일에 첨부된 개선 문서를 그대로 올려 주세요. 검사 뒤 바로 한 번 더 낮출 수 있어요.' : '개선할 문서를 올려 주세요. 검사가 끝나면 바로 결제로 이어져요.';
+      try {
+        var gb = Ts[0].tool && Ts[0].tool.querySelector('[data-kc-body]');
+        if (gb && !gb.querySelector('[data-kc-gohint]')) {
+          var gh = document.createElement('p'); gh.setAttribute('data-kc-gohint', ''); gh.setAttribute('role', 'note'); gh.textContent = gmsg;
+          gh.style.cssText = 'display:block !important;margin:0 0 12px !important;padding:11px 14px !important;border-radius:12px !important;background:#f6f8fa !important;border:1px solid #e3e8ef !important;color:#0f172a !important;font-size:14px !important;line-height:1.6 !important;font-weight:650 !important;text-align:left !important;word-break:keep-all !important';
+          gb.insertBefore(gh, gb.firstChild);
+          var grm = function () { if (gh.parentNode) gh.parentNode.removeChild(gh); gb.removeEventListener('change', grm); gb.removeEventListener('input', grm); };   /* 문서를 고르거나 글을 넣으면 안내를 거둠 */
+          gb.addEventListener('change', grm); gb.addEventListener('input', grm);
+        }
+      } catch (ei) { /* 그대로 */ }
+      setTimeout(function () { scrollToEl(Ts[0].tool, true); toast(gmsg); }, 400);
+    }
     if (CFG.brand && /^#kcchange\b/.test(location.hash)) {   /* 2026.12.03 주문서 '다른 파일로 바꾸기'로 돌아온 경우: 새 문서 검사 칸으로 가서 안내 */
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e3) { /* 그대로 */ }
       setTimeout(function () { scrollToEl(Ts[0].tool, true); toast('개선할 문서를 올려 주세요. 검사가 끝나면 바로 결제로 이어져요.'); }, 400);
