@@ -1,0 +1,94 @@
+# AI휴먼 증명사진 사이트: 공통 틀 (머리, 바닥, 메타, 구조화 데이터)
+import json, html, re
+SITE = 'https://aihuman.ai.kr'
+NAME = 'AI휴먼'
+CONTACT = 'contact@skkc.co.kr'
+NAVER = ['1686e779481bfe2661d8976c449366c443772467', 'b597b2039d80d7522426710a7f2292c2eb6a120e']
+BING = '6CFE39150A28BBBB4694B507E2E689C0'
+VER = '1'                       # build.py 가 파일 내용으로 다시 정한다
+PUB = '2026-12-30'
+BIZ = dict(corp='성균관컨설팅', ceo='이채연', no='272-32-01885', mail_no='제2026-경기송탄-0622', addr='경기도 수원시 장안구 서부로 2066 성균관대학교 브릿지팩토리(연구실)', zip='16419')
+# 가격과 장수는 여기 한 곳에서만 바꾼다 (서버 AiHuman.gs 의 AH_PACKS, 아임웹 상품 가격도 같이 바꿀 것)
+PACKS = {'basic': dict(name='기본', n=5, price=9900), 'premium': dict(name='프리미엄', n=10, price=11900)}
+HOURS = 24
+def won(n): return f'{n:,}원'
+def esc(s): return html.escape(str(s), quote=True)
+
+_I = {
+ 'up': '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+ 'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ 'x': '<path d="M6 6l12 12M18 6L6 18"/>',
+ 'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+ 'mail': '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+ 'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+ 'lock': '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ 'trash': '<path d="M4 7h16M9 7V5h6v2M6.5 7l1 12h9l1-12"/>',
+ 'eye': '<path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.6"/>',
+ 'ban': '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+ 'clip': '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10 16.900a1.700 1.700 0 0 1-2.400-2.400l7-7"/>',
+ 'down': '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+ 'cut': '<circle cx="6" cy="6" r="2.600"/><circle cx="6" cy="18" r="2.600"/><path d="M8.200 7.500L20 18M8.200 16.500L20 6"/>',
+}
+def icon(n, s=22, w=2): return f'<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{_I[n]}</svg>'
+
+def img(name, alt='', w=480, h=640, lazy=True, cls='', extra=''):
+    return f'<img src="/assets/p/{name}.webp" alt="{esc(alt)}" width="{w}" height="{h}"' + (' loading="lazy" decoding="async"' if lazy else ' decoding="async"') + (f' class="{cls}"' if cls else '') + (' ' + extra if extra else '') + '>'
+
+NAV = [('/examples/', '전후 비교'), ('/price/', '가격'), ('/#how', '이용 방법'), ('/size/', '규격 맞추기'), ('/guide/', '가이드')]
+FOOT = [
+ ('증명사진', [('/job-photo/', '취업·이력서 사진'), ('/suit/', '정장 합성'), ('/background/', '배경 바꾸기'), ('/selfie/', '셀카로 만들기'), ('/employee-card/', '사원증·학생증'), ('/profile-photo/', '프로필 사진')]),
+ ('무료 규격 맞추기', [('/size/', '증명사진 사이즈'), ('/passport/', '여권 사진'), ('/driver-license/', '운전면허 사진'), ('/resident-id/', '주민등록증 사진'), ('/qnet/', '큐넷 사진'), ('/us-visa/', '미국 비자 사진'), ('/print/', '4x6 인화 시트')]),
+ ('안내', [('/price/', '가격'), ('/examples/', '전후 비교'), ('/faq/', '자주 묻는 질문'), ('/guide/', '증명사진 가이드'), ('/order/', '접수 확인')]),
+ ('운영', [('/about/', '서비스 소개'), ('/terms/', '이용약관'), ('/privacy/', '개인정보처리방침'), ('/refund/', '환불 정책'), ('/text/', 'AI 글 수정(기존 서비스)')]),
+]
+
+def head(title, desc, path, og='og', noindex=False, ld=None, typ='website', extra=''):
+    url = SITE + path
+    t, d = esc(title), esc(desc)
+    o = ['<!doctype html>', '<html lang="ko">', '<head>', '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+         f'<title>{t}</title>', f'<meta name="description" content="{d}">', f'<link rel="canonical" href="{url}">']
+    o.append('<meta name="robots" content="noindex,follow">' if noindex else '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">')
+    if path == '/':
+        o += [f'<meta name="naver-site-verification" content="{n}">' for n in NAVER] + [f'<meta name="msvalidate.01" content="{BING}">']
+    o += ['<meta name="theme-color" content="#ffffff">', '<meta name="format-detection" content="telephone=no">',
+          f'<meta property="og:type" content="{typ}">', '<meta property="og:site_name" content="AI휴먼">', '<meta property="og:locale" content="ko_KR">',
+          f'<meta property="og:title" content="{t}">', f'<meta property="og:description" content="{d}">', f'<meta property="og:url" content="{url}">',
+          f'<meta property="og:image" content="{SITE}/assets/og/{og}.jpg">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+          '<meta name="twitter:card" content="summary_large_image">',
+          '<link rel="icon" href="/favicon.ico" sizes="any">', '<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/logo-192.png">', '<link rel="apple-touch-icon" href="/assets/img/logo-192.png">', '<link rel="manifest" href="/site.webmanifest">',
+          '<link rel="alternate" type="application/rss+xml" title="AI휴먼 증명사진 가이드" href="/rss.xml">',
+          '<link rel="preload" href="/assets/fonts/ws.woff2" as="font" type="font/woff2" crossorigin>',
+          f'<link rel="stylesheet" href="/assets/css/id.css?v={VER}">', extra]
+    if ld: o.append('<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': ld}, ensure_ascii=False, separators=(',', ':')) + '</script>')
+    o.append('</head>')
+    return '\n'.join(x for x in o if x)
+
+def header(path):
+    nav = ''.join(f'<a href="{u}"' + (' aria-current="page"' if u == path else '') + f'>{t}</a>' for u, t in NAV)
+    return f'''<a class="sr" href="#main">본문으로 바로 가기</a>
+<header class="hd" id="hd"><div class="w hd-in"><a class="logo" href="/" aria-label="AI휴먼 처음 화면"><img src="/assets/img/logo.png" width="542" height="120" alt="AI휴먼"></a><nav class="nav" aria-label="주 메뉴">{nav}</nav><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a><button class="hb" id="hb" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">{icon('menu',26)}</button></div>
+<nav class="mnav" id="mnav" aria-label="모바일 메뉴">{nav}<a href="/faq/">자주 묻는 질문</a><a href="/order/">접수 확인</a></nav></header>'''
+
+def footer():
+    cols = ''.join(f'<div><h2>{t}</h2><ul>' + ''.join(f'<li><a href="{u}">{n}</a></li>' for u, n in L) + '</ul></div>' for t, L in FOOT)
+    b = BIZ
+    return f'''<footer class="ft"><div class="w"><div class="ft-t"><div><a class="logo" href="/"><img src="/assets/img/logo.png" width="542" height="120" alt="AI휴먼" loading="lazy"></a><p>AI가 만들고 사람이 확인하는 증명사진. 문의 <a class="lk" href="mailto:{CONTACT}">{CONTACT}</a></p></div>{cols}</div>
+<div class="ft-b">상호 {b['corp']} | 대표 {b['ceo']} | 사업자등록번호 {b['no']} | 통신판매업 신고 {b['mail_no']}<br>주소 {b['addr']} ({b['zip']}) | 이메일 {CONTACT}<br>이 사이트의 예시 사진 속 인물은 모두 생성형 AI로 만든 가상 인물이며, 결과물도 생성형 AI를 활용해 만들어요.</div></div></footer>'''
+
+def dock():
+    return f'''<div class="dock" id="dock"><p>증명사진 5장<b>{won(PACKS['basic']['price'])}</b></p><a class="btn btn-b" href="/make/" data-up>{icon('up',20)}내 사진 올리기</a></div>'''
+
+def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='website', js=('store', 'site'), dockon=True, head_extra=''):
+    s = ''.join(f'<script src="/assets/js/{j}.js?v={VER}" defer></script>' for j in js)
+    return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body{" class=has-dock" if dockon else ""}>\n' + header(path) + f'\n<main id="main">\n{body}\n</main>\n' + footer() + (dock() if dockon else '') + '\n' + s + '\n</body>\n</html>\n'
+
+ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'AI휴먼', 'alternateName': ['AIHuman', '에이아이휴먼'], 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}
+WEB = {'@type': 'WebSite', '@id': SITE + '/#web', 'url': SITE + '/', 'name': 'AI휴먼', 'alternateName': 'AI휴먼 증명사진', 'inLanguage': 'ko-KR', 'publisher': {'@id': SITE + '/#org'}}
+def offers():
+    return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장", 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/?pack=' + k} for k, p in PACKS.items()]
+SERVICE = {'@type': 'Service', '@id': SITE + '/#service', 'name': 'AI 증명사진 제작', 'serviceType': '증명사진 제작', 'provider': {'@id': SITE + '/#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'}, 'url': SITE + '/', 'description': '휴대폰으로 찍은 사진으로 정장, 배경, 보정까지 끝낸 증명사진을 만들어 이메일로 보내 드리는 온라인 제작 서비스', 'offers': offers()}
+def crumbs(items):
+    return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (u, n) in enumerate(items)]}
+def faq_ld(qa): return {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', a)).strip()}} for q, a in qa]}
+def faq_html(qa, op=0): return '<div class="faq">' + ''.join(f'<details{" open" if i < op else ""}><summary>{q}</summary><div>{a if a.startswith("<") else "<p>" + a + "</p>"}</div></details>' for i, (q, a) in enumerate(qa)) + '</div>'
+def bc_html(items): return '<nav class="bc w" aria-label="현재 위치"><ol>' + ''.join(f'<li><a href="{u}">{n}</a></li>' if i < len(items) - 1 else f'<li aria-current="page">{n}</li>' for i, (u, n) in enumerate(items)) + '</ol></nav>'
