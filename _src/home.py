@@ -16,12 +16,12 @@ def cv(p='m33', name='김도현', born='1993. 04. 12.', cls=''):
 FAQ = [
  ('어떤 사진을 올리면 되나요?', '얼굴이 정면에 가깝게 나온 휴대폰 사진이면 돼요. 셀카도 되고, 친구가 찍어 준 사진도 돼요. 얼굴이 크게 나오고 밝은 사진일수록 결과가 좋아요. 표정이나 각도가 다른 사진을 2~3장 함께 올리면 더 닮게 만들 수 있어요.'),
  ('정장이 없는데 괜찮나요?', '네. 티셔츠나 후드티를 입고 찍은 사진도 정장, 셔츠, 니트로 바꿔 드려요. 사진을 올릴 때 원하는 옷을 고르면 돼요.'),
- ('언제, 어떻게 받나요?', f'결제가 확인되면 빠르면 1시간, 늦어도 {HOURS}시간 안에 이메일로 보내 드려요. JPG 파일이라 바로 이력서에 넣거나 인화할 수 있어요.'),
+ ('언제, 어떻게 받나요?', f'결제가 확인되면 빠르면 1시간, 늦어도 {HOURS}시간 안에 주문서에 적은 이메일로 보내 드려요. JPG 파일이라 바로 이력서에 넣거나 인화할 수 있어요.'),
  ('얼굴이 다른 사람처럼 나오면 어떡하나요?', '보내기 전에 사람이 원본과 나란히 놓고 확인해요. 그래도 닮지 않았거나 마음에 들지 않으면 받은 날부터 7일 안에 1번 무료로 다시 만들어 드려요.'),
  ('여권이나 주민등록증에 써도 되나요?', '아니요. 여권, 주민등록증, 운전면허증처럼 신분을 확인하는 사진에는 AI로 만들거나 고친 사진을 쓸 수 없어요. 이런 사진은 직접 찍은 원본으로 준비하고, 크기와 용량은 <a class="lk" href="/passport/">무료 규격 맞추기</a>에서 맞추세요.'),
- ('이력서에 AI 증명사진을 써도 되나요?', '대부분의 회사는 사진 제작 방식을 따로 정하지 않아요. 다만 채용공고에 AI로 만든 사진을 받지 않는다고 적은 회사도 있으니, 지원 전에 공고를 꼭 확인하세요. 본인과 다르게 보이지 않도록 자연스럽게 만드는 것도 중요해요.'),
+ ('이력서에 AI 증명사진을 써도 되나요?', '네. 이력서와 입사지원서, 사원증, 채용 플랫폼 프로필에 쓰기 좋아요. AI휴먼은 얼굴을 바꾸지 않고 옷과 배경, 빛만 정리해서 면접장에서도 본인 그대로예요. 공고에 사진 규정을 따로 적은 회사라면 그 규정을 따르세요.'),
  ('보낸 사진은 어떻게 되나요?', '증명사진을 만드는 데만 쓰고, 결과물을 보낸 뒤 7일이 지나면 지워요. 허락 없이 예시나 광고에 쓰지 않아요.'),
- ('환불은 되나요?', '제작을 시작하기 전에는 전액, 제작을 시작한 뒤 받기 전에는 절반을 돌려드려요. 결과물을 받은 뒤에는 환불 대신 1번 무료로 다시 만들어 드려요. 약속한 시간 안에 보내지 못하면 전액 환불해 드려요. 자세한 기준은 <a class="lk" href="/refund/">환불 정책</a>에 있어요.'),
+ ('환불은 되나요?', '제작을 시작하기 전이면 전액 환불해 드려요. 고객 사진으로 하나씩 만드는 상품이라 제작을 시작한 뒤에는 절반만 돌려드리고, 받은 뒤에는 환불 대신 1번 무료로 다시 만들어 드려요. 자세한 기준은 <a class="lk" href="/refund/">환불 정책</a>에 있어요.'),
 ]
 def slider(p, cap=True, eager=False):
     who = PEOPLE[p][0]
@@ -86,7 +86,7 @@ def body(LMK, REVIEWS):
     # 10 망설이는 이유
     why = [('무료 앱이나 천 원짜리 서비스도 있던데요?', '필터 앱은 유행하는 얼굴에 맞춰 눈을 키우고 턱을 깎아요. 올리자마자 한 장이 나오는 서비스는 닮았는지 확인하는 사람이 없는 경우가 많아요. AI휴먼은 여러 장을 만든 뒤 사람이 원본과 나란히 놓고 보고, 닮은 사진만 보내 드려요.'),
            ('챗GPT나 제미나이로 만들면 되지 않나요?', '그럴듯한 한 장은 나와요. 하지만 고쳐 달라고 할 때마다 얼굴이 조금씩 달라지고, 옷과 배경이 다른 여러 장을 같은 얼굴로 맞추기는 어려워요. 수십 번 고치는 시간 대신 사진만 올려 두세요.'),
-           ('사진관 절반 값이면 품질이 떨어지지 않나요?', f'촬영장을 빌리고 예약을 받는 비용이 없어서 가격을 낮췄어요. 확인은 줄이지 않아요. 받은 사진이 닮지 않았다면 7일 안에 1번 무료로 다시 만들고, {HOURS}시간을 넘기면 전액 환불해 드려요.')]
+           ('사진관 절반 값이면 품질이 떨어지지 않나요?', f'촬영장을 빌리고 예약을 받는 비용이 없어서 가격을 낮췄어요. 확인은 줄이지 않아요. 얼굴형과 눈매, 옷깃, 머리카락 끝까지 원본과 대 보고 통과한 사진만 보내요. 그래도 닮지 않았다면 7일 안에 1번 무료로 다시 만들어 드려요.')]
     H.append(f'''<section class="sec"><div class="w"><ul class="why">{''.join(f'<li><h2>“{q}”</h2><p>{a}</p></li>' for q,a in why)}</ul></div></section>''')
     # 11 순서
     H.append(f'''<section class="sec mist" id="how"><div class="w"><div class="sh"><h2>올리고, 고르고, 받으면 끝</h2><p class="lead">가입하지 않아도 돼요. 휴대폰으로 1분이면 맡길 수 있어요.</p></div><ol class="st"><li><div class="vw" aria-hidden="true"><div class="m-up"><div class="th">{img('w24-bs','',180,240)}{img('m26-bs','',180,240)}</div><b>{icon('check',18,3)}얼굴이 잘 보여요</b></div></div><h3>사진 올리기</h3><p>얼굴이 보이는 휴대폰 사진 1장이면 돼요. 5장까지 올릴 수 있어요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-op"><b>옷</b><div class="rw">{img('cut-w24a','',510,680,cls='on')}{img('cut-w24s','',510,680)}{img('cut-w24k','',510,680)}</div><b>배경</b><div class="cl"><i style="background:#fff"></i><i class="on" style="background:#BBD7F0"></i><i style="background:#C9CFD9"></i><i style="background:#EADFCE"></i><i style="background:#F1D3D5"></i></div></div></div><h3>옷과 배경 고르기</h3><p>모르겠으면 비워 두세요. 용도에 맞게 골라 드려요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-in"><span class="fr">AI휴먼</span><b>증명사진이 완성됐어요</b><ul>{''.join('<li>'+img(f'gw{i}','',330,440)+'</li>' for i in (1,3,5,6,9))}</ul><div class="at">{icon('clip',17)}증명사진 10장</div></div></div><h3>이메일로 받기</h3><p>늦어도 {HOURS}시간 안에 파일로 보내 드려요. 바로 쓰거나 인화하세요.</p></li></ol></div></section>''')
@@ -106,7 +106,7 @@ def body(LMK, REVIEWS):
 def price_block(h='사진관 절반 값에<br>장수는 더 많이', sec='sec'):
     li = lambda L: '<ul>' + ''.join(f'<li>{icon("check",21,2.6)}<span>{x}</span></li>' for x in L) + '</ul>'
     return f'''<section class="{sec}" id="price"><div class="w"><div class="sh c"><h2>{h}</h2><p class="lead">추가 요금도, 구독도 없어요. 한 번 결제하면 끝이에요.</p></div><div class="pr"><div class="pk"><h3>{B['name']}</h3><p class="d">이력서에 넣을 사진이 급할 때</p><p class="p"><b>{B['price']:,}</b>원</p><p class="e">한 장에 {won(B['price']//B['n'])}꼴</p>{li([f'완성 사진 <b>{B["n"]}장 전부</b> 제공', '고른 옷과 배경으로 표정과 구도를 다르게', f'늦어도 {HOURS}시간 안에 이메일로', '닮지 않으면 1번 무료로 다시 제작'])}<a class="btn btn-l full" href="/make/?pack=basic" data-up>{B['n']}장으로 시작하기</a></div><div class="pk hot"><span class="bdg">{won(P['price']-B['price'])} 차이로 5장 더</span><h3>{P['name']}</h3><p class="d">이력서, 사원증, 프로필까지 한 번에</p><p class="p"><b>{P['price']:,}</b>원</p><p class="e">한 장에 {won(P['price']//P['n'])}꼴</p>{li([f'완성 사진 <b>{P["n"]}장 전부</b> 제공', '<b>옷 2가지 이상, 배경 3가지 이상</b>을 섞어서', f'늦어도 {HOURS}시간 안에 이메일로', '닮지 않으면 1번 무료로 다시 제작'])}<a class="btn btn-b full" href="/make/?pack=premium" data-up>{P['n']}장으로 시작하기</a></div></div>
-<ul class="pr-n"><li><b>닮지 않으면 다시 만들어요</b>받은 날부터 7일 안에 메일로 알려 주시면 1번 무료로 다시 만들어 드려요.</li><li><b>늦으면 전액 환불해요</b>결제가 확인되고 {HOURS}시간 안에 보내지 못하면 전액 돌려드려요.</li><li><b>간편하게 결제하세요</b>토스페이, 신용카드, 삼성페이, 계좌이체, 휴대폰 결제를 쓸 수 있어요. 표시된 가격 그대로예요.</li></ul></div></section>'''
+<ul class="pr-n"><li><b>닮지 않으면 다시 만들어요</b>받은 날부터 7일 안에 메일로 알려 주시면 1번 무료로 다시 만들어 드려요.</li><li><b>추가 요금이 없어요</b>옷과 배경, 피부 보정까지 가격에 모두 들어 있어요. 표시된 가격이 전부예요.</li><li><b>간편하게 결제하세요</b>토스페이, 신용카드, 삼성페이, 계좌이체, 휴대폰 결제를 쓸 수 있어요. 가입하지 않아도 돼요.</li></ul></div></section>'''
 
 def final(h='다음 이력서에는<br>새 사진을 붙이세요', p='지금 휴대폰에 있는 사진으로 바로 시작할 수 있어요.'):
     return f'''<section class="fin"><div class="fin-p" aria-hidden="true"><div>{''.join(img(x,'',330,440) for x in ('gw1','gm1','gm6','gw6'))}</div><div>{''.join(img(x,'',330,440) for x in ('gm3','gw3','gw9','gm8'))}</div></div><div class="w"><h2>{h}</h2><p class="lead">{p}</p><div class="cta"><a class="btn btn-b xl" href="/make/" data-up>{icon('up')}내 사진 올리고 시작하기</a></div><p class="cta-n"><b>{B['n']}장 {won(B['price'])}</b>, {P['n']}장 {won(P['price'])}. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p></div></section>'''

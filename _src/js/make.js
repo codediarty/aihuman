@@ -4,7 +4,7 @@
   'use strict';
   var form = document.getElementById('mk'); if (!form || !window.AH) return;
   var $ = function (s, e) { return (e || document).querySelector(s); }, $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
-  var files = [], busy = 0, seq = 0, sent = '', drop = $('#drop'), input = $('#upI'), errB = $('#mkE'), pay = $('#pay'), req = $('#req'), mail = $('#mail'), agr = $('#agr');
+  var files = [], busy = 0, seq = 0, sent = '', drop = $('#drop'), input = $('#upI'), errB = $('#mkE'), pay = $('#pay'), req = $('#req'), agr = $('#agr');
   var val = function (n) { var r = $('input[name=' + n + ']:checked', form); return r ? r.value : ''; };
   var packId = function () { return AH.packs[val('pack')] ? val('pack') : 'premium'; };
 
@@ -96,35 +96,24 @@
     $('#nudge').hidden = packId() !== 'basic';
   }
   form.addEventListener('change', function (e) { if (e.target.name) { sent = ''; keep(); update(); } });
-  function keep() { AH.ls('ah:opt', JSON.stringify({ use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), pack: packId(), req: req.value.slice(0, 1000), mail: mail.value.slice(0, 120) })); }
+  function keep() { AH.ls('ah:opt', JSON.stringify({ use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), pack: packId(), req: req.value.slice(0, 1000) })); }
   req.addEventListener('input', function () { sent = ''; keep(); });
   $$('[data-chip]').forEach(function (b) { b.addEventListener('click', function () { var v = req.value.replace(/\s+$/, ''), t = b.dataset.chip; if (v.indexOf(t) < 0) req.value = (v ? v + '\n' : '') + t; sent = ''; keep(); }); });
   $('#nudgeB').addEventListener('click', function () { $('input[name=pack][value=premium]').checked = true; keep(); update(); });
-
-  /* 자주 틀리는 이메일 주소를 짚어 준다 */
-  var DOM = { 'naver.con': 'naver.com', 'naver.co': 'naver.com', 'naver.comm': 'naver.com', 'nave.com': 'naver.com', 'naver.cm': 'naver.com', 'gmial.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.cm': 'gmail.com', 'hanmail.com': 'hanmail.net', 'hanmail.ent': 'hanmail.net', 'daum.com': 'daum.net', 'kakao.con': 'kakao.com', 'nate.con': 'nate.com' };
-  var MH = $('#mailH'), mh0 = MH.innerHTML;
-  function mailOk(v) { return /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[A-Za-z]{2,}$/.test(v); }
-  mail.addEventListener('input', function () {
-    sent = ''; keep(); var v = mail.value.trim(), dm = v.split('@')[1], fix = dm && DOM[dm.toLowerCase()];
-    if (fix) { var g = v.split('@')[0] + '@' + fix; MH.className = 'hint wn'; MH.innerHTML = '혹시 <button type="button" class="lk" style="border:0;background:none;padding:0">' + AH.esc(g) + '</button> 인가요?'; $('button', MH).onclick = function () { mail.value = g; MH.className = 'hint'; MH.innerHTML = mh0; keep(); }; }
-    else { MH.className = 'hint'; MH.innerHTML = mh0; }
-  });
 
   /* ---- 보내고 결제로 ---- */
   function veil(t, s) { var v = $('#veil'); v.hidden = !t; if (t) { $('#veilT').textContent = t; $('#veilS').textContent = s || ''; } }
   function bar(sec) { var b = $('#veilB'), t0 = Date.now(), h = setInterval(function () { b.style.width = Math.round(4 + 90 * (1 - Math.exp(-(Date.now() - t0) / 1000 / sec))) + '%'; }, 200); return function () { clearInterval(h); b.style.width = '100%'; }; }
   form.addEventListener('submit', function (e) {
-    e.preventDefault(); var p = AH.packs[packId()], m = mail.value.trim();
+    e.preventDefault(); var p = AH.packs[packId()];
     if (busy) return err('사진을 살펴보고 있어요. 잠시 뒤 다시 눌러 주세요.');
     if (!files.length) { err('사진을 1장 이상 올려 주세요.', drop); drop.classList.add('bad'); return; }
     var tot = files.reduce(function (n, f) { return n + (f.size || 0); }, 0);
     if (tot > AH.maxBytes) return err('사진이 모두 합쳐 ' + Math.round(AH.maxBytes / 1048576) + 'MB를 넘어요. 한두 장을 빼 주세요.', drop);
-    if (!mailOk(m)) return err('완성된 사진을 받을 이메일 주소를 확인해 주세요.', mail);
     if (!agr.checked) return err('사진 처리에 동의해야 맡길 수 있어요.', agr);
     if (!p.idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
     err(''); keep(); pay.disabled = true;
-    var o = { v: 1, receipt: '', pack: packId(), use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.trim().slice(0, 1000), email: m, at: Date.now(), up: false };
+    var o = { v: 1, receipt: '', pack: packId(), use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.trim().slice(0, 1000), email: '', at: Date.now(), up: false };
     var go = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + p.idx + AH.buy; };
     if (sent) { o = sent; return go(); }
     o.receipt = AH.receipt();
@@ -142,7 +131,7 @@
   /* ---- 처음 상태: 앞 화면에서 고른 사진과 옵션 ---- */
   var q = new URLSearchParams(location.search), sv = {}; try { sv = JSON.parse(AH.ls('ah:opt') || '{}') || {}; } catch (e) {}
   ['use', 'outfit', 'bg', 'skin', 'pack'].forEach(function (n) { var v = q.get(n) || sv[n], r = v && /^\w+$/.test(v) && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; });
-  if (sv.req) req.value = sv.req; if (sv.mail) mail.value = sv.mail;
+  if (sv.req) req.value = sv.req;
   AH.get('draft').then(function (d) {
     if (d && d.files && d.files.length && Date.now() - d.at < 7 * 864e5) {
       d.files.slice(0, AH.maxFiles).forEach(function (r) { var it = { id: ++seq, key: r.name + ':' + r.size, name: r.name, type: r.type, size: r.size, w: r.w, h: r.h, raw: r.raw, buf: r.buf, busy: true, url: '' }; files.push(it); busy++; take(it, AH.blob(r)).then(function () { it.busy = false; busy--; render(); }); });
