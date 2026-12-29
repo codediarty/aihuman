@@ -1,0 +1,70 @@
+# 아임웹(성균관컨설팅) 상품 자료 만들기: python3 _src/imweb.py -> _src/imweb.json  (상품명, 요약, 상세 설명, SEO, 결제 완료 연결 코드)
+import json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from core import *
+INK, INK2, MUTE, BLUE, MIST = '#0A1330', '#38435E', '#66718C', '#1560FF', '#F4F7FB'
+F = "font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;"
+def h(t): return f'<h3 style="margin:44px 0 14px;font-size:23px;line-height:1.45;font-weight:800;color:{INK};letter-spacing:-.03em;">{t}</h3>'
+def one(k):
+    p = PACKS[k]; n, pr = p['n'], won(p['price']); u = SITE + '/make/?pack=' + k
+    steps = [('사진 올리기', f'<a href="{u}" style="color:{BLUE};font-weight:700;">AI휴먼(aihuman.ai.kr)</a>에서 얼굴이 보이는 휴대폰 사진을 1~5장 올리고 옷과 배경, 받을 이메일을 골라요.'), ('결제하기', '이 화면에서 결제하면 자동으로 AI휴먼으로 돌아가 접수가 끝나요.'), ('이메일로 받기', f'결제가 확인된 뒤 늦어도 {HOURS}시간 안에 완성 사진 {n}장을 이메일로 보내 드려요.')]
+    st = ''.join(f'<li style="margin:0 0 10px;padding:16px 20px;background:{MIST};border-radius:14px;list-style:none;"><b style="display:block;font-size:17px;color:{INK};">{i+1}. {a}</b><span style="font-size:16px;line-height:1.7;color:{INK2};">{b}</span></li>' for i, (a, b) in enumerate(steps))
+    notes = [('받는 사진', f'세로 3:4 비율의 JPG 파일 {n}장. 고르지 않고 전부 보내 드려요.' + (' 고른 모습을 중심으로 옷 2가지, 배경 3가지 이상을 섞어 만들어요.' if k == 'premium' else ' 고른 옷과 배경으로 표정과 구도를 조금씩 다르게 만들어요.')),
+             ('다시 만들기', '받은 날부터 7일 안에 1번 무료예요. 받은 메일에 답장으로 알려 주세요.'),
+             ('환불', f'제작을 시작하기 전에는 전액, 시작한 뒤 받기 전에는 결제 금액의 50%를 돌려드려요. {HOURS}시간 안에 보내지 못하면 전액 환불해 드려요. 고객 사진으로 하나씩 만드는 용역이라 결과물을 받은 뒤에는 환불되지 않아요(<a href="{SITE}/refund/" style="color:{INK2};">환불 정책</a>).'),
+             ('쓸 수 없는 곳', '여권, 주민등록증, 운전면허증처럼 신분을 확인하는 사진에는 쓸 수 없어요. 채용공고에 AI 사진 제한이 있는지도 확인해 주세요.'),
+             ('AI 사용 안내', '결과물은 생성형 AI로 만들고 사람이 확인한 이미지예요. 예시 사진 속 인물도 AI로 만든 가상 인물이에요.'),
+             ('사진 보호', f'보내 주신 사진은 제작에만 쓰고 결과물을 보낸 뒤 7일이 지나면 지워요(<a href="{SITE}/privacy/" style="color:{INK2};">개인정보처리방침</a>).')]
+    nt = ''.join(f'<li style="margin:0 0 11px;"><b style="color:{INK};">{a}</b> {b}</li>' for a, b in notes)
+    body = (f'<div style="max-width:780px;margin:0 auto;padding:8px 4px 30px;{F}font-size:16px;line-height:1.75;color:{INK2};word-break:keep-all;">'
+        f'<img src="{SITE}/assets/shop/{k}.jpg?v={VERI}" alt="AI휴먼 증명사진 {n}장" style="display:block;width:100%;max-width:640px;height:auto;margin:0 auto 34px;border-radius:18px;">'
+        f'<h2 style="margin:0 0 12px;font-size:29px;line-height:1.38;font-weight:800;color:{INK};letter-spacing:-.035em;">폰으로 찍은 사진이 사진관 증명사진이 됩니다</h2>'
+        f'<p style="margin:0 0 10px;">정장과 배경, 피부 보정까지 끝낸 증명사진 <b style="color:{INK};">{n}장을 전부</b> 이메일로 받는 상품이에요. 이력서, 사원증, 학생증, 프로필에 쓸 수 있어요.</p>'
+        f'<p style="margin:18px 0 0;padding:16px 20px;border:1px solid #CBD4E3;border-radius:14px;">아직 사진을 올리지 않았다면 <a href="{u}" style="color:{BLUE};font-weight:700;">AI휴먼에서 사진부터 올려 주세요</a>. 결제를 먼저 했다면 <a href="{SITE}/order/" style="color:{BLUE};font-weight:700;">접수 화면</a>에서 주문번호와 함께 사진을 보내면 돼요.</p>'
+        + h('이렇게 진행돼요') + f'<ol style="margin:0;padding:0;">{st}</ol>' + h('꼭 확인해 주세요') + f'<ul style="margin:0;padding-left:20px;font-size:16px;">{nt}</ul><p style="margin:26px 0 0;font-size:14px;color:{MUTE};">문의 {CONTACT}</p></div>')
+    return dict(name=f'[AI휴먼] AI 증명사진 {n}장', price=p['price'], summary=f'AI휴먼 증명사진 | {n}장 전부 제공 {pr} | 정장, 배경, 피부 보정 포함 | 결제 후 늦어도 {HOURS}시간 안에 이메일로 | 7일 안에 1번 무료 재제작',
+        seo_title=f'AI 증명사진 {n}장 {pr} | AI휴먼', seo_desc=f'휴대폰 사진으로 정장, 배경, 보정까지 끝낸 증명사진 {n}장을 이메일로 보내 드려요. 늦어도 {HOURS}시간 안에, 닮지 않으면 다시 만들어 드려요.', seo_key='AI 증명사진, 증명사진, 취업사진, 이력서 사진, 증명사진 정장 합성', html=body)
+VERI = '1230'
+RET = '''<script>
+/* AI휴먼(aihuman.ai.kr): AI휴먼 증명사진 상품을 결제하면 결제 완료 화면에서 AI휴먼 접수 화면(/order/)으로 돌려보낸다. 다른 상품 결제에는 아무 일도 하지 않는다. 2026.12.30 추가 */
+(function () {
+  var MAP = __MAP__, KEY = 'aihuman_pay', SITE = 'https://aihuman.ai.kr';
+  function q(k) { try { return new URLSearchParams(location.search).get(k) || ''; } catch (e) { return ''; } }
+  function read() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function start() {
+    var path = location.pathname;
+    if (path.indexOf('/shop_payment_complete') === 0) {
+      var o = read(), code = q('order_code'), no = q('order_no');
+      if (!o || Date.now() - o.t > 6 * 3600 * 1000) return;
+      if (!((code && o.code === code) || (!code && no && o.no === no))) return;
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      var oc = code || o.code || '', url = SITE + '/order/?no=' + encodeURIComponent(no || o.no || '') + '&p=' + o.p + (oc ? '&c=' + encodeURIComponent(oc) : '') + '&from=pay', waited = 0;
+      var t = setInterval(function () {
+        waited += 300;
+        var txt = document.body ? document.body.innerText : '', ready = /주문번호|결제 ?금액|결제 ?완료|주문 ?완료/.test(txt);
+        if (!ready && waited < 6000) return;
+        clearInterval(t);
+        var deposit = /가상계좌|입금 ?계좌|입금 ?기한|무통장/.test(txt), bar = document.createElement('div');
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:#0A1330;color:#fff;font:600 15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 -10px 30px rgba(10,19,48,.3)';
+        bar.innerHTML = '<span>' + (deposit ? '입금 계좌를 확인한 뒤 눌러 주세요. 올려 둔 사진이 접수되고, 입금이 확인되면 바로 제작을 시작해요.' : '결제가 끝났어요. 올려 둔 사진을 접수하고 있어요.') + '</span><a href="' + url + '" style="padding:10px 18px;border-radius:10px;background:#1560FF;color:#fff;font-weight:800;text-decoration:none">사진 접수하기</a>';
+        document.body.appendChild(bar);
+        if (!deposit) setTimeout(function () { location.replace(url); }, 1200);
+      }, 300);
+      return;
+    }
+    if (path.indexOf('/shop_payment') === 0) {
+      var tries = 0, timer = setInterval(function () {
+        var links = document.querySelectorAll('a[href*="shop_view"]'), p = '';
+        for (var i = 0; i < links.length; i++) { var m = (links[i].getAttribute('href') || '').match(/idx=(\\d+)/); if (m && MAP[m[1]]) { p = MAP[m[1]]; break; } }
+        if (p) { clearInterval(timer); try { sessionStorage.setItem(KEY, JSON.stringify({ p: p, code: q('order_code'), no: q('order_no'), t: Date.now() })); } catch (e) {} }
+        else if (++tries > 40) clearInterval(timer);
+      }, 250);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>'''
+if __name__ == '__main__':
+    pid = json.load(open(HERE + '/products.json')); d = {k: one(k) for k in PACKS}
+    d['return'] = RET.replace('__MAP__', json.dumps({pid[k]: f"ah-{PACKS[k]['price']}" for k in PACKS if pid.get(k)}))
+    json.dump(d, open(HERE + '/imweb.json', 'w'), ensure_ascii=False, indent=1); print({k: len(v['html']) if isinstance(v, dict) else len(v) for k, v in d.items()})
