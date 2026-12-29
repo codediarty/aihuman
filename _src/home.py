@@ -46,7 +46,7 @@ def body(LMK, REVIEWS):
     H.append(f'''<section class="facts" aria-label="AI휴먼의 약속"><div class="w"><ul><li><b>고르지 않고 전부 받아요</b><span>{B['n']}장이면 {B['n']}장, {P['n']}장이면 {P['n']}장 모두 보내 드려요.</span></li><li><b>늦어도 {HOURS}시간 안에 도착</b><span>빠르면 1시간 만에 이메일로 받아요.</span></li><li><b>보내기 전에 사람이 확인</b><span>원본과 나란히 놓고 닮았는지 봐요.</span></li><li><b>닮지 않으면 다시 제작</b><span>받은 뒤 7일 안에 1번 무료예요.</span></li></ul></div></section>''')
     # 3 묶음: 왼쪽은 따라오는 글, 오른쪽은 두 사람의 결과
     hook = '<svg class="hk" width="74" height="56" viewBox="0 0 74 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12c22-9 48-3 53 34"/><path d="M46 38l11 9 8-12"/></svg>'
-    H.append(f'''<section class="sec mist" id="set"><div class="w set2"><div class="set-l"><p class="rot" aria-label="취업사진, 사원증 사진, 학생증 사진, 프로필 사진"><span aria-hidden="true"><i>취업사진</i><i>사원증 사진</i><i>학생증 사진</i><i>프로필 사진</i><i>취업사진</i></span></p><h2>사진관에 가지 않고<br>이만큼 받아요</h2><p class="lead">사진관을 고르고, 예약하고, 차려입고, 이동하는 시간은 이제 그만. 휴대폰 사진 한 장이면 옷과 배경, 표정이 다른 증명사진을 한 번에 만들어 드려요.</p><a class="btn btn-k" href="/make/" data-up>내 사진으로 받아 보기</a></div>
+    H.append(f'''<section class="sec mist" id="set"><div class="w set2"><div class="set-l"><p class="rot" aria-label="취업사진, 사원증 사진, 학생증 사진, 프로필 사진"><span aria-hidden="true"><i>취업사진</i><i>사원증 사진</i><i>학생증 사진</i><i>프로필 사진</i><i>취업사진</i></span></p><h2>사진관에 가지 않고<br>이만큼 받아요</h2><p class="lead">사진관을 고르고, 예약하고, 차려입고, 이동하는 시간은 이제 그만. 휴대폰 사진 한 장이면 표정과 구도가 다른 증명사진을 한 번에 받아요. 프리미엄은 옷과 배경까지 바꿔 드려요.</p><a class="btn btn-k" href="/make/" data-up>내 사진으로 받아 보기</a></div>
 <div class="set-r"><div class="pkg"><div class="pkg-h"><h3>24세 여성 <em>{P['name']} {P['n']}장</em></h3><figure>{img('w24-bs','올린 사진: 방에서 찍은 셀카',180,240)}<figcaption>올린 사진</figcaption></figure>{hook}</div><ul class="set-g">{setg('gw','w24','여성')}</ul></div>
 <div class="pkg"><div class="pkg-h"><h3>26세 남성 <em>{B['name']} {B['n']}장</em></h3><figure>{img('m26-bs','올린 사진: 식당에서 찍힌 사진',180,240)}<figcaption>올린 사진</figcaption></figure>{hook}</div><ul class="set-g">{setg('gm','m26','남성')}</ul><a class="more" href="/make/?pack=premium" data-up><b>+5장</b><span>{won(P['price']-B['price'])}만 더하면 이만큼 더 받아요</span></a></div></div></div></section>''')
     # 4 밀어서 비교
@@ -70,7 +70,7 @@ def body(LMK, REVIEWS):
 <tr><th scope="row">이용 방법</th><td>예약하고, 차려입고, 방문해서 촬영</td><td><b>휴대폰 사진 1장 올리기</b></td></tr>
 <tr><th scope="row">내가 쓰는 시간</th><td>이동과 촬영, 보정 고르기까지 반나절</td><td><b>1분</b></td></tr>
 <tr><th scope="row">정장</th><td>직접 준비하거나 대여</td><td><b>필요 없어요</b><br>정장, 셔츠, 니트로 바꿔 드려요</td></tr>
-<tr><th scope="row">받는 사진</th><td>찍은 것 중 고른 1~2컷</td><td><b>옷과 배경이 다른 {B['n']}장 또는 {P['n']}장</b><br>전부 받아요</td></tr>
+<tr><th scope="row">받는 사진</th><td>찍은 것 중 고른 1~2컷</td><td><b>{B['n']}장 또는 {P['n']}장 전부</b><br>고르지 않고 모두 받아요</td></tr>
 <tr><th scope="row">배경 색</th><td>찍은 뒤에 바꾸면 추가 비용이 들 수 있어요</td><td><b>고르기만 하면 돼요</b></td></tr>
 <tr><th scope="row">다시 하려면</th><td>다시 방문</td><td><b>메일 한 통</b><br>7일 안에 1번 무료</td></tr></tbody></table></div><p class="note">사진관 비용은 <a class="lk" href="https://v.daum.net/v/20251206070111325" rel="nofollow noopener" target="_blank">2025년 12월 아시아경제 보도</a>를 참고했어요. 지역과 사진관마다 달라요.</p></div></section>''')
     # 8 첫인상: 같은 사람으로 비교
