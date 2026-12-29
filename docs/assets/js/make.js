@@ -130,7 +130,10 @@
     o.receipt = AH.receipt();
     veil('사진을 보내고 있어요', '창을 닫지 말고 잠시만 기다려 주세요.'); var fin = bar(3 + tot / 1.2e6);
     save().then(function () { AH.ls('ah:pend', JSON.stringify(o)); return AHSend('up', o, files); }).then(function (r) {
-      fin(); o.up = !!r.ok; sent = o; $('#veilT').textContent = '이제 결제만 하면 돼요'; $('#veilS').textContent = '결제 화면으로 이동해요.'; setTimeout(go, 450);
+      fin();
+      /* 서버가 사진을 받지 않으면 결제로 넘기지 않는다. 연결이 끊긴 경우는 결제 뒤 /order/ 에서 다시 보낸다 */
+      if (r.st === 'skip') { AH.ls('ah:pend', null); veil(''); pay.disabled = false; return err('사진을 접수하지 못했어요. 결제는 되지 않았어요. 잠시 뒤 다시 눌러 주시거나 ' + AH.contact + '로 사진을 보내 주세요.'); }
+      o.up = !!r.ok; sent = o; $('#veilT').textContent = '이제 결제만 하면 돼요'; $('#veilS').textContent = '결제 화면으로 이동해요.'; setTimeout(go, 450);
     });
   });
   $$('[data-pay2]').forEach(function (b) { b.addEventListener('click', function () { form.requestSubmit ? form.requestSubmit() : pay.click(); }); });
