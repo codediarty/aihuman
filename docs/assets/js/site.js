@@ -68,26 +68,24 @@
 
   function group(btns, fn) { btns.forEach(function (b) { b.addEventListener('click', function () { btns.forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); fn(b); }); }); }
 
-  /* 옷과 배경, 피부 보정 */
+  /* 옷과 배경, 보정 단계 */
   var sty = $('#style');
   if (sty) {
-    var g = 'w', o = 'a', bg = 'sky', rt = '1', v = $('.sty-v', sty), OUT = { a: 'suit', s: 'shirt', k: 'knit' }, SK = { 0: 'raw', 1: 'natural', 2: 'smooth' };
-    var layer = function (id, src, cls) {
+    var g = 'w', o = 'b', bg = 'sky', rt = '1', ov = 'black', rv = 'natural', v = $('.sty-v', sty);
+    var layer = function (id) {
       var im = v.querySelector('img[data-k="' + id + '"]');
-      if (!im) { im = new Image(600, 800); im.dataset.k = id; im.alt = cls ? '' : '고른 옷과 배경으로 만든 증명사진'; if (cls) im.className = cls; im.src = src; v.appendChild(im); }
+      if (!im) { im = new Image(600, 800); im.dataset.k = id; im.alt = '고른 옷과 배경, 보정으로 만든 증명사진'; im.src = '/assets/p/cut-' + id + '.webp'; v.appendChild(im); }
       return im;
     };
     var paint = function () {
-      var id = g + o, L = [layer(id, '/assets/p/cut-' + id + '.webp', '')], tag = id + bg + rt;
-      if (rt !== '0') L.push(layer('rt' + rt + '-' + id, '/assets/p/rt' + rt + '-' + id + '.webp', 'rt'));
-      v.dataset.now = tag;
-      Promise.all(L.map(function (x) { return x.complete ? 1 : new Promise(function (r) { x.onload = x.onerror = r; }); })).then(function () { if (v.dataset.now === tag) $$('img', v).forEach(function (x) { x.classList.toggle('on', L.indexOf(x) >= 0); }); });
-      $('#styGo').href = '/make/?outfit=' + OUT[o] + '&bg=' + bg + '&skin=' + SK[rt];
+      var id = g + o + (rt > 1 ? rt : ''), im = layer(id); v.dataset.now = id;
+      (im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; })).then(function () { if (v.dataset.now === id) requestAnimationFrame(function () { $$('img', v).forEach(function (x) { x.classList.toggle('on', x === im); }); }); });
+      $('#styGo').href = '/make/?outfit=' + ov + '&bg=' + bg + '&skin=' + rv;
     };
-    group($$('[data-o]', sty), function (b) { o = b.dataset.o; paint(); });
+    group($$('[data-o]', sty), function (b) { o = b.dataset.o; ov = b.dataset.v; paint(); });
     group($$('[data-b]', sty), function (b) { bg = b.dataset.b; v.style.setProperty('--b', b.dataset.c); $('#style').style.setProperty('--b', b.dataset.c); paint(); });   // 구역 전체가 고른 배경지 색이 된다
-    group($$('[data-r]', sty), function (b) { rt = b.dataset.r; paint(); });
-    group($$('[data-g]', sty), function (b) { g = b.dataset.g; $$('[data-o] img', sty).forEach(function (i) { i.src = i.dataset[g]; }); paint(); });
+    group($$('[data-r]', sty), function (b) { rt = b.dataset.r; rv = b.dataset.v; paint(); });
+    group($$('[data-g]', sty), function (b) { g = b.dataset.g; $$('[data-o] img,[data-r] img', sty).forEach(function (i) { i.src = i.dataset[g]; }); paint(); });
   }
 
   /* 돋보기 */

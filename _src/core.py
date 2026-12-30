@@ -27,6 +27,10 @@ _I = {
  'eye': '<path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.6"/>',
  'ban': '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
  'clip': '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10 16.900a1.700 1.700 0 0 1-2.400-2.400l7-7"/>',
+ 'user': '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+ 'cpu': '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+ 'shield': '<path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.500-5-7.500-9.500V6z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>',
+ 'hang': '<path d="M10 6.500a2.200 2.200 0 1 1 3.300 1.900c-.900.500-1.300 1-1.300 1.900v.700"/><path d="M12 11l8.300 5.600a1.300 1.300 0 0 1-.700 2.400H4.400a1.300 1.300 0 0 1-.700-2.400z"/>',
  'down': '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
  'cut': '<circle cx="6" cy="6" r="2.600"/><circle cx="6" cy="18" r="2.600"/><path d="M8.200 7.500L20 18M8.200 16.500L20 6"/>',
 }
@@ -85,9 +89,14 @@ def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='websi
 
 ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': '오늘증명', 'alternateName': ['오늘 증명', 'AI휴먼', 'AIHuman'], 'slogan': 'AI 티 안 나는 증명사진 전문 서비스', 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}
 WEB = {'@type': 'WebSite', '@id': SITE + '/#web', 'url': SITE + '/', 'name': '오늘증명', 'alternateName': ['오늘증명 증명사진', 'aihuman.ai.kr'], 'inLanguage': 'ko-KR', 'publisher': {'@id': SITE + '/#org'}}
+# 고를 수 있는 옷: (값, 사진 이름, 이름).  사진은 assets/p/o-w?.webp, o-m?.webp, cut-w?.webp, cut-m?.webp (level.py)
+OUTFITS = [('black', 'b', '검정 정장'), ('navy', 'n', '남색 정장'), ('gray', 'g', '회색 재킷'), ('shirt', 's', '흰 셔츠'), ('sky', 'c', '하늘색 셔츠'), ('knit', 'k', '니트')]
+# 보정 단계: (값, 단계, 이름, 설명)
+LEVELS = [('natural', '1', '자연스럽게', '본래의 모습 최대한 유지'), ('clean', '2', '깔끔하게', '피부와 얼굴 윤곽을 자연스럽게 보정'), ('bright', '3', '화사하게', '이목구비와 얼굴형까지 적극적으로 보정')]
+LVN = '이력서에는 1단계나 2단계가 잘 맞아요. 3단계는 실제 모습과 조금 달라 보일 수 있어요.'
 def offers():
     return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장", 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/'} for k, p in PACKS.items()]
-SERVICE = {'@type': 'Service', '@id': SITE + '/#service', 'name': 'AI 증명사진 제작', 'serviceType': '증명사진 제작', 'provider': {'@id': SITE + '/#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'}, 'url': SITE + '/', 'description': '휴대폰으로 찍은 사진으로 정장, 배경, 보정까지 끝낸 증명사진을 만들어 이메일로 보내 드리는 온라인 제작 서비스', 'offers': offers()}
+SERVICE = {'@type': 'Service', '@id': SITE + '/#service', 'name': 'AI 증명사진 제작', 'serviceType': '증명사진 제작', 'provider': {'@id': SITE + '/#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'}, 'url': SITE + '/', 'description': '휴대폰으로 찍은 사진으로 가장 자연스러운 증명사진을 만들어 이메일로 보내 드리는 온라인 제작 서비스. 옷과 배경, 보정 3단계를 고를 수 있어요.', 'offers': offers()}
 def crumbs(items):
     return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (u, n) in enumerate(items)]}
 def faq_ld(qa): return {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', a)).strip()}} for q, a in qa]}

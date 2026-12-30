@@ -14,7 +14,7 @@ JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'c
 WARP = json.loads(rd('warp.json')); _no = [p for p in json.loads(rd('people.json'))['people'] if p not in WARP]
 if _no: print('!! 전환 격자가 없는 사람', _no, '-> python3 /home/claude/work/morph.py', *_no)
 JS['line'] = JS['line'].replace('__WARP__', json.dumps(WARP, separators=(',', ':')))   # 얼굴 자리를 맞추는 격자 (morph.py)
-JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
+JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace('__OUTFITS__', json.dumps({**{v: t for v, _, t in OUTFITS}, 'keep': '입은 옷 그대로', 'any': '알아서 골라 주세요'}, ensure_ascii=False)).replace('__CUTS__', json.dumps({v: k for v, k, _ in OUTFITS})).replace('__SKINS__', json.dumps({v: f'{n}단계 {t}' for v, n, t, _ in LEVELS}, ensure_ascii=False)).replace('__LEVELS__', json.dumps({v: n for v, n, _, _ in LEVELS})).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
 CSS = rd('css/site.css')
 core.VER = hashlib.md5((CSS + ''.join(JS.values())).encode()).hexdigest()[:8]
 os.makedirs(OUT + '/assets/js', exist_ok=True)
@@ -26,10 +26,10 @@ def add(path, title, desc, body, **k):
     idx = not k.get('noindex'); html_ = page(title, desc, path, body, **k)
     wr((path.strip('/') + '/index.html').lstrip('/'), html_); PAGES.append(dict(path=path, title=title, desc=desc, index=idx))
 LMK = json.loads(rd('lmk.json')); REV = json.loads(rd('reviews.json'))
-add('/', '오늘증명 | AI 티 안 나는 증명사진 전문 서비스', f'AI 티 안 나는 증명사진 전문 서비스, 오늘증명. 휴대폰으로 찍은 사진 한 장으로 정장과 배경, 보정까지 끝낸 증명사진을 만들어 드려요. 1장 {PRICE}, 늦어도 {HOURS}시간 안에 이메일로 보내 드려요.',
+add('/', '오늘증명 | AI 티 안 나는 증명사진 전문 서비스', f'AI 티 안 나는 증명사진 전문 서비스, 오늘증명. 폰으로 찍은 사진만 올리면 가장 자연스러운 증명사진을 이메일로 보내 드려요. 옷과 배경, 보정 3단계를 고를 수 있고 1장 {PRICE}, 늦어도 {HOURS}시간 안에 도착해요.',
     home.body(LMK, REV), ld=[ORG, WEB, SERVICE, {'@type': 'WebPage', '@id': SITE + '/#page', 'url': SITE + '/', 'name': 'AI 증명사진', 'isPartOf': {'@id': SITE + '/#web'}, 'about': {'@id': SITE + '/#service'}, 'primaryImageOfPage': SITE + '/assets/og/og.jpg', 'inLanguage': 'ko-KR', 'dateModified': PUB}, faq_ld(home.FAQ)],
     js=('store', 'site', 'line'), head_extra=home.FWD + ''.join(f'<link rel="preload" as="image" href="/assets/p/{n}.webp">' for n in (home.ORDER[0] + '-bm', home.ORDER[0] + '-am')))
-add('/make/', '사진 올리기 | 오늘증명', '휴대폰 사진을 올리고 옷과 배경을 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
+add('/make/', '사진 올리기 | 오늘증명', '휴대폰 사진을 올리고 옷과 배경, 보정 단계를 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
 add('/order/', '접수 확인 | 오늘증명', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
 try:
     import site_pages; site_pages.build(add)
@@ -56,11 +56,14 @@ ln = lambda L: '\n'.join(f'- [{p["title"].split(" | ")[0]}]({SITE}{p["path"]}): 
 tools_ = ('/size/', '/passport/', '/driver-license/', '/resident-id/', '/qnet/', '/us-visa/', '/print/'); pol = ('/terms/', '/privacy/', '/refund/', '/about/', '/faq/')
 llms = f'''# 오늘증명 (AI 티 안 나는 증명사진 전문 서비스)
 
-> 휴대폰으로 찍은 사진으로 정장, 배경, 보정까지 끝낸 증명사진을 만들어 이메일로 보내 드리는 한국어 온라인 서비스. 생성형 AI로 만들고 사람이 원본과 비교해 확인합니다.
+> 휴대폰으로 찍은 사진으로 가장 자연스러운 증명사진을 만들어 이메일로 보내 드리는 한국어 온라인 서비스. 생성형 AI로 만들고 사람이 원본과 비교해 확인합니다.
 
-- 가격: 증명사진 1장 {PRICE}. 정장, 배경, 피부 보정이 들어 있고 추가 비용이 없습니다. 만들어 본 사진 가운데 가장 닮고 자연스러운 한 장을 사람이 골라 보냅니다.
+- 가격: 증명사진 1장 {PRICE}. 옷 6가지, 배경 5가지, 보정 3단계 가운데 무엇을 골라도 추가 비용이 없습니다. 만들어 본 사진 가운데 가장 닮고 자연스러운 한 장을 사람이 골라 보냅니다.
 - 전달: 결제 확인 후 늦어도 {HOURS}시간 안에 이메일로 JPG 파일을 보냅니다.
-- 다시 만들기: 얼굴이 원본과 다르게 보이면 받은 날부터 7일 안에 1번.
+- 옷: 검정 정장, 남색 정장, 회색 재킷, 흰 셔츠, 하늘색 셔츠, 니트, 입은 옷 그대로
+- 보정: 1단계 자연스럽게(본래의 모습 최대한 유지), 2단계 깔끔하게(피부와 얼굴 윤곽을 자연스럽게 보정), 3단계 화사하게(이목구비와 얼굴형까지 적극적으로 보정)
+- 다시 만들기: 얼굴이 고른 보정 단계보다 더 다르게 보이면 받은 날부터 7일 안에 1번.
+- 사진 보호: 제작에만 쓰고 제작 담당자만 봅니다. 암호화된 연결로 전송하고, AI 학습이나 광고, 예시에 쓰지 않으며, 완성 사진을 보낸 뒤 7일이 지나면 지웁니다. 올린 사진과 완성 사진의 권리는 고객에게 있습니다.
 - 쓸 수 없는 곳: 여권, 주민등록증, 운전면허증 등 신분을 확인하는 사진. 이런 사진은 직접 찍은 원본의 크기만 맞추는 무료 도구를 제공합니다.
 - 운영: 성균관컨설팅, 문의 {CONTACT}
 

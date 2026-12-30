@@ -84,11 +84,11 @@
   var who = AH.ls('ah:who') === 'm' ? 'm' : 'w';
   function whoT() { $('#sumX').textContent = who === 'w' ? '남성 예시로 보기' : '여성 예시로 보기'; }
   $('#sumX').addEventListener('click', function () { who = who === 'w' ? 'm' : 'w'; AH.ls('ah:who', who); whoT(); update(); }); whoT();
-  var BG = { white: '#FFFFFF', sky: '#BBD7F0', gray: '#C9CFD9', cream: '#EADFCE', pink: '#F1D3D5', any: '#BBD7F0' }, CUT = { suit: 'a', shirt: 's', knit: 'k', keep: 'a', any: 'a' };
+  var BG = { white: '#FFFFFF', sky: '#BBD7F0', gray: '#C9CFD9', cream: '#EADFCE', pink: '#F1D3D5', any: '#BBD7F0' };
   function update() {
-    var p = AH.packs[packId()], o = val('outfit') || 'suit', b = val('bg') || 'any';
+    var p = AH.packs[packId()], o = val('outfit') || 'black', b = val('bg') || 'any', k = AH.levels[val('skin')] || '1';
     $('#sumB').style.setProperty('--b', BG[b] || BG.sky);
-    var im = $('#sumV img'), src = '/assets/p/cut-' + who + (CUT[o] || 'a') + '.webp'; if (im && im.getAttribute('src') !== src) im.src = src;
+    var im = $('#sumV img'), src = '/assets/p/cut-' + who + (AH.cuts[o] || 'b') + (k > 1 ? k : '') + '.webp'; if (im && im.getAttribute('src') !== src) im.src = src;
     $('#sumO').textContent = AH.outfits[o]; $('#sumG').textContent = AH.bgs[b]; $('#sumF').textContent = files.length ? files.length + '장' : '아직 없어요';
     $('#sumK').textContent = AH.skins[val('skin')] || AH.skins.natural; $('#sumT').textContent = AH.won(p.price); $('#sumD').textContent = AH.due() + '까지';
     pay.textContent = AH.won(p.price) + ' 결제하고 맡기기'; $$('[data-pay2]').forEach(function (x) { x.textContent = pay.textContent; });
