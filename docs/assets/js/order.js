@@ -1,4 +1,4 @@
-/* AI휴먼 접수 화면(/order/): 결제를 마치고 돌아오면 맡겨 둔 사진과 주문번호를 묶어 접수 서버로 보낸다 */
+/* 오늘증명 접수 화면(/order/): 결제를 마치고 돌아오면 맡겨 둔 사진과 주문번호를 묶어 접수 서버로 보낸다 */
 (function () {
   'use strict';
   var root = document.getElementById('od'); if (!root || !window.AH) return;
@@ -6,7 +6,7 @@
   var no = String(q.get('no') || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 40), code = String(q.get('c') || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 60);
   var paid = (/^ah-(\d+)$/.exec(q.get('p') || '') || [])[1] || 0, poll = 0, cur = null, DAY = 864e5;
   function show(k) { ['oW', 'oF', 'oD'].forEach(function (i) { $('#' + i).hidden = i !== k; }); }
-  function pk(r) { return AH.packs[r.pack] || AH.packs.basic; }
+  function pk(r) { return AH.packs[r.pack] || AH.packs.one; }
   function dl(L) { return L.filter(function (x) { return x[1]; }).map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join(''); }
   function rows(r) { return [['주문번호', esc(r.no || '')], ['상품', esc(pk(r).name + ' ' + pk(r).n + '장')], ['옷', esc(AH.outfits[r.outfit] || '')], ['배경', esc(AH.bgs[r.bg] || '')], ['올린 사진', r.n ? r.n + '장' : ''], ['접수번호', esc(r.receipt || '')]]; }
   var WHY = {
@@ -38,8 +38,7 @@
   /* 직접 채우는 화면: 다른 기기에서 결제했거나 맡겨 둔 사진이 없을 때 */
   var F = $('#oFm'), fl = [];
   function fill(o) {
-    show('oF'); if (no) F.no.value = no; if (o) { if (o.req) F.req.value = o.req; if (AH.packs[o.pack]) F.pack.value = o.pack; if (AH.outfits[o.outfit]) F.outfit.value = o.outfit; if (AH.bgs[o.bg]) F.bg.value = o.bg; }
-    if (paid) for (var k in AH.packs) if (AH.packs[k].price === +paid) F.pack.value = k;
+    show('oF'); if (no) F.no.value = no; if (o) { if (o.req) F.req.value = o.req; if (AH.outfits[o.outfit]) F.outfit.value = o.outfit; if (AH.bgs[o.bg]) F.bg.value = o.bg; }
   }
   function thumbs() { $('#oTh').innerHTML = fl.map(function (f, i) { return '<li><div class="im">' + (f.raw ? '<span class="nm">' + esc(f.name) + '</span>' : '<img src="' + URL.createObjectURL(AH.blob(f)) + '" alt="">') + '<button type="button" class="rm" data-i="' + i + '" aria-label="빼기">×</button></div></li>'; }).join(''); }
   $('#oPick').addEventListener('click', function () { $('#oUp').click(); });
@@ -48,7 +47,7 @@
   F.addEventListener('submit', function (e) {
     e.preventDefault(); var n = F.no.value.replace(/[^0-9A-Za-z-]/g, ''), er = $('#oFe'), t = !fl.length ? '사진을 1장 이상 올려 주세요.' : n.length < 6 ? '주문번호를 확인해 주세요.' : '';
     er.hidden = !t; er.textContent = t; if (t) return;
-    send({ receipt: AH.receipt(), pack: F.pack.value, use: 'etc', outfit: F.outfit.value, bg: F.bg.value, req: F.req.value.trim().slice(0, 1000), email: '', at: Date.now() }, fl, n);
+    send({ receipt: AH.receipt(), pack: 'one', use: 'etc', outfit: F.outfit.value, bg: F.bg.value, req: F.req.value.trim().slice(0, 1000), email: '', at: Date.now() }, fl, n);
   });
   $('#oNew').addEventListener('click', function () { fill(null); });
 

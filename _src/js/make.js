@@ -1,4 +1,4 @@
-/* AI휴먼 접수 화면(/make/): 사진 → 고르기 → 이메일 → 결제(아임웹)
+/* 오늘증명 접수 화면(/make/): 사진 → 고르기 → 이메일 → 결제(아임웹)
    누르는 순간 사진과 내용이 접수 서버로 가고(운영자 메일), 같은 내용을 브라우저에도 맡겨 두었다가 결제 뒤 /order/ 에서 주문번호와 묶는다. */
 (function () {
   'use strict';
@@ -6,7 +6,7 @@
   var $ = function (s, e) { return (e || document).querySelector(s); }, $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
   var files = [], busy = 0, seq = 0, sent = '', drop = $('#drop'), input = $('#upI'), errB = $('#mkE'), pay = $('#pay'), req = $('#req'), agr = $('#agr');
   var val = function (n) { var r = $('input[name=' + n + ']:checked', form); return r ? r.value : ''; };
-  var packId = function () { return AH.packs[val('pack')] ? val('pack') : 'premium'; };
+  var PK = 'one', packId = function () { return PK; };   // 상품은 증명사진 1장 하나
 
   function err(m, el) { errB.textContent = m || ''; errB.hidden = !m; if (m) try { (el || errB).scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el && el.focus) el.focus({ preventScroll: true }); } catch (e) {} }
 
@@ -89,17 +89,14 @@
     var p = AH.packs[packId()], o = val('outfit') || 'suit', b = val('bg') || 'any';
     $('#sumB').style.setProperty('--b', BG[b] || BG.sky);
     var im = $('#sumV img'), src = '/assets/p/cut-' + who + (CUT[o] || 'a') + '.webp'; if (im && im.getAttribute('src') !== src) im.src = src;
-    $('#sumO').textContent = AH.outfits[o]; $('#sumG').textContent = AH.bgs[b]; $('#sumN').textContent = '완성 사진 ' + p.n + '장'; $('#sumF').textContent = files.length ? files.length + '장' : '아직 없어요';
+    $('#sumO').textContent = AH.outfits[o]; $('#sumG').textContent = AH.bgs[b]; $('#sumF').textContent = files.length ? files.length + '장' : '아직 없어요';
     $('#sumK').textContent = AH.skins[val('skin')] || AH.skins.natural; $('#sumT').textContent = AH.won(p.price); $('#sumD').textContent = AH.due() + '까지';
     pay.textContent = AH.won(p.price) + ' 결제하고 맡기기'; $$('[data-pay2]').forEach(function (x) { x.textContent = pay.textContent; });
-    var d = $('#dockP'); if (d) d.innerHTML = p.name + ' ' + p.n + '장<b>' + AH.won(p.price) + '</b>';
-    $('#nudge').hidden = packId() !== 'basic';
   }
   form.addEventListener('change', function (e) { if (e.target.name) { sent = ''; keep(); update(); } });
-  function keep() { AH.ls('ah:opt', JSON.stringify({ use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), pack: packId(), req: req.value.slice(0, 1000) })); }
+  function keep() { AH.ls('ah:opt', JSON.stringify({ use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.slice(0, 1000) })); }
   req.addEventListener('input', function () { sent = ''; keep(); });
   $$('[data-chip]').forEach(function (b) { b.addEventListener('click', function () { var v = req.value.replace(/\s+$/, ''), t = b.dataset.chip; if (v.indexOf(t) < 0) req.value = (v ? v + '\n' : '') + t; sent = ''; keep(); }); });
-  $('#nudgeB').addEventListener('click', function () { $('input[name=pack][value=premium]').checked = true; keep(); update(); });
 
   /* ---- 보내고 결제로 ---- */
   function veil(t, s) { var v = $('#veil'); v.hidden = !t; if (t) { $('#veilT').textContent = t; $('#veilS').textContent = s || ''; } }
@@ -130,7 +127,7 @@
 
   /* ---- 처음 상태: 앞 화면에서 고른 사진과 옵션 ---- */
   var q = new URLSearchParams(location.search), sv = {}; try { sv = JSON.parse(AH.ls('ah:opt') || '{}') || {}; } catch (e) {}
-  ['use', 'outfit', 'bg', 'skin', 'pack'].forEach(function (n) { var v = q.get(n) || sv[n], r = v && /^\w+$/.test(v) && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; });
+  ['use', 'outfit', 'bg', 'skin'].forEach(function (n) { var v = q.get(n) || sv[n], r = v && /^\w+$/.test(v) && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; });
   if (sv.req) req.value = sv.req;
   AH.get('draft').then(function (d) {
     if (d && d.files && d.files.length && Date.now() - d.at < 7 * 864e5) {

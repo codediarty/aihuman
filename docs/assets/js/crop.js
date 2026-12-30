@@ -1,4 +1,4 @@
-/* AI휴먼 규격 맞추기: 사진을 기기 안에서 자르고 크기와 용량을 맞춘다. 서버로 보내지 않는다 */
+/* 오늘증명 규격 맞추기: 사진을 기기 안에서 자르고 크기와 용량을 맞춘다. 서버로 보내지 않는다 */
 (function () {
   'use strict';
   var T = document.getElementById('tool'); if (!T) return;

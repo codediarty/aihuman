@@ -1,4 +1,4 @@
-/* AI휴먼: 결제하러 다녀오는 동안 사진과 고른 내용을 이 브라우저(IndexedDB)에 맡겨 둔다 */
+/* 오늘증명: 결제하러 다녀오는 동안 사진과 고른 내용을 이 브라우저(IndexedDB)에 맡겨 둔다 */
 (function () {
   'use strict';
   var DB = 'aihuman-photo', ST = 'kv', dbp = null, mem = {};
@@ -32,7 +32,7 @@
     shop: 'https://skkc.co.kr/shop_view?idx=',
     contact: 'contact@skkc.co.kr', buy: '&kaiec_buy=1',
     maxFiles: 5, maxBytes: 20 * 1048576, hours: 24,
-    packs: {"basic": {"name": "기본", "n": 5, "price": 9900, "idx": "274"}, "premium": {"name": "프리미엄", "n": 10, "price": 11900, "idx": "275"}},
+    packs: {"one": {"name": "증명사진", "n": 1, "price": 4900, "idx": "274"}},
     outfits: { suit: '정장', shirt: '셔츠·블라우스', knit: '니트', keep: '입은 옷 그대로', any: '알아서 골라 주세요' },
     bgs: { white: '흰색', sky: '하늘색', gray: '회색', cream: '크림', pink: '연분홍', any: '알아서 골라 주세요' },
     skins: { natural: '자연스럽게', raw: '원본 그대로', smooth: '매끈하게' },

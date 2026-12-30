@@ -1,4 +1,4 @@
-# AI휴먼 증명사진 사이트 만들기: python3 _src/build.py -> docs/
+# 오늘증명 사이트 만들기: python3 _src/build.py -> docs/
 import os, sys, json, re, shutil, hashlib, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import core
@@ -23,12 +23,11 @@ def add(path, title, desc, body, **k):
     idx = not k.get('noindex'); html_ = page(title, desc, path, body, **k)
     wr((path.strip('/') + '/index.html').lstrip('/'), html_); PAGES.append(dict(path=path, title=title, desc=desc, index=idx))
 LMK = json.loads(rd('lmk.json')); REV = json.loads(rd('reviews.json'))
-B, P = PACKS['basic'], PACKS['premium']
-add('/', f"AI 증명사진 {won(B['price'])} | 셀카로 만드는 사진관 증명사진, AI휴먼", f"휴대폰으로 찍은 사진 한 장으로 정장, 배경, 보정까지 끝낸 증명사진을 이메일로 보내 드려요. {B['n']}장 {won(B['price'])}, {P['n']}장 {won(P['price'])}. 늦어도 {HOURS}시간 안에, 닮지 않으면 다시 만들어 드려요.",
+add('/', '오늘증명 | AI 티 안 나는 증명사진 전문 서비스', f'AI 티 안 나는 증명사진 전문 서비스, 오늘증명. 휴대폰으로 찍은 사진 한 장으로 정장과 배경, 보정까지 끝낸 증명사진을 만들어 드려요. 1장 {PRICE}, 늦어도 {HOURS}시간 안에 이메일로 보내 드려요.',
     home.body(LMK, REV), ld=[ORG, WEB, SERVICE, {'@type': 'WebPage', '@id': SITE + '/#page', 'url': SITE + '/', 'name': 'AI 증명사진', 'isPartOf': {'@id': SITE + '/#web'}, 'about': {'@id': SITE + '/#service'}, 'primaryImageOfPage': SITE + '/assets/og/og.jpg', 'inLanguage': 'ko-KR', 'dateModified': PUB}, faq_ld(home.FAQ)],
-    js=('store', 'send', 'site', 'stage'), head_extra=home.FWD + '<link rel="preload" as="image" href="/assets/p/' + home.PJ['stage'][0]['p'] + '-b.webp" fetchpriority="high">')
-add('/make/', '사진 올리기 | AI휴먼 증명사진', '휴대폰 사진을 올리고 옷과 배경을 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
-add('/order/', '접수 확인 | AI휴먼 증명사진', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
+    js=('store', 'site', 'stage'), head_extra=home.FWD + '<link rel="preload" as="image" href="/assets/p/' + home.PJ['stage'][0]['p'] + '-b.webp" fetchpriority="high">')
+add('/make/', '사진 올리기 | 오늘증명', '휴대폰 사진을 올리고 옷과 배경을 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
+add('/order/', '접수 확인 | 오늘증명', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
 try:
     import site_pages; site_pages.build(add)
 except ImportError as e: print('pages 없음', e)
@@ -40,7 +39,7 @@ import old
 from core import header, footer, head, dock, icon, esc
 new_paths = {p['path'] for p in PAGES}
 n, moved = old.run(new_paths); print('옛 화면', n)
-wr('404.html', page('페이지를 찾을 수 없어요 | AI휴먼', '주소가 바뀌었거나 없는 페이지예요.', '/404.html', f'<div class="w nar" style="padding-top:110px;padding-bottom:140px;text-align:center"><h1>페이지를 찾을 수 없어요</h1><p class="lead" style="margin-top:16px">주소가 바뀌었거나 없는 페이지예요. 아래에서 이어서 찾아보세요.</p><div class="cta"><a class="btn btn-b" href="/">처음 화면으로</a><a class="btn btn-l" href="/size/">증명사진 사이즈 맞추기</a><a class="btn btn-l" href="/text/">AI 글 수정</a></div></div>', noindex=True, dockon=False))
+wr('404.html', page('페이지를 찾을 수 없어요 | 오늘증명', '주소가 바뀌었거나 없는 페이지예요.', '/404.html', f'<div class="w nar" style="padding-top:110px;padding-bottom:140px;text-align:center"><h1>페이지를 찾을 수 없어요</h1><p class="lead" style="margin-top:16px">주소가 바뀌었거나 없는 페이지예요. 아래에서 이어서 찾아보세요.</p><div class="cta"><a class="btn btn-b" href="/">처음 화면으로</a><a class="btn btn-l" href="/size/">증명사진 사이즈 맞추기</a><a class="btn btn-l" href="/text/">AI 글 수정</a></div></div>', noindex=True, dockon=False))
 IDX = [p for p in PAGES if p['index']]
 PR = lambda u: '1.0' if u == '/' else '0.9' if u in ('/price/', '/examples/', '/job-photo/', '/suit/', '/size/', '/passport/') else '0.8' if u.count('/') == 2 and u not in ('/terms/', '/privacy/', '/refund/', '/about/') else '0.6' if '/guide/' in u else '0.3'
 _P = [k + '-a' for k in home.ORDER]; imgs = {'/': _P[:6] + ['gw1', 'gm1'], '/examples/': _P + ['gw1', 'gw3', 'gw5', 'gm1', 'gm5', 'gm7']}
@@ -49,14 +48,14 @@ from email.utils import format_datetime
 from datetime import datetime, timezone, timedelta
 dt = format_datetime(datetime(*map(int, PUB.split('-')), 9, 0, tzinfo=timezone(timedelta(hours=9))))
 gd = [p for p in IDX if p['path'].startswith('/guide/') and p['path'] != '/guide/']
-wr('rss.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>AI휴먼 증명사진 가이드</title><link>{SITE}/guide/</link><description>증명사진 찍는 법, 규격, 옷차림, 파일 용량</description><language>ko</language><lastBuildDate>{dt}</lastBuildDate><atom:link href="{SITE}/rss.xml" rel="self" type="application/rss+xml"/>' + ''.join(f'<item><title>{esc(p["title"].split(" | ")[0])}</title><link>{SITE}{p["path"]}</link><guid isPermaLink="true">{SITE}{p["path"]}</guid><description>{esc(p["desc"])}</description><pubDate>{dt}</pubDate></item>' for p in gd) + '</channel></rss>\n')
+wr('rss.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>오늘증명 가이드</title><link>{SITE}/guide/</link><description>증명사진 찍는 법, 규격, 옷차림, 파일 용량</description><language>ko</language><lastBuildDate>{dt}</lastBuildDate><atom:link href="{SITE}/rss.xml" rel="self" type="application/rss+xml"/>' + ''.join(f'<item><title>{esc(p["title"].split(" | ")[0])}</title><link>{SITE}{p["path"]}</link><guid isPermaLink="true">{SITE}{p["path"]}</guid><description>{esc(p["desc"])}</description><pubDate>{dt}</pubDate></item>' for p in gd) + '</channel></rss>\n')
 ln = lambda L: '\n'.join(f'- [{p["title"].split(" | ")[0]}]({SITE}{p["path"]}): {p["desc"]}' for p in L)
 tools_ = ('/size/', '/passport/', '/driver-license/', '/resident-id/', '/qnet/', '/us-visa/', '/print/'); pol = ('/terms/', '/privacy/', '/refund/', '/about/', '/faq/')
-llms = f'''# AI휴먼 증명사진 (AIHuman)
+llms = f'''# 오늘증명 (AI 티 안 나는 증명사진 전문 서비스)
 
 > 휴대폰으로 찍은 사진으로 정장, 배경, 보정까지 끝낸 증명사진을 만들어 이메일로 보내 드리는 한국어 온라인 서비스. 생성형 AI로 만들고 사람이 원본과 비교해 확인합니다.
 
-- 가격: {B['name']} {B['n']}장 {won(B['price'])}, {P['name']} {P['n']}장 {won(P['price'])}. 만든 사진을 전부 제공하고 추가 비용이 없습니다.
+- 가격: 증명사진 1장 {PRICE}. 정장, 배경, 피부 보정이 들어 있고 추가 비용이 없습니다. 만들어 본 사진 가운데 가장 닮고 자연스러운 한 장을 사람이 골라 보냅니다.
 - 전달: 결제 확인 후 늦어도 {HOURS}시간 안에 이메일로 JPG 파일을 보냅니다.
 - 다시 만들기: 얼굴이 원본과 다르게 보이면 받은 날부터 7일 안에 1번.
 - 쓸 수 없는 곳: 여권, 주민등록증, 운전면허증 등 신분을 확인하는 사진. 이런 사진은 직접 찍은 원본의 크기만 맞추는 무료 도구를 제공합니다.
@@ -83,7 +82,7 @@ for p in IDX:
     m = re.sub(r'<(script|svg|nav|noscript)\b.*?</\1>', '', m, flags=re.S); m = re.sub(r'<(h[1-3])[^>]*>', '\n\n## ', m); m = re.sub(r'<(p|li|tr|summary|figcaption|dt|div)[^>]*>', '\n', m); m = re.sub(r'<(td|th|dd)[^>]*>', ' | ', m); t = _h.unescape(re.sub(r'<[^>]+>', '', m)); t = re.sub(r'[ \t]+', ' ', t); t = re.sub(r'\n\s*\n+', '\n', t).strip()
     full.append(f'\n---\n# {p["title"]}\nURL: {SITE}{p["path"]}\n\n{t}')
 wr('llms-full.txt', '\n'.join(full) + '\n')
-wr('site.webmanifest', json.dumps({'name': 'AI휴먼 증명사진', 'short_name': 'AI휴먼', 'start_url': '/', 'display': 'standalone', 'background_color': '#ffffff', 'theme_color': '#ffffff', 'lang': 'ko', 'icons': [{'src': '/assets/img/logo-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/assets/img/logo-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, ensure_ascii=False))
+wr('site.webmanifest', json.dumps({'name': '오늘증명', 'short_name': '오늘증명', 'start_url': '/', 'display': 'standalone', 'background_color': '#ffffff', 'theme_color': '#ffffff', 'lang': 'ko', 'icons': [{'src': '/assets/img/logo-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/assets/img/logo-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, ensure_ascii=False))
 json.dump(PAGES, open(os.path.join(HERE, 'pages.out.json'), 'w'), ensure_ascii=False, indent=0)
 # 내부 링크와 파일 점검
 bad = []

@@ -1,4 +1,4 @@
-/* AI휴먼: 결제하러 다녀오는 동안 사진과 고른 내용을 이 브라우저(IndexedDB)에 맡겨 둔다 */
+/* 오늘증명: 결제하러 다녀오는 동안 사진과 고른 내용을 이 브라우저(IndexedDB)에 맡겨 둔다 */
 (function () {
   'use strict';
   var DB = 'aihuman-photo', ST = 'kv', dbp = null, mem = {};

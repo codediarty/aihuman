@@ -1,9 +1,9 @@
-/* AI휴먼: 메뉴, 사진 올리기 단추, 전후 비교, 옷과 배경 바꾸기 */
+/* 오늘증명: 메뉴, 사진 올리기 단추, 전후 비교, 옷과 배경 바꾸기 */
 (function () {
   'use strict';
   var $ = function (s, e) { return (e || document).querySelector(s); }, $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
   var hd = $('#hd'), hb = $('#hb'), mn = $('#mnav'), dock = $('#dock'), calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function onScroll() { if (hd) hd.classList.toggle('on', scrollY > 8); if (dock) dock.classList.toggle('on', scrollY > 520); }
+  function onScroll() { if (hd) hd.classList.toggle('on', scrollY > 8); if (dock && !('keep' in dock.dataset)) dock.classList.toggle('on', scrollY > 520); }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   if (hb) {
     var menu = function (on) { mn.classList.toggle('on', on); hb.setAttribute('aria-expanded', on); hb.setAttribute('aria-label', on ? '메뉴 닫기' : '메뉴 열기'); document.body.style.overflow = on ? 'hidden' : ''; };

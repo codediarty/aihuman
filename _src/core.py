@@ -1,17 +1,18 @@
-# AI휴먼 증명사진 사이트: 공통 틀 (머리, 바닥, 메타, 구조화 데이터)
+# 오늘증명 사이트: 공통 틀 (머리, 바닥, 메타, 구조화 데이터)
 import json, html, re
 SITE = 'https://aihuman.ai.kr'
-NAME = 'AI휴먼'
+NAME = '오늘증명'
 CONTACT = 'contact@skkc.co.kr'
 NAVER = ['1686e779481bfe2661d8976c449366c443772467', 'b597b2039d80d7522426710a7f2292c2eb6a120e']
 BING = '6CFE39150A28BBBB4694B507E2E689C0'
 VER = '1'                       # build.py 가 파일 내용으로 다시 정한다
 PUB = '2026-12-30'
 BIZ = dict(corp='성균관컨설팅', ceo='이채연', no='272-32-01885', mail_no='제2026-경기송탄-0622', addr='경기도 수원시 장안구 서부로 2066 성균관대학교 브릿지팩토리(연구실)', zip='16419')
-# 가격과 장수는 여기 한 곳에서만 바꾼다 (서버 AiHuman.gs 의 AH_PACKS, 아임웹 상품 가격도 같이 바꿀 것)
-PACKS = {'basic': dict(name='기본', n=5, price=9900), 'premium': dict(name='프리미엄', n=10, price=11900)}
+# 상품은 증명사진 1장 하나다. 가격은 여기 한 곳에서만 바꾼다 (서버 AiHuman.gs 의 AH_PACKS, 아임웹 상품 가격도 같이 바꿀 것)
+PACKS = {'one': dict(name='증명사진', n=1, price=4900)}
 HOURS = 24
 def won(n): return f'{n:,}원'
+PRICE = won(PACKS['one']['price'])
 def esc(s): return html.escape(str(s), quote=True)
 
 _I = {
@@ -51,12 +52,12 @@ def head(title, desc, path, og='og', noindex=False, ld=None, typ='website', extr
     if path == '/':
         o += [f'<meta name="naver-site-verification" content="{n}">' for n in NAVER] + [f'<meta name="msvalidate.01" content="{BING}">']
     o += ['<meta name="theme-color" content="#ffffff">', '<meta name="format-detection" content="telephone=no">',
-          f'<meta property="og:type" content="{typ}">', '<meta property="og:site_name" content="AI휴먼">', '<meta property="og:locale" content="ko_KR">',
+          f'<meta property="og:type" content="{typ}">', '<meta property="og:site_name" content="오늘증명">', '<meta property="og:locale" content="ko_KR">',
           f'<meta property="og:title" content="{t}">', f'<meta property="og:description" content="{d}">', f'<meta property="og:url" content="{url}">',
           f'<meta property="og:image" content="{SITE}/assets/og/{og}.jpg">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
           '<meta name="twitter:card" content="summary_large_image">',
           '<link rel="icon" href="/favicon.ico" sizes="any">', '<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/logo-192.png">', '<link rel="apple-touch-icon" href="/assets/img/logo-192.png">', '<link rel="manifest" href="/site.webmanifest">',
-          '<link rel="alternate" type="application/rss+xml" title="AI휴먼 증명사진 가이드" href="/rss.xml">',
+          '<link rel="alternate" type="application/rss+xml" title="오늘증명 가이드" href="/rss.xml">',
           '<link rel="preload" href="/assets/fonts/ws.woff2" as="font" type="font/woff2" crossorigin>',
           f'<link rel="stylesheet" href="/assets/css/id.css?v={VER}">', extra]
     if ld: o.append('<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': ld}, ensure_ascii=False, separators=(',', ':')) + '</script>')
@@ -66,26 +67,26 @@ def head(title, desc, path, og='og', noindex=False, ld=None, typ='website', extr
 def header(path):
     nav = ''.join(f'<a href="{u}"' + (' aria-current="page"' if u == path else '') + f'>{t}</a>' for u, t in NAV)
     return f'''<a class="sr" href="#main">본문으로 바로 가기</a>
-<header class="hd" id="hd"><div class="w hd-in"><a class="logo" href="/" aria-label="AI휴먼 처음 화면"><img src="/assets/img/logo.png" width="542" height="120" alt="AI휴먼"></a><nav class="nav" aria-label="주 메뉴">{nav}</nav><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a><button class="hb" id="hb" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">{icon('menu',26)}</button></div>
+<header class="hd" id="hd"><div class="w hd-in"><a class="logo" href="/" aria-label="오늘증명 처음 화면"><img src="/assets/img/logo-today.png" width="446" height="120" alt="오늘증명"></a><nav class="nav" aria-label="주 메뉴">{nav}</nav><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a><button class="hb" id="hb" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">{icon('menu',26)}</button></div>
 <nav class="mnav" id="mnav" aria-label="모바일 메뉴">{nav}<a href="/faq/">자주 묻는 질문</a><a href="/order/">접수 확인</a></nav></header>'''
 
 def footer():
     cols = ''.join(f'<div><h2>{t}</h2><ul>' + ''.join(f'<li><a href="{u}">{n}</a></li>' for u, n in L) + '</ul></div>' for t, L in FOOT)
     b = BIZ
-    return f'''<footer class="ft"><div class="w"><div class="ft-t"><div><a class="logo" href="/"><img src="/assets/img/logo.png" width="542" height="120" alt="AI휴먼" loading="lazy"></a><p>AI가 만들고 사람이 확인하는 증명사진. 문의 <a class="lk" href="mailto:{CONTACT}">{CONTACT}</a></p></div>{cols}</div>
+    return f'''<footer class="ft"><div class="w"><div class="ft-t"><div><a class="logo" href="/"><img src="/assets/img/logo-today.png" width="446" height="120" alt="오늘증명" loading="lazy"></a><p>AI 티 안 나는 증명사진 전문 서비스. 문의 <a class="lk" href="mailto:{CONTACT}">{CONTACT}</a></p></div>{cols}</div>
 <div class="ft-b">상호 {b['corp']} | 대표 {b['ceo']} | 사업자등록번호 {b['no']} | 통신판매업 신고 {b['mail_no']}<br>주소 {b['addr']} ({b['zip']}) | 이메일 {CONTACT}<br>이 사이트의 예시는 고객 사진이 아니라 상업용으로 사용 허락을 받은 모델 사진(Adobe Stock)으로 만들었어요. 증명사진 결과물은 생성형 AI를 활용해 만들고 사람이 확인해요.</div></div></footer>'''
 
-def dock(home=False):
-    return f'''<div class="dock" id="dock"><p>증명사진 5장<b>{won(PACKS['basic']['price'])}</b></p><a class="btn btn-b" href="/make/" {'data-try' if home else 'data-up'}>{icon('up',20)}{'내 사진 미리보기' if home else '내 사진 올리기'}</a></div>'''
+def dock(keep=False):
+    return f'''<div class="dock{' on' if keep else ''}" id="dock"{' data-keep' if keep else ''}><p>증명사진 1장<b>{PRICE}</b></p><a class="btn btn-b" href="/make/" data-up>{icon('up',20)}내 사진 올리기</a></div>'''
 
 def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='website', js=('store', 'site'), dockon=True, head_extra=''):
     s = ''.join(f'<script src="/assets/js/{j}.js?v={VER}" defer></script>' for j in js)
     return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body{" class=has-dock" if dockon else ""}>\n' + header(path) + f'\n<main id="main">\n{body}\n</main>\n' + footer() + (dock(path == '/') if dockon else '') + '\n' + s + '\n</body>\n</html>\n'
 
-ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'AI휴먼', 'alternateName': ['AIHuman', '에이아이휴먼'], 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}
-WEB = {'@type': 'WebSite', '@id': SITE + '/#web', 'url': SITE + '/', 'name': 'AI휴먼', 'alternateName': 'AI휴먼 증명사진', 'inLanguage': 'ko-KR', 'publisher': {'@id': SITE + '/#org'}}
+ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': '오늘증명', 'alternateName': ['오늘 증명', 'AI휴먼', 'AIHuman'], 'slogan': 'AI 티 안 나는 증명사진 전문 서비스', 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}
+WEB = {'@type': 'WebSite', '@id': SITE + '/#web', 'url': SITE + '/', 'name': '오늘증명', 'alternateName': ['오늘증명 증명사진', 'aihuman.ai.kr'], 'inLanguage': 'ko-KR', 'publisher': {'@id': SITE + '/#org'}}
 def offers():
-    return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장", 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/?pack=' + k} for k, p in PACKS.items()]
+    return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장", 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/'} for k, p in PACKS.items()]
 SERVICE = {'@type': 'Service', '@id': SITE + '/#service', 'name': 'AI 증명사진 제작', 'serviceType': '증명사진 제작', 'provider': {'@id': SITE + '/#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'}, 'url': SITE + '/', 'description': '휴대폰으로 찍은 사진으로 정장, 배경, 보정까지 끝낸 증명사진을 만들어 이메일로 보내 드리는 온라인 제작 서비스', 'offers': offers()}
 def crumbs(items):
     return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (u, n) in enumerate(items)]}

@@ -1,7 +1,7 @@
 from core import *
 from home import faq_html
 import json
-H0 = ('/', 'AI휴먼')
+H0 = ('/', '오늘증명')
 def a(u, t): return f'<a href="{u}">{t}</a>'
 def ext(u, t): return f'<a href="{u}" rel="nofollow noopener" target="_blank">{t}</a>'
 def tbl(head, rows): return '<div class="tbw"><table><thead><tr>' + ''.join(f'<th scope="col">{h}</th>' for h in head) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join((f'<th scope="row">{c}</th>' if i == 0 else f'<td>{c}</td>') for i, c in enumerate(r)) + '</tr>' for r in rows) + '</tbody></table></div>'
@@ -14,7 +14,7 @@ def tool(specs):
     return f'''<div class="tool" id="tool"><div class="tl-v"><div class="pick" id="tP"><button type="button" class="btn btn-b xl" id="tB">{icon('up')}사진 고르기</button><p>사진은 이 기기 안에서만 처리하고 서버로 보내지 않아요.</p></div><div class="tl-c" id="tC" hidden><canvas id="tCv" aria-label="규격에 맞춰 자른 사진"></canvas><div class="gd" id="tG" aria-hidden="true"></div></div></div>
 <div class="tl-s">{sel}<div class="tl-r" id="tI"></div><div id="tS" hidden style="display:grid;gap:16px"><label class="ln">크기<input type="range" id="tZ" min="0" max="100" value="0" step="0.5"></label><label class="ln">기울기<input type="range" id="tR" min="-12" max="12" value="0" step="0.5"></label><p class="small" id="tM" role="status"></p><button type="button" class="btn btn-b xl full" id="tD">{icon('down')}사진 저장하기</button><button type="button" class="btn btn-l full" id="tN">다른 사진 고르기</button></div><p class="small">저장되는 파일: <span id="tO"></span></p><p class="err" id="tE" role="alert" hidden></p></div>
 <input type="file" id="tF" accept="image/*,.heic,.heif" hidden><script type="application/json" id="toolD">{json.dumps(specs, ensure_ascii=False)}</script></div>
-<div class="up" id="tU" hidden><img src="/assets/p/p01-as.webp" alt="" width="180" height="240"><div><b>이력서에 쓸 사진도 필요하세요?</b><p>휴대폰 사진 한 장으로 정장 증명사진을 만들어 드려요. {PACKS['basic']['n']}장 {won(PACKS['basic']['price'])}이에요.</p><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a></div></div>'''
+<div class="up" id="tU" hidden><img src="/assets/p/p01-as.webp" alt="" width="180" height="240"><div><b>이력서에 쓸 사진도 필요하세요?</b><p>휴대폰 사진 한 장으로 정장 증명사진을 만들어 드려요. 1장 {PRICE}이에요.</p><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a></div></div>'''
 REL = [('/size/', '증명사진 사이즈 맞추기', '3x4, 3.5x4.5, 5x7cm'), ('/passport/', '여권 사진', '머리 길이 3.2~3.6cm 안내선'), ('/driver-license/', '운전면허증 사진', '온라인 변경 신청용'), ('/resident-id/', '주민등록증 사진', '3.5x4.5cm'), ('/qnet/', '큐넷 사진', '200KB 이하 JPG'), ('/us-visa/', '미국 비자 사진', '600x600px, 240KB 이하'), ('/history-exam/', '한능검 사진', '354x472px JPG'), ('/korcham/', '컴활 사진', '400x500px, 1:1.25 비율'), ('/gosi/', '공무원 시험 사진', '3.5x4.5cm, 100dpi 이상'), ('/topik/', 'TOPIK 사진', '200KB 이하 JPG'), ('/print/', '4x6 인화 시트', '편의점과 사진관 인화용')]
 def tpage(add, path, name, title, desc, h1, lead, specs, body, qa, src=''):
     bc = [H0, ('/size/', '무료 규격 맞추기')] + ([] if path == '/size/' else [(path, name)])
@@ -33,7 +33,7 @@ def build(add):
         f'''{NOAI.format('여권 사진은 최근 6개월 안에 찍은 원본이어야 하고, 배경을 지우거나 얼굴을 보정한 사진은 받지 않아요. 이 도구는 자르기와 크기, 용량만 맞추고 사진 내용은 바꾸지 않아요.')}
 <h2>여권 사진 규격</h2>{tbl(['항목','기준'],[['크기','가로 3.5cm, 세로 4.5cm'],['머리 길이','정수리부터 턱까지 3.2~3.6cm'],['촬영 시기','신청일 전 6개월 이내'],['배경','무늬와 그림자가 없는 흰색'],['온라인 신청 파일','JPG, 413x531px 권장(가로 395~431, 세로 507~550), 500KB 이하'],['표정과 자세','입을 다물고 정면을 보며, 두 눈과 얼굴 윤곽이 모두 보이게']])}
 <h2>집에서 찍을 때</h2><ol><li>흰 벽에서 50cm쯤 떨어져 서서 그림자가 벽에 생기지 않게 하세요.</li><li>낮에 창문을 마주 보고 찍으세요. 얼굴 좌우 밝기가 같아야 해요.</li><li>흰옷은 배경과 섞이니 색이 있는 옷을 입으세요.</li><li>머리카락이 눈과 눈썹, 얼굴 윤곽을 가리지 않게 넘기세요.</li><li>필터와 인물 모드를 끄고 찍으세요.</li></ol><p>반려되는 이유는 {a('/guide/passport-reject/','여권 사진이 반려되는 이유')}에 정리했어요.</p>''',
-        [('여권 사진도 AI휴먼에 맡길 수 있나요?', '아니요. 여권 사진에는 합성하거나 AI로 만든 사진을 쓸 수 없어서 만들어 드리지 않아요. 이 페이지의 무료 도구로 직접 찍은 사진의 크기만 맞추세요.'), ('온라인 신청에서 사진 규격이 맞지 않다고 나와요.', '픽셀과 용량이 맞아도 배경 그림자, 얼굴 크기, 밝기 때문에 막힐 수 있어요. 얼굴 크기를 안내선에 맞추고, 그림자가 있으면 다시 찍어 주세요.'), ('안경을 써도 되나요?', '눈이 또렷하게 보이고 렌즈에 빛이 비치지 않으면 쓸 수 있어요. 색이 있는 렌즈는 안 돼요. 벗고 찍는 것이 가장 안전해요.')],
+        [('여권 사진도 오늘증명에 맡길 수 있나요?', '아니요. 여권 사진에는 합성하거나 AI로 만든 사진을 쓸 수 없어서 만들어 드리지 않아요. 이 페이지의 무료 도구로 직접 찍은 사진의 크기만 맞추세요.'), ('온라인 신청에서 사진 규격이 맞지 않다고 나와요.', '픽셀과 용량이 맞아도 배경 그림자, 얼굴 크기, 밝기 때문에 막힐 수 있어요. 얼굴 크기를 안내선에 맞추고, 그림자가 있으면 다시 찍어 주세요.'), ('안경을 써도 되나요?', '눈이 또렷하게 보이고 렌즈에 빛이 비치지 않으면 쓸 수 있어요. 색이 있는 렌즈는 안 돼요. 벗고 찍는 것이 가장 안전해요.')],
         f'기준은 {MOFA}의 사진 규정을 따라 정리했어요. 규정이 바뀔 수 있으니 신청 전에 확인하세요.')
     tpage(add, '/driver-license/', '운전면허증 사진 규격 맞추기', '운전면허증 사진 규격 맞추기 무료, 3.5x4.5cm', '운전면허증 재발급과 갱신에 쓰는 3.5x4.5cm 사진을 무료로 맞추세요. 2026년 6월 30일부터 온라인으로 사진을 바꿀 수 있어요.', '운전면허증 사진 규격 맞추기', '직접 찍은 사진을 3.5x4.5cm 크기와 500KB 이하 JPG로 맞춰 드려요.', [S('운전면허증 사진', [35, 45], [413, 531], 500, '<b>3.5x4.5cm, 413x531px, 500KB 이하 JPG</b><br>여권 사진과 같은 크기예요.', [32, 36], 4.5, '운전면허사진')],
         f'''<h2>이제 온라인으로도 사진을 바꿀 수 있어요</h2><p>2026년 6월 30일부터 운전면허증을 재발급할 때 안전운전 통합민원에서 사진까지 바꿔 신청할 수 있어요. 면허증은 고른 기관에 방문해서 받아요.</p>
@@ -43,7 +43,7 @@ def build(add):
         f'참고: {ext("https://www.korea.kr/news/policyNewsView.do?newsId=148968168","정책브리핑, 운전면허증 사진 온라인 변경 신청(2026.7.15.)")}')
     tpage(add, '/resident-id/', '주민등록증 사진 규격 맞추기', '주민등록증 사진 규격 맞추기 무료, AI 사진은 안 돼요', '주민등록증 사진은 6개월 안에 찍은 3.5x4.5cm 상반신 사진이어야 해요. 무료로 크기를 맞추고, AI 프로필 사진을 쓸 수 없는 이유를 확인하세요.', '주민등록증 사진 규격 맞추기', '직접 찍은 사진을 3.5x4.5cm로 맞춰 저장하세요. 인화하려면 4x6 시트를 쓰면 편해요.', [S('주민등록증 사진', [35, 45], [413, 531], 500, '<b>3.5x4.5cm, 413x531px</b><br>모자를 쓰지 않은 상반신 사진이어야 해요.', [32, 36], 4.5, '주민등록증사진')],
         f'''<h2>주민등록증 사진 기준</h2>{tbl(['항목','기준'],[['크기','가로 3.5cm, 세로 4.5cm'],['촬영 시기','6개월 이내'],['모습','모자 등을 쓰지 않은 상반신'],['받지 않는 사진','AI 프로필 사진처럼 변형되어 본인 확인이 어려운 사진']])}
-{NOAI.format('행정안전부는 AI 프로필 사진을 주민등록증 사진으로 쓸 수 없다고 안내하고 있어요. AI휴먼이 만드는 증명사진도 마찬가지예요.')}
+{NOAI.format('행정안전부는 AI 프로필 사진을 주민등록증 사진으로 쓸 수 없다고 안내하고 있어요. 오늘증명이 만드는 증명사진도 마찬가지예요.')}
 <h2>인화해서 가져가려면</h2><p>주민센터에 사진을 가져가야 한다면 {a('/print/','4x6 인화 시트')}로 여러 장을 한 장에 배치한 뒤 사진관이나 편의점에서 인화하세요. 가위로 재단선을 따라 자르면 돼요.</p>''',
         [('이력서 사진을 주민등록증에 써도 되나요?', '6개월 안에 찍은 원본이고 크기가 맞으면 쓸 수 있어요. 옷이나 얼굴을 합성한 사진은 안 돼요.'), ('사진이 거절되면 어떻게 하나요?', '담당자가 본인 확인이 어렵다고 보면 보완을 요구할 수 있어요. 보정하지 않은 사진을 새로 준비하세요.')],
         f'참고: {ext("https://www.korea.kr/news/policyNewsView.do?newsId=148918984","정책브리핑, AI프로필 사진, 주민등록증에 사용할 수 없어(2023.8.14.)")}')

@@ -2,7 +2,7 @@
 import os, re, subprocess, io, tarfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = ROOT + '/docs'; TAG = 'text-site-20261222'
 MOVE = {'/': '/text/', '/faq/': '/text/faq/', '/about/': '/text/about/', '/terms/': '/text/terms/', '/privacy/': '/text/privacy/', '/guide/': '/text/guide/'}
-BAR = '<div style="background:#1560FF;color:#fff;font:600 15px/1.5 Pretendard,-apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;text-align:center;padding:11px 16px;word-break:keep-all">여기는 AI휴먼의 AI 글 수정 서비스예요. <a href="https://aihuman.ai.kr/" style="color:#fff;text-decoration:underline;text-underline-offset:3px">새로 문을 연 AI휴먼 증명사진 보러 가기</a></div>'
+BAR = '<div style="background:#1560FF;color:#fff;font:600 15px/1.5 Pretendard,-apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;text-align:center;padding:11px 16px;word-break:keep-all">여기는 AI휴먼의 AI 글 수정 서비스예요. <a href="https://aihuman.ai.kr/" style="color:#fff;text-decoration:underline;text-underline-offset:3px">새로 문을 연 증명사진 서비스, 오늘증명 보러 가기</a></div>'
 def link(m):
     q, u = m.group(1), m.group(2); base = u.split('#')[0].split('?')[0]
     return f'href={q}{MOVE[base]}{u[len(base):]}{q}' if base in MOVE else m.group(0)
