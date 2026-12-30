@@ -73,14 +73,14 @@ def footer():
     cols = ''.join(f'<div><h2>{t}</h2><ul>' + ''.join(f'<li><a href="{u}">{n}</a></li>' for u, n in L) + '</ul></div>' for t, L in FOOT)
     b = BIZ
     return f'''<footer class="ft"><div class="w"><div class="ft-t"><div><a class="logo" href="/"><img src="/assets/img/logo.png" width="542" height="120" alt="AI휴먼" loading="lazy"></a><p>AI가 만들고 사람이 확인하는 증명사진. 문의 <a class="lk" href="mailto:{CONTACT}">{CONTACT}</a></p></div>{cols}</div>
-<div class="ft-b">상호 {b['corp']} | 대표 {b['ceo']} | 사업자등록번호 {b['no']} | 통신판매업 신고 {b['mail_no']}<br>주소 {b['addr']} ({b['zip']}) | 이메일 {CONTACT}<br>이 사이트의 예시 사진 속 인물은 모두 생성형 AI로 만든 가상 인물이며, 결과물도 생성형 AI를 활용해 만들어요.</div></div></footer>'''
+<div class="ft-b">상호 {b['corp']} | 대표 {b['ceo']} | 사업자등록번호 {b['no']} | 통신판매업 신고 {b['mail_no']}<br>주소 {b['addr']} ({b['zip']}) | 이메일 {CONTACT}<br>이 사이트의 예시는 고객 사진이 아니라 상업용으로 사용 허락을 받은 모델 사진(Adobe Stock)으로 만들었어요. 증명사진 결과물은 생성형 AI를 활용해 만들고 사람이 확인해요.</div></div></footer>'''
 
-def dock():
-    return f'''<div class="dock" id="dock"><p>증명사진 5장<b>{won(PACKS['basic']['price'])}</b></p><a class="btn btn-b" href="/make/" data-up>{icon('up',20)}내 사진 올리기</a></div>'''
+def dock(home=False):
+    return f'''<div class="dock" id="dock"><p>증명사진 5장<b>{won(PACKS['basic']['price'])}</b></p><a class="btn btn-b" href="/make/" {'data-try' if home else 'data-up'}>{icon('up',20)}{'내 사진 미리보기' if home else '내 사진 올리기'}</a></div>'''
 
 def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='website', js=('store', 'site'), dockon=True, head_extra=''):
     s = ''.join(f'<script src="/assets/js/{j}.js?v={VER}" defer></script>' for j in js)
-    return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body{" class=has-dock" if dockon else ""}>\n' + header(path) + f'\n<main id="main">\n{body}\n</main>\n' + footer() + (dock() if dockon else '') + '\n' + s + '\n</body>\n</html>\n'
+    return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body{" class=has-dock" if dockon else ""}>\n' + header(path) + f'\n<main id="main">\n{body}\n</main>\n' + footer() + (dock(path == '/') if dockon else '') + '\n' + s + '\n</body>\n</html>\n'
 
 ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'AI휴먼', 'alternateName': ['AIHuman', '에이아이휴먼'], 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}
 WEB = {'@type': 'WebSite', '@id': SITE + '/#web', 'url': SITE + '/', 'name': 'AI휴먼', 'alternateName': 'AI휴먼 증명사진', 'inLanguage': 'ko-KR', 'publisher': {'@id': SITE + '/#org'}}

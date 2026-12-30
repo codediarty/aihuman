@@ -74,11 +74,11 @@
     var g = 'w', o = 'a', bg = 'sky', rt = '1', v = $('.sty-v', sty), OUT = { a: 'suit', s: 'shirt', k: 'knit' }, SK = { 0: 'raw', 1: 'natural', 2: 'smooth' };
     var layer = function (id, src, cls) {
       var im = v.querySelector('img[data-k="' + id + '"]');
-      if (!im) { im = new Image(510, 680); im.dataset.k = id; im.alt = cls ? '' : '고른 옷과 배경으로 만든 증명사진'; if (cls) im.className = cls; im.src = src; v.appendChild(im); }
+      if (!im) { im = new Image(600, 800); im.dataset.k = id; im.alt = cls ? '' : '고른 옷과 배경으로 만든 증명사진'; if (cls) im.className = cls; im.src = src; v.appendChild(im); }
       return im;
     };
     var paint = function () {
-      var id = (g === 'w' ? 'w24' : 'm26') + o, L = [layer(id, '/assets/p/cut-' + id + '.webp', '')], tag = id + bg + rt;
+      var id = g + o, L = [layer(id, '/assets/p/cut-' + id + '.webp', '')], tag = id + bg + rt;
       if (rt !== '0') L.push(layer('rt' + rt + '-' + id, '/assets/p/rt' + rt + '-' + id + '.webp', 'rt'));
       v.dataset.now = tag;
       Promise.all(L.map(function (x) { return x.complete ? 1 : new Promise(function (r) { x.onload = x.onerror = r; }); })).then(function () { if (v.dataset.now === tag) $$('img', v).forEach(function (x) { x.classList.toggle('on', L.indexOf(x) >= 0); }); });

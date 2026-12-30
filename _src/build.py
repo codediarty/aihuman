@@ -10,7 +10,7 @@ def wr(p, s):
     open(f, 'w', encoding='utf-8').write(s)
 PRODUCTS = json.loads(rd('products.json'))      # 아임웹 상품 번호 {"basic": "", "premium": ""}
 packs_js = {k: dict(v, idx=PRODUCTS.get(k, '')) for k, v in PACKS.items()}
-JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop')}
+JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'stage')}
 JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
 CSS = rd('css/site.css')
 core.VER = hashlib.md5((CSS + ''.join(JS.values())).encode()).hexdigest()[:8]
@@ -26,7 +26,7 @@ LMK = json.loads(rd('lmk.json')); REV = json.loads(rd('reviews.json'))
 B, P = PACKS['basic'], PACKS['premium']
 add('/', f"AI 증명사진 {won(B['price'])} | 셀카로 만드는 사진관 증명사진, AI휴먼", f"휴대폰으로 찍은 사진 한 장으로 정장, 배경, 보정까지 끝낸 증명사진을 이메일로 보내 드려요. {B['n']}장 {won(B['price'])}, {P['n']}장 {won(P['price'])}. 늦어도 {HOURS}시간 안에, 닮지 않으면 다시 만들어 드려요.",
     home.body(LMK, REV), ld=[ORG, WEB, SERVICE, {'@type': 'WebPage', '@id': SITE + '/#page', 'url': SITE + '/', 'name': 'AI 증명사진', 'isPartOf': {'@id': SITE + '/#web'}, 'about': {'@id': SITE + '/#service'}, 'primaryImageOfPage': SITE + '/assets/og/og.jpg', 'inLanguage': 'ko-KR', 'dateModified': PUB}, faq_ld(home.FAQ)],
-    head_extra=home.FWD + '<link rel="preload" as="image" href="/assets/p/m26-a.webp" fetchpriority="high">')
+    js=('store', 'send', 'site', 'stage'), head_extra=home.FWD + '<link rel="preload" as="image" href="/assets/p/' + home.PJ['stage'][0]['p'] + '-b.webp" fetchpriority="high">')
 add('/make/', '사진 올리기 | AI휴먼 증명사진', '휴대폰 사진을 올리고 옷과 배경을 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
 add('/order/', '접수 확인 | AI휴먼 증명사진', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
 try:
@@ -43,7 +43,7 @@ n, moved = old.run(new_paths); print('옛 화면', n)
 wr('404.html', page('페이지를 찾을 수 없어요 | AI휴먼', '주소가 바뀌었거나 없는 페이지예요.', '/404.html', f'<div class="w nar" style="padding-top:110px;padding-bottom:140px;text-align:center"><h1>페이지를 찾을 수 없어요</h1><p class="lead" style="margin-top:16px">주소가 바뀌었거나 없는 페이지예요. 아래에서 이어서 찾아보세요.</p><div class="cta"><a class="btn btn-b" href="/">처음 화면으로</a><a class="btn btn-l" href="/size/">증명사진 사이즈 맞추기</a><a class="btn btn-l" href="/text/">AI 글 수정</a></div></div>', noindex=True, dockon=False))
 IDX = [p for p in PAGES if p['index']]
 PR = lambda u: '1.0' if u == '/' else '0.9' if u in ('/price/', '/examples/', '/job-photo/', '/suit/', '/size/', '/passport/') else '0.8' if u.count('/') == 2 and u not in ('/terms/', '/privacy/', '/refund/', '/about/') else '0.6' if '/guide/' in u else '0.3'
-imgs = {'/': ['m26-a', 'w24-a', 'w36-a', 'm45-a', 'w29-a', 'm33-a'], '/examples/': ['m26-a', 'w24-a', 'w36-a', 'm45-a', 'w29-a', 'm33-a', 'w56-a', 'm63-a']}
+_P = [k + '-a' for k in home.ORDER]; imgs = {'/': _P[:6] + ['gw1', 'gm1'], '/examples/': _P + ['gw1', 'gw3', 'gw5', 'gm1', 'gm5', 'gm7']}
 wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(f'<url><loc>{SITE}{p["path"]}</loc><lastmod>{PUB}</lastmod><priority>{PR(p["path"])}</priority>' + ''.join(f'<image:image><image:loc>{SITE}/assets/p/{i}.webp</image:loc></image:image>' for i in imgs.get(p['path'], [])) + '</url>' for p in IDX) + '\n</urlset>\n')
 from email.utils import format_datetime
 from datetime import datetime, timezone, timedelta

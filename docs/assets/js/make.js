@@ -81,9 +81,9 @@
   addEventListener('paste', function (e) { var fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) add(fs); });
 
   /* ---- 고르기 ---- */
-  var who = AH.ls('ah:who') === 'm26' ? 'm26' : 'w24';
-  function whoT() { $('#sumX').textContent = who === 'w24' ? '남성 예시로 보기' : '여성 예시로 보기'; }
-  $('#sumX').addEventListener('click', function () { who = who === 'w24' ? 'm26' : 'w24'; AH.ls('ah:who', who); whoT(); update(); }); whoT();
+  var who = AH.ls('ah:who') === 'm' ? 'm' : 'w';
+  function whoT() { $('#sumX').textContent = who === 'w' ? '남성 예시로 보기' : '여성 예시로 보기'; }
+  $('#sumX').addEventListener('click', function () { who = who === 'w' ? 'm' : 'w'; AH.ls('ah:who', who); whoT(); update(); }); whoT();
   var BG = { white: '#FFFFFF', sky: '#BBD7F0', gray: '#C9CFD9', cream: '#EADFCE', pink: '#F1D3D5', any: '#BBD7F0' }, CUT = { suit: 'a', shirt: 's', knit: 'k', keep: 'a', any: 'a' };
   function update() {
     var p = AH.packs[packId()], o = val('outfit') || 'suit', b = val('bg') || 'any';
