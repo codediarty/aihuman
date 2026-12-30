@@ -11,6 +11,7 @@ def wr(p, s):
 PRODUCTS = json.loads(rd('products.json'))      # 아임웹 상품 번호 {"basic": "", "premium": ""}
 packs_js = {k: dict(v, idx=PRODUCTS.get(k, '')) for k, v in PACKS.items()}
 JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'line')}
+JS['line'] = JS['line'].replace('__WARP__', json.dumps(json.loads(rd('warp.json')), separators=(',', ':')))   # 얼굴 자리를 맞추는 격자 (morph.py)
 JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
 CSS = rd('css/site.css')
 core.VER = hashlib.md5((CSS + ''.join(JS.values())).encode()).hexdigest()[:8]

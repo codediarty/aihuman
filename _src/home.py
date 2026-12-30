@@ -32,7 +32,7 @@ def line():
             if (i + 1) % 4 == 0 and i + 1 < len(ORDER) - 1: seq.append(None)
         seq.append(None)
     up = lambda inner: f'<a href="/make/" data-up tabindex="-1">{inner}</a>'
-    card = lambda x: f'<li><div class="f"></div><div class="b">{img(x[0] + "-bm", "", 480, 640, lazy=False)}</div><div class="a">{img(x[1], "", 480, 640, lazy=False)}</div></li>' if x else f'<li class="me"><div class="f"></div><div class="b">{up(icon("up", 42, 2.2) + "<b>다음은<br>내 차례</b>")}</div><div class="a">{up(f"<b>내 증명사진</b><strong>{PRICE}</strong><span>내 사진 올리기</span>")}</div></li>'
+    card = lambda x: f'<li data-p="{x[0]}"><div class="f"></div><div class="b">{img(x[0] + "-bm", "", 480, 640, lazy=False)}</div><div class="a">{img(x[1], "", 480, 640, lazy=False)}</div></li>' if x else f'<li class="me"><div class="f"></div><div class="b">{up(icon("up", 42, 2.2) + "<b>다음은<br>내 차례</b>")}</div><div class="a">{up(f"<b>내 증명사진</b><strong>{PRICE}</strong><span>내 사진 올리기</span>")}</div></li>'
     n = len(seq); k = n + 1
     li = [card(x) for x in seq * 3]; li[k] = li[k].replace('<li', '<li data-c', 1)
     return f'''<div class="line" id="line" data-n="{n}" data-k="{k}" role="group" aria-label="폰으로 찍은 사진이 가운데에서 증명사진으로 바뀌는 예시"><ul class="ln-t" aria-hidden="true" style="--k:{k}">{''.join(li)}</ul><p class="ln-c" aria-hidden="true"><span>폰으로 찍은 사진</span><span>오늘증명</span></p></div>'''

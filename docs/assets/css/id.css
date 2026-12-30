@@ -79,7 +79,8 @@ br.br-p{display:none}
 .ln-t .b,.ln-t .a{position:absolute;inset:0;overflow:hidden;border-radius:22px;background:var(--gray)}
 .ln-t .a{border-radius:2px;background:#fff;visibility:hidden}
 .ln-t .done .a{visibility:visible}
-.ln-t .end .b{visibility:hidden}
+.ln-t .end .b,.ln-t .mx .a{visibility:hidden}
+.ln-t .mx-c{position:absolute;inset:0;display:block;width:100%;height:100%}
 .ln-t img{width:100%;height:100%;object-fit:cover}
 .ln-c{position:absolute;left:50%;bottom:0;display:grid;transform:translateX(-50%);font-size:19px;font-weight:700;line-height:1.5;letter-spacing:-.03em;text-align:center;white-space:nowrap}
 .ln-c span{grid-area:1/1;transition:opacity .45s;color:var(--ink2)}
