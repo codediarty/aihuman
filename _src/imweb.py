@@ -10,8 +10,8 @@ def one(k):
     steps = [('사진 올리기', f'<a href="{u}" style="color:{BLUE};font-weight:700;">AI휴먼(aihuman.ai.kr)</a>에서 얼굴이 보이는 휴대폰 사진을 1~5장 올리고 옷과 배경, 받을 이메일을 골라요.'), ('결제하기', '이 화면에서 결제하면 자동으로 AI휴먼으로 돌아가 접수가 끝나요.'), ('이메일로 받기', f'결제가 확인된 뒤 늦어도 {HOURS}시간 안에 완성 사진 {n}장을 이메일로 보내 드려요.')]
     st = ''.join(f'<li style="margin:0 0 10px;padding:16px 20px;background:{MIST};border-radius:14px;list-style:none;"><b style="display:block;font-size:17px;color:{INK};">{i+1}. {a}</b><span style="font-size:16px;line-height:1.7;color:{INK2};">{b}</span></li>' for i, (a, b) in enumerate(steps))
     notes = [('받는 사진', f'세로 3:4 비율의 JPG 파일 {n}장. 고르지 않고 전부 보내 드려요.' + (' 고른 모습을 중심으로 옷 2가지, 배경 3가지 이상을 섞어 만들어요.' if k == 'premium' else ' 고른 옷과 배경으로 표정과 구도를 조금씩 다르게 만들어요.')),
-             ('다시 만들기', '받은 날부터 7일 안에 1번 무료예요. 받은 메일에 답장으로 알려 주세요.'),
-             ('환불', f'제작을 시작하기 전에는 전액, 시작한 뒤 받기 전에는 결제 금액의 50%를 돌려드려요. {HOURS}시간 안에 보내지 못하면 전액 환불해 드려요. 고객 사진으로 하나씩 만드는 용역이라 결과물을 받은 뒤에는 환불되지 않아요(<a href="{SITE}/refund/" style="color:{INK2};">환불 정책</a>).'),
+             ('다시 만들기', '얼굴이 원본과 다르게 보이면 받은 날부터 7일 안에 받은 메일에 답장으로 알려 주세요. 1번 다시 만들어 드려요.'),
+             ('환불', f'제작을 시작하기 전에는 전액, 시작한 뒤 받기 전에는 결제 금액의 50%를 돌려드려요. 고객 사진으로 하나씩 만드는 용역이라 결과물을 받은 뒤에는 환불되지 않아요(<a href="{SITE}/refund/" style="color:{INK2};">환불 정책</a>).'),
              ('쓸 수 없는 곳', '여권, 주민등록증, 운전면허증처럼 신분을 확인하는 사진에는 쓸 수 없어요. 채용공고에 AI 사진 제한이 있는지도 확인해 주세요.'),
              ('AI 사용 안내', '결과물은 생성형 AI로 만들고 사람이 확인한 이미지예요. 예시는 고객 사진이 아니라 사용 허락을 받은 모델 사진으로 만들었어요.'),
              ('사진 보호', f'보내 주신 사진은 제작에만 쓰고 결과물을 보낸 뒤 7일이 지나면 지워요(<a href="{SITE}/privacy/" style="color:{INK2};">개인정보처리방침</a>).')]
@@ -22,9 +22,9 @@ def one(k):
         f'<p style="margin:0 0 10px;">정장과 배경, 피부 보정까지 끝낸 증명사진 <b style="color:{INK};">{n}장을 전부</b> 이메일로 받는 상품이에요. 이력서, 사원증, 학생증, 프로필에 쓸 수 있어요.</p>'
         f'<p style="margin:18px 0 0;padding:16px 20px;border:1px solid #CBD4E3;border-radius:14px;">아직 사진을 올리지 않았다면 <a href="{u}" style="color:{BLUE};font-weight:700;">AI휴먼에서 사진부터 올려 주세요</a>. 결제를 먼저 했다면 <a href="{SITE}/order/" style="color:{BLUE};font-weight:700;">접수 화면</a>에서 주문번호와 함께 사진을 보내면 돼요.</p>'
         + h('이렇게 진행돼요') + f'<ol style="margin:0;padding:0;">{st}</ol>' + h('꼭 확인해 주세요') + f'<ul style="margin:0;padding-left:20px;font-size:16px;">{nt}</ul><p style="margin:26px 0 0;font-size:14px;color:{MUTE};">문의 {CONTACT}</p></div>')
-    return dict(name=f'[AI휴먼] AI 증명사진 {n}장', price=p['price'], summary=f'AI휴먼 증명사진 | {n}장 전부 제공 {pr} | 정장, 배경, 피부 보정 포함 | 결제 후 늦어도 {HOURS}시간 안에 이메일로 | 7일 안에 1번 무료 재제작',
+    return dict(name=f'[AI휴먼] AI 증명사진 {n}장', price=p['price'], summary=f'AI휴먼 증명사진 | {n}장 전부 제공 {pr} | 정장, 배경, 피부 보정 포함 | 결제 후 늦어도 {HOURS}시간 안에 이메일로 | 닮지 않으면 다시 제작',
         seo_title=f'AI 증명사진 {n}장 {pr} | AI휴먼', seo_desc=f'휴대폰 사진으로 정장, 배경, 보정까지 끝낸 증명사진 {n}장을 이메일로 보내 드려요. 늦어도 {HOURS}시간 안에, 닮지 않으면 다시 만들어 드려요.', seo_key='AI 증명사진, 증명사진, 취업사진, 이력서 사진, 증명사진 정장 합성', html=body)
-VERI = '1230'
+VERI = '1230b'
 RET = '''<script>
 /* AI휴먼(aihuman.ai.kr): AI휴먼 증명사진 상품을 결제하면 결제 완료 화면에서 AI휴먼 접수 화면(/order/)으로 돌려보낸다. 다른 상품 결제에는 아무 일도 하지 않는다. 2026.12.30 추가 */
 (function () {
