@@ -198,8 +198,8 @@ br.br-p{display:none}
 .lvs b{font-size:18.5px}
 .lvs em{margin-top:4px;font-size:15px;line-height:1.5;color:var(--ink2)}
 .lvs button[aria-pressed=true] i,.lvs button[aria-pressed=true] b{color:var(--blue-d)}
-.sw{display:flex;flex-wrap:wrap;gap:8px}
-.sw button{display:grid;justify-items:center;gap:7px;width:94px;padding:11px 4px 12px;border:1px solid var(--line2);border-radius:12px;background:#fff;font-size:15.5px;font-weight:600;line-height:1.35}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:502px}
+.sw button{display:grid;justify-items:center;gap:7px;padding:11px 2px 12px;border:1px solid var(--line2);border-radius:12px;background:#fff;font-size:15.5px;font-weight:600;line-height:1.35}
 .sw button i{width:48px;height:48px;border-radius:50%;border:1px solid rgba(16,30,66,.14);background:var(--c)}
 .sty-o button[aria-pressed=true],.lvs button[aria-pressed=true],.sw button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .sty-o button[aria-pressed=true],.sw button[aria-pressed=true]{color:var(--blue-d)}
