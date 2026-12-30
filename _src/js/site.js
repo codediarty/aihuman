@@ -85,7 +85,7 @@
       $('#styGo').href = '/make/?outfit=' + OUT[o] + '&bg=' + bg + '&skin=' + SK[rt];
     };
     group($$('[data-o]', sty), function (b) { o = b.dataset.o; paint(); });
-    group($$('[data-b]', sty), function (b) { bg = b.dataset.b; v.style.setProperty('--b', b.dataset.c); paint(); });
+    group($$('[data-b]', sty), function (b) { bg = b.dataset.b; v.style.setProperty('--b', b.dataset.c); $('#style').style.setProperty('--b', b.dataset.c); paint(); });   // 구역 전체가 고른 배경지 색이 된다
     group($$('[data-r]', sty), function (b) { rt = b.dataset.r; paint(); });
     group($$('[data-g]', sty), function (b) { g = b.dataset.g; $$('[data-o] img', sty).forEach(function (i) { i.src = i.dataset[g]; }); paint(); });
   }

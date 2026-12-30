@@ -10,7 +10,7 @@ def wr(p, s):
     open(f, 'w', encoding='utf-8').write(s)
 PRODUCTS = json.loads(rd('products.json'))      # 아임웹 상품 번호 {"basic": "", "premium": ""}
 packs_js = {k: dict(v, idx=PRODUCTS.get(k, '')) for k, v in PACKS.items()}
-JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'stage')}
+JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'line')}
 JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
 CSS = rd('css/site.css')
 core.VER = hashlib.md5((CSS + ''.join(JS.values())).encode()).hexdigest()[:8]
@@ -25,7 +25,7 @@ def add(path, title, desc, body, **k):
 LMK = json.loads(rd('lmk.json')); REV = json.loads(rd('reviews.json'))
 add('/', '오늘증명 | AI 티 안 나는 증명사진 전문 서비스', f'AI 티 안 나는 증명사진 전문 서비스, 오늘증명. 휴대폰으로 찍은 사진 한 장으로 정장과 배경, 보정까지 끝낸 증명사진을 만들어 드려요. 1장 {PRICE}, 늦어도 {HOURS}시간 안에 이메일로 보내 드려요.',
     home.body(LMK, REV), ld=[ORG, WEB, SERVICE, {'@type': 'WebPage', '@id': SITE + '/#page', 'url': SITE + '/', 'name': 'AI 증명사진', 'isPartOf': {'@id': SITE + '/#web'}, 'about': {'@id': SITE + '/#service'}, 'primaryImageOfPage': SITE + '/assets/og/og.jpg', 'inLanguage': 'ko-KR', 'dateModified': PUB}, faq_ld(home.FAQ)],
-    js=('store', 'site', 'stage'), head_extra=home.FWD + '<link rel="preload" as="image" href="/assets/p/' + home.PJ['stage'][0]['p'] + '-b.webp" fetchpriority="high">')
+    js=('store', 'site', 'line'), head_extra=home.FWD + ''.join(f'<link rel="preload" as="image" href="/assets/p/{n}.webp">' for n in (home.ORDER[0] + '-bm', home.ORDER[0] + '-am')))
 add('/make/', '사진 올리기 | 오늘증명', '휴대폰 사진을 올리고 옷과 배경을 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
 add('/order/', '접수 확인 | 오늘증명', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
 try:
