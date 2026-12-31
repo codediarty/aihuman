@@ -46,7 +46,7 @@ wr('404.html', page('페이지를 찾을 수 없어요 | 오늘증명', '주소�
 IDX = [p for p in PAGES if p['index']]
 PR = lambda u: '1.0' if u == '/' else '0.9' if u in ('/price/', '/examples/', '/job-photo/', '/suit/', '/size/', '/passport/') else '0.8' if u.count('/') == 2 and u not in ('/terms/', '/privacy/', '/refund/', '/about/') else '0.6' if '/guide/' in u else '0.3'
 _P = [k + '-a' for k in home.ORDER]; imgs = {'/': _P[:6] + ['gw1', 'gm1'], '/examples/': _P + ['gw1', 'gw3', 'gw5', 'gm1', 'gm5', 'gm7']}
-wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(f'<url><loc>{SITE}{p["path"]}</loc><lastmod>{PUB}</lastmod><priority>{PR(p["path"])}</priority>' + ''.join(f'<image:image><image:loc>{SITE}/assets/p/{i}.webp</image:loc></image:image>' for i in imgs.get(p['path'], [])) + '</url>' for p in IDX) + '\n</urlset>\n')
+wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(f'<url><loc>{SITE}{p["path"]}</loc><lastmod>{home.PJ.get("updated", PUB) if p["path"] in ("/", "/examples/") else PUB}</lastmod><priority>{PR(p["path"])}</priority>' + ''.join(f'<image:image><image:loc>{SITE}/assets/p/{i}.webp</image:loc></image:image>' for i in imgs.get(p['path'], [])) + '</url>' for p in IDX) + '\n</urlset>\n')
 from email.utils import format_datetime
 from datetime import datetime, timezone, timedelta
 dt = format_datetime(datetime(*map(int, PUB.split('-')), 9, 0, tzinfo=timezone(timedelta(hours=9))))
