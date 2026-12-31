@@ -5,6 +5,25 @@ PJ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe
 PEOPLE = {k: (v['who'], v['scene'], v['changed'], v['kept']) for k, v in PJ['people'].items()}
 ORDER = list(PEOPLE)
 LOOK = {x['p']: [n for n, _ in x['r']] for x in PJ['stage']}      # 사람마다 만들어 둔 모습들
+_V = PJ['people']; NEW = sorted(ORDER, key=lambda k: _V[k].get('added', ''), reverse=True)      # 최근에 더한 사람부터
+ALT = {k: (LOOK[k][1] if LOOK.get(k) else k + '-tm' if _V[k].get('tint') else None) for k in ORDER}      # 완성본과 얼굴 자리가 똑같고 배경만 다른 모습 (첫 화면 전환용)
+def casual(k):      # 옷과 배경까지 바꾼 모습들. 앞에 있는 것부터 쓴다
+    return [f'{k}-l{i}m' for i, _ in enumerate(_V[k].get('looks', []), 1)] + ([k + '-tm'] if _V[k].get('tint') else []) + ([LOOK[k][i] for i in (2, 3, 1) if i < len(LOOK[k])] if LOOK.get(k) else []) + [k + '-am']
+def first(*names):      # 앞에 적은 사람 가운데 사진이 준비된 첫 사람. 아직 없는 번호를 적어 두면 사진이 들어오는 날 저절로 바뀐다
+    return next((n for n in names if n in PEOPLE), ORDER[0])
+def mix(n, no=(), want=()):      # 페이지마다 다른 사람이 나오게: 어울리는 사람 먼저, 나머지는 최근에 더한 사람부터
+    L = [p for p in want if p in PEOPLE and p not in no]
+    return (L + [p for p in NEW if p not in L and p not in no])[:n]
+def faces():      # 닫는 구역의 8장: 여성과 남성을 번갈아, 되도록 다른 사람으로
+    q = {}
+    for g in ('여성', '남성'):
+        P = [casual(k) for k in NEW if PEOPLE[k][0] == g]; q[g] = [c[i] for i in range(4) for c in P if i < len(c)][:4]
+    w, m = q['여성'], q['남성']; return (w[0], m[0], m[1], w[1]), (m[2], w[2], w[3], m[3])
+def okay(n=6, cls='oks'):      # 올려도 되는 사진 예시: 원본 사진과 짧은 설명 (people.json 의 ok)
+    return f'<div class="{cls}">' + ''.join(f'<figure>{img(p + "-n", "올려도 되는 사진 예시: " + _V[p]["ok"][0], 600, 800)}<figcaption><b>{_V[p]["ok"][0]}</b>{_V[p]["ok"][1]}</figcaption></figure>' for p in [k for k in NEW if _V[k].get('ok')][:n]) + '</div>'
+def ba(ps, h='이런 사진이 이렇게 바뀌어요', lead=''):
+    li = ''.join(f'<li><div class="ba2">{img(p + "-bm", PEOPLE[p][1] + ", 만들기 전", 480, 640)}{img(p + "-am", PEOPLE[p][1] + "으로 만든 증명사진", 480, 640)}</div><b>{PEOPLE[p][1]}</b><span>바꾼 것: {PEOPLE[p][2]}</span></li>' for p in ps)
+    return f'''<section class="baz"><div class="w"><div class="baz-h"><h2>{h}</h2><a class="lk" href="/examples/">전후 비교 모두 보기</a></div><ul class="bas">{li}</ul><p class="small">{MODEL}</p></div></section>'''
 MODEL = '예시는 고객 사진이 아니라 상업용으로 사용 허락을 받은 모델 사진이고, 증명사진은 그 사진으로 오늘증명이 AI를 활용해 만들었어요.'
 def cv(p='p01', name='홍길동', born='1995. 03. 02.', cls=''):
     return f'''<div class="cv {cls}" aria-hidden="true"><div class="cv-t">이력서</div><div class="cv-h">{img(p+'-as','',180,240)}<div class="cv-r"><span><i>성명</i>{name}</span><span><i>생년</i>{born}</span><span><i>연락처</i>010-0000-0000</span><span><i>지원</i>경영지원</span></div></div><div class="cv-b"><i></i><i></i><i></i><i></i><i></i></div></div>'''
@@ -30,7 +49,7 @@ def line():
     two = len(ORDER) < 6; seq = []
     for turn in range(2 if two else 1):
         for i, p in enumerate(ORDER):
-            seq.append((p, p + '-am' if (i + turn) % 2 == 0 or not LOOK.get(p) else LOOK[p][1 + turn * 2]))
+            seq.append((p, p + '-am' if (i + turn) % 2 == 0 or not ALT[p] else LOOK[p][1 + turn * 2] if turn else ALT[p]))
             if (i + 1) % 4 == 0 and i + 1 < len(ORDER) - 1: seq.append(None)
         seq.append(None)
     up = lambda inner: f'<a href="/make/" data-up tabindex="-1">{inner}</a>'
@@ -81,14 +100,14 @@ def body(LMK, REVIEWS):
     bad = lambda n, t, d: f'<figure><div>{img("bad-"+n, t+" 예시", 390, 520)}<span class="mk">{icon("x",20,3)}</span></div><figcaption><b>{t}</b><span>{d}</span></figcaption></figure>'
     H.append(f'''<section class="sec mist" id="first"><div class="w"><div class="sh c"><h2>AI 티 나는 사진은<br>읽는 사람이 먼저 알아봐요</h2><p class="lead">급하게 찍은 무인 사진, 옷만 붙인 합성, 눈이 커진 얼굴 대신 사진관에서 찍은 듯한 한 장을 붙이세요.</p></div><div class="bad2"><div class="bad-l">{bad('booth','급하게 찍은 무인 사진','푸른 조명에 얼굴이 창백해요')}{bad('paste','옷만 붙인 합성','얼굴과 몸의 빛이 따로 놀아요')}{bad('over','AI 티가 나는 보정','면접에서 못 알아볼 수 있어요')}<p class="small bad-n">위 세 장은 설명을 위해 만든 가상 인물이에요.</p></div><figure class="good"><div class="lp" data-loupe="/assets/p/p01-l.webp">{img('p01-l','오늘증명',750,1000)}<span class="mk">{icon("check",22,3)}</span><span class="tip"><i>사진 위를 움직여 확대해 보세요</i><b>사진을 눌러 확대해 보세요</b></span></div><figcaption><b>오늘증명</b><span>얼굴은 그대로 두고 빛과 옷, 배경만 사진관처럼</span></figcaption></figure></div></div></section>''')
     # 9 쓰이는 곳
-    H.append(f'''<section class="sec"><div class="w"><div class="sh"><h2>한 장이면 이력서부터<br>사원증까지 충분해요</h2></div><ul class="use"><li><div><h3>이력서와 입사지원서</h3><p>3x4cm 비율로 보내 드려서 바로 붙여 넣으면 돼요.</p></div><div class="doc">{cv('p02','홍길동','1986. 07. 21.')}</div></li><li><div><h3>사원증과 학생증</h3><p>또렷한 정면 사진이라 작게 인쇄해도 잘 보여요.</p></div><div class="idc"><div>{img('gm5','사원증 예시 사진',390,520)}<b>홍길동</b><span>디자인팀</span><em></em></div></div></li><li><div><h3>메신저와 채용 플랫폼</h3><p>니트나 셔츠를 고르면 딱딱하지 않은 프로필이 돼요.</p></div><div class="pfc"><div class="cv0"></div><div class="bd">{img('gw5','프로필 예시 사진',390,520)}<b>홍길순</b><span>서비스 기획 3년 차, 서울</span><div class="bt"><i>제안 보내기</i><i>이력서 보기</i></div></div></div></li></ul></div></section>''')
+    H.append(f'''<section class="sec"><div class="w"><div class="sh"><h2>한 장이면 이력서부터<br>사원증까지 충분해요</h2></div><ul class="use"><li><div><h3>이력서와 입사지원서</h3><p>3x4cm 비율로 보내 드려서 바로 붙여 넣으면 돼요.</p></div><div class="doc">{cv('p02','홍길동','1986. 07. 21.')}</div></li><li><div><h3>사원증과 학생증</h3><p>또렷한 정면 사진이라 작게 인쇄해도 잘 보여요.</p></div><div class="idc"><div>{img(casual(first('p03'))[0],'사원증 예시 사진',480,640)}<b>홍길동</b><span>디자인팀</span><em></em></div></div></li><li><div><h3>메신저와 채용 플랫폼</h3><p>니트나 셔츠를 고르면 딱딱하지 않은 프로필이 돼요.</p></div><div class="pfc"><div class="cv0"></div><div class="bd">{img(casual(first('p07'))[0],'프로필 예시 사진',480,640)}<b>홍길순</b><span>서비스 기획 3년 차, 서울</span><div class="bt"><i>제안 보내기</i><i>이력서 보기</i></div></div></div></li></ul></div></section>''')
     # 10 망설이는 이유
     why = [('무료 앱이나 천 원짜리 서비스도 있던데요?', '필터 앱은 누구에게나 같은 보정을 씌워요. 올리자마자 한 장이 나오는 서비스는 닮았는지 확인하는 사람이 없는 경우가 많아요. 오늘증명은 보정을 어디까지 할지 직접 고르고, 만든 사진을 사람이 원본과 나란히 놓고 본 뒤 한 장을 골라 보내 드려요.'),
            ('챗GPT나 제미나이로 만들면 되지 않나요?', '직접 만들어도 돼요. 다만 내 얼굴과 닮은 사진이 나올 때까지 여러 번 고쳐 달라고 해야 하고, 옷깃이나 머리카락이 어색해도 직접 손봐야 해요. 오늘증명은 그 과정을 대신하고, 사람이 원본과 대 본 한 장만 보내 드려요.'),
            (f'{PRICE}이면 품질이 떨어지지 않나요?', f'촬영장을 빌리고 예약을 받는 비용이 없어서 가격을 낮췄어요. 확인은 줄이지 않아요. 얼굴형과 눈매, 옷깃, 머리카락 끝까지 원본과 대 보고 통과한 한 장만 보내요. 그래도 닮지 않았다면 다시 만들어 드려요.')]
     H.append(f'''<section class="sec mist"><div class="w"><ul class="why">{''.join(f'<li><h2>“{q}”</h2><p>{a}</p></li>' for q,a in why)}</ul></div></section>''')
     # 11 순서
-    H.append(f'''<section class="sec" id="how"><div class="w"><div class="sh"><h2>사진만 올리세요,<br>증명사진이 도착해요</h2><p class="lead">촬영하러 갈 필요도, 가입할 필요도 없어요. 휴대폰으로 1분이면 맡길 수 있어요.</p></div><ol class="st"><li><div class="vw" aria-hidden="true"><div class="m-up"><div class="th">{img('p05-ns','',180,240)}{img('p01-ns','',180,240)}</div><b>{icon('check',18,3)}얼굴이 잘 보여요</b></div></div><h3>사진 올리기</h3><p>얼굴이 보이는 휴대폰 사진 1장이면 돼요. 5장까지 올릴 수 있어요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-op"><b>옷</b><div class="rw">{img('o-wb','',255,340,cls='on')}{img('o-ws','',255,340)}{img('o-wk','',255,340)}</div><b>배경</b><div class="cl"><i style="background:#fff"></i><i class="on" style="background:#BBD7F0"></i><i style="background:#C9CFD9"></i><i style="background:#EADFCE"></i><i style="background:#F1D3D5"></i></div><b>보정</b><div class="pl"><i class="on">1단계</i><i>2단계</i><i>3단계</i></div></div></div><h3>옷, 배경, 보정 고르기</h3><p>모르겠으면 비워 두세요. 용도에 맞게 골라 드려요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-in"><span class="fr">오늘증명</span><b>증명사진이 완성됐어요</b><div class="pc">{img('p05-am','',480,640)}</div><div class="at">{icon('clip',17)}증명사진.jpg</div></div></div><h3>이메일로 받기</h3><p>늦어도 {HOURS}시간 안에 파일로 보내 드려요. 바로 쓰거나 인화하세요.</p></li></ol></div></section>''')
+    H.append(f'''<section class="sec" id="how"><div class="w"><div class="sh"><h2>사진만 올리세요,<br>증명사진이 도착해요</h2><p class="lead">촬영하러 갈 필요도, 가입할 필요도 없어요. 휴대폰으로 1분이면 맡길 수 있어요.</p></div><ol class="st"><li><div class="vw" aria-hidden="true"><div class="m-up"><div class="th">{''.join(img(p + '-ns', '', 180, 240) for p in NEW[:2])}</div><b>{icon('check',18,3)}얼굴이 잘 보여요</b></div></div><h3>사진 올리기</h3><p>얼굴이 보이는 휴대폰 사진 1장이면 돼요. 5장까지 올릴 수 있어요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-op"><b>옷</b><div class="rw">{img('o-wb','',255,340,cls='on')}{img('o-ws','',255,340)}{img('o-wk','',255,340)}</div><b>배경</b><div class="cl"><i style="background:#fff"></i><i class="on" style="background:#BBD7F0"></i><i style="background:#C9CFD9"></i><i style="background:#EADFCE"></i><i style="background:#F1D3D5"></i></div><b>보정</b><div class="pl"><i class="on">1단계</i><i>2단계</i><i>3단계</i></div></div></div><h3>옷, 배경, 보정 고르기</h3><p>모르겠으면 비워 두세요. 용도에 맞게 골라 드려요.</p></li><li><div class="vw" aria-hidden="true"><div class="m-in"><span class="fr">오늘증명</span><b>증명사진이 완성됐어요</b><div class="pc">{img('p05-am','',480,640)}</div><div class="at">{icon('clip',17)}증명사진.jpg</div></div></div><h3>이메일로 받기</h3><p>늦어도 {HOURS}시간 안에 파일로 보내 드려요. 바로 쓰거나 인화하세요.</p></li></ol><div class="ok-w"><h3>이런 사진도 괜찮아요</h3>{okay()}</div></div></section>''')
     # 12 보안과 초상권
     safe = [('lock', '암호화해서 보내요', '사진을 올리는 순간부터 접수될 때까지 암호화된 연결(HTTPS)로만 보내요.'), ('user', '제작 담당자만 봐요', '오늘증명에서는 증명사진을 만드는 담당자만 사진을 열어 봐요.'),
             ('ban', '홍보에 쓰지 않아요', '예시, 후기, 광고 어디에도 내 얼굴이 나오지 않아요. 이 사이트의 예시는 사용 허락을 받은 모델 사진이에요.'), ('cpu', 'AI 학습에 쓰지 않아요', '올린 사진을 AI가 학습하지 않는 모드로만 작업해요.'),
@@ -110,4 +129,4 @@ def price_block(h='사진관 4분의 1 값에<br>가장 자연스러운 한 장'
 <ul class="pr-n"><li><b>닮지 않으면 다시 만들어요</b>받은 날부터 7일 안에 메일로 알려 주세요. 원본과 다시 대 보고 만들어 드려요.</li><li><b>추가 요금이 없어요</b>옷과 배경, 보정 단계 가운데 무엇을 골라도 {PRICE}이에요. 표시된 가격이 전부예요.</li><li><b>간편하게 결제하세요</b>토스페이, 신용카드, 삼성페이, 계좌이체, 휴대폰 결제를 쓸 수 있어요. 가입하지 않아도 돼요.</li></ul></div></section>'''
 
 def final(h='가장 자연스러운<br>내 증명사진을 받아 보세요', p='휴대폰에 있는 사진만 올리면 이메일로 보내 드려요.'):
-    return f'''<section class="fin"><div class="fin-p" aria-hidden="true"><div>{''.join(img(x,'',390,520) for x in ('gw1','gm1','gm6','gw6'))}</div><div>{''.join(img(x,'',390,520) for x in ('gm3','gw3','gw9','gm8'))}</div></div><div class="w"><h2>{h}</h2><p class="lead">{p}</p><div class="cta"><a class="btn btn-b xl" href="/make/" data-up>{icon('up')}내 사진 올리기</a></div><p class="cta-n"><b>1장 {PRICE}</b>. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p></div></section>'''
+    return f'''<section class="fin"><div class="fin-p" aria-hidden="true">{''.join('<div>' + ''.join(img(x, '', 390, 520) for x in g) + '</div>' for g in faces())}</div><div class="w"><h2>{h}</h2><p class="lead">{p}</p><div class="cta"><a class="btn btn-b xl" href="/make/" data-up>{icon('up')}내 사진 올리기</a></div><p class="cta-n"><b>1장 {PRICE}</b>. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p></div></section>'''
