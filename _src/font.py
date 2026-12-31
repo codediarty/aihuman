@@ -19,3 +19,10 @@ for g in f.getGlyphOrder():
 o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'calt', 'ccmp', 'locl', 'mark', 'mkmk', 'tnum', 'case']; o.name_IDs = ['*']; o.notdef_outline = True; o.hinting = False
 s = subset.Subsetter(o); s.populate(unicodes=[ord(c) for c in chars]); s.subset(f)
 out = DOCS + '/assets/fonts/ws.woff2'; f.flavor = 'woff2'; f.save(out); print(len(chars), 'glyphs', os.path.getsize(out) // 1024, 'KB')
+# 글자가 늘면 글꼴 주소도 바뀌게 해서, 예전 글꼴이 남아 있는 브라우저에서 새 글자만 다른 모양으로 보이지 않게 한다
+import hashlib
+v = hashlib.sha1(''.join(sorted(chars)).encode()).hexdigest()[:8]; n = 0
+for f in glob.glob(DOCS + '/**/*.html', recursive=True) + glob.glob(DOCS + '/assets/css/*.css'):
+    s = open(f, encoding='utf-8').read(); r = re.sub(r'(fonts/ws\.woff2)(?:\?v=[0-9a-f]+)?', r'\1?v=' + v, s)
+    if r != s: open(f, 'w', encoding='utf-8').write(r); n += 1
+print('글꼴 주소', v, n, '개 파일')
