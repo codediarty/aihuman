@@ -49,7 +49,7 @@ def line():
     two = len(ORDER) < 6; seq = []
     for turn in range(2 if two else 1):
         for i, p in enumerate(ORDER):
-            seq.append((p, p + '-am' if (i + turn) % 2 == 0 or not ALT[p] else LOOK[p][1 + turn * 2] if turn else ALT[p]))
+            seq.append((p, p + '-am' if (i + turn) % 2 == 0 or i + turn == 1 or not ALT[p] else LOOK[p][1 + turn * 2] if turn else ALT[p]))
             if (i + 1) % 4 == 0 and i + 1 < len(ORDER) - 1: seq.append(None)
         seq.append(None)
     up = lambda inner: f'<a href="/make/" data-up tabindex="-1">{inner}</a>'
