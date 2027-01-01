@@ -14,7 +14,7 @@ JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'c
 WARP = json.loads(rd('warp.json')); _no = [p for p in json.loads(rd('people.json'))['people'] if p not in WARP]
 if _no: print('!! 전환 격자가 없는 사람', _no, '-> python3 /home/claude/work/morph.py', *_no)
 JS['melt'] = JS['melt'].replace('__WARP__', json.dumps(WARP, separators=(',', ':')))   # 얼굴 자리를 맞추는 격자 (morph.py)
-JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace('__OUTFITS__', json.dumps({**{v: t for v, _, t in OUTFITS}, 'keep': '입은 옷 그대로', 'any': '알아서 골라 주세요'}, ensure_ascii=False)).replace('__CUTS__', json.dumps({v: k for v, k, _ in OUTFITS})).replace('__SKINS__', json.dumps({v: f'{n}단계 {t}' for v, n, t, _ in LEVELS}, ensure_ascii=False)).replace('__LEVELS__', json.dumps({v: n for v, n, _, _ in LEVELS})).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
+JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__DAY__', json.dumps(DAY)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace('__OUTFITS__', json.dumps({**{v: t for v, _, t in OUTFITS}, 'keep': '입은 옷 그대로', 'any': '알아서 골라 주세요'}, ensure_ascii=False)).replace('__CUTS__', json.dumps({v: k for v, k, _ in OUTFITS})).replace('__SKINS__', json.dumps({v: f'{n}단계 {t}' for v, n, t, _ in LEVELS}, ensure_ascii=False)).replace('__LEVELS__', json.dumps({v: n for v, n, _, _ in LEVELS})).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
 CSS = rd('css/site.css'); OBC = rd('css/ob.css')      # ob.css 는 맡기기 화면에서만 쓴다
 core.VER = hashlib.md5((CSS + OBC + ''.join(JS.values())).encode()).hexdigest()[:8]
 os.makedirs(OUT + '/assets/js', exist_ok=True)
@@ -60,8 +60,8 @@ llms = f'''# 오늘증명 (AI 티 안 나는 증명사진 전문 서비스)
 
 > 휴대폰으로 찍은 사진으로 가장 자연스러운 증명사진을 만들어 이메일로 보내 드리는 한국어 온라인 서비스. 생성형 AI로 만들고 사람이 원본과 비교해 확인합니다.
 
-- 가격: 증명사진 1장 {PRICE}. 옷 6가지, 배경 5가지, 보정 3단계 가운데 무엇을 골라도 추가 비용이 없습니다. 만들어 본 사진 가운데 가장 닮고 자연스러운 한 장을 사람이 골라 보냅니다.
-- 전달: 결제 확인 후 늦어도 {HOURS}시간 안에 이메일로 JPG 파일을 보냅니다.
+- 가격: 증명사진 1장 {PRICE}. 옷 6가지, 배경 5가지, 보정 3단계 가운데 무엇을 골라도 가격이 같습니다. 빠르게 받는 상품으로 1시간 완성 {won(PACKS['h1']['price'])}, 10분 완성 {won(PACKS['m10']['price'])}이 있습니다. 만들어 본 사진 가운데 가장 닮고 자연스러운 한 장을 사람이 골라 보냅니다.
+- 전달: 결제 확인 후 늦어도 {HOURS}시간 안에 이메일로 JPG 파일을 보냅니다. 1시간 완성과 10분 완성은 {DAYT} 받고, 약속한 시간을 넘기면 급행 요금을 돌려드립니다.
 - 옷: 검정 정장, 남색 정장, 회색 재킷, 흰 셔츠, 하늘색 셔츠, 니트, 입은 옷 그대로
 - 보정: 1단계 자연스럽게(본래의 모습 최대한 유지), 2단계 깔끔하게(피부와 얼굴 윤곽을 자연스럽게 보정), 3단계 화사하게(이목구비와 얼굴형까지 적극적으로 보정)
 - 다시 만들기: 얼굴이 고른 보정 단계보다 더 다르게 보이면 받은 날부터 7일 안에 1번.

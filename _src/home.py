@@ -32,7 +32,7 @@ FAQ = [
  ('어떤 사진을 올리면 되나요?', '얼굴이 정면에 가깝게 나온 휴대폰 사진이면 돼요. 셀카도 되고, 친구가 찍어 준 사진도 돼요. 얼굴이 크게 나오고 밝은 사진일수록 결과가 좋아요. 표정이나 각도가 다른 사진을 2~3장 함께 올리면 더 닮게 만들 수 있어요.'),
  ('정장이 없는데 괜찮나요?', '네. 티셔츠나 후드티를 입고 찍은 사진도 괜찮아요. 검정 정장, 남색 정장, 회색 재킷, 흰 셔츠, 하늘색 셔츠, 니트 가운데 원하는 옷을 고르면 그 옷으로 바꿔 드려요.'),
  ('보정은 어디까지 해 주나요?', '세 단계 가운데 고를 수 있어요. 1단계 자연스럽게는 본래의 모습을 최대한 유지하고, 2단계 깔끔하게는 피부와 얼굴 윤곽을 자연스럽게 보정해요. 3단계 화사하게는 이목구비와 얼굴형까지 적극적으로 보정해요. 어느 단계를 골라도 가격은 같아요. 면접에서 얼굴을 마주할 이력서 사진이라면 1단계나 2단계를 권해요.'),
- ('언제, 어떻게 받나요?', f'결제가 확인되면 빠르면 1시간, 늦어도 {HOURS}시간 안에 주문서에 적은 이메일로 보내 드려요. JPG 파일이라 바로 이력서에 넣거나 인화할 수 있어요.'),
+ ('언제, 어떻게 받나요?', f'결제가 확인된 때부터 늦어도 {HOURS}시간 안에 주문서에 적은 이메일로 보내 드려요. 급하면 10분 완성({won(PACKS["m10"]["price"])})이나 1시간 완성({won(PACKS["h1"]["price"])})을 고르세요. 빠른 완성은 {DAYT} 받고, 약속한 시간을 넘기면 급행 요금을 돌려드려요. JPG 파일이라 바로 이력서에 넣거나 인화할 수 있어요.'),
  ('얼굴이 다른 사람처럼 나오면 어떡하나요?', '보내기 전에 사람이 원본과 나란히 놓고 확인해요. 그래도 고른 보정 단계보다 더 달라 보이면 받은 날부터 7일 안에 메일로 알려 주세요. 다시 확인하고 1번 더 만들어 드려요.'),
  ('여권이나 주민등록증에 써도 되나요?', '아니요. 여권, 주민등록증, 운전면허증처럼 신분을 확인하는 사진에는 AI로 만들거나 고친 사진을 쓸 수 없어요. 이런 사진은 직접 찍은 원본으로 준비하고, 크기와 용량은 <a class="lk" href="/passport/">무료 규격 맞추기</a>에서 맞추세요.'),
  ('이력서에 AI 증명사진을 써도 되나요?', '네. 이력서와 입사지원서, 사원증, 채용 플랫폼 프로필에 쓰기 좋아요. 보정 1단계는 얼굴을 바꾸지 않고 옷과 배경, 빛만 정리해서 면접장에서도 본인 그대로예요. 공고에 사진 규정을 따로 적은 회사라면 그 규정을 따르세요.'),
@@ -66,7 +66,7 @@ def body(LMK, REVIEWS):
 <div class="w hero-c"><a class="btn btn-b xl" href="/make/">내 증명사진 만들기</a><p class="pz"><b>{PRICE}</b><span>증명사진 1장<br>사진관은 2~3만원대</span></p></div>
 {line()}<p class="w small hero-n">{MODEL}</p></section>''')
     # 2 약속
-    H.append(f'''<section class="facts" aria-label="오늘증명의 약속"><div class="w"><ul><li><b>사진만 올리면 끝</b><span>촬영도, 방문도, 가입도 필요 없어요.</span></li><li><b>늦어도 {HOURS}시간 안에 도착</b><span>빠르면 1시간 만에 이메일로 받아요.</span></li><li><b>보내기 전에 사람이 확인</b><span>원본과 나란히 놓고 닮았는지 봐요.</span></li><li><b>초상권 걱정 없이</b><span>제작에만 쓰고 7일 뒤에 지워요.</span></li></ul></div></section>''')
+    H.append(f'''<section class="facts" aria-label="오늘증명의 약속"><div class="w"><ul><li><b>사진만 올리면 끝</b><span>촬영도, 방문도, 가입도 필요 없어요.</span></li><li><b>늦어도 {HOURS}시간 안에 도착</b><span>급하면 10분 완성도 고를 수 있어요.</span></li><li><b>보내기 전에 사람이 확인</b><span>원본과 나란히 놓고 닮았는지 봐요.</span></li><li><b>초상권 걱정 없이</b><span>제작에만 쓰고 7일 뒤에 지워요.</span></li></ul></div></section>''')
     # 3 가장 자연스러운 이유: 완성본을 그대로 확대
     rl = [('skin', '모공과 주근깨까지 그대로', '피부 결을 지우지 않아서 실제로 찍은 사진처럼 보여요.', '피부를 확대한 모습'), ('eye', '눈매도 안경도 내 것 그대로', '눈 크기는 바꾸지 않고 렌즈 반사만 정리해요.', '안경과 눈을 확대한 모습'), ('hair', '잔머리 한 올까지 또렷하게', '머리카락 끝이 배경에 뭉개지지 않아요.', '머리카락을 확대한 모습'), ('collar', '목선과 옷깃이 이어지게', '셔츠 깃 아래 그림자까지 맞춰요.', '셔츠 깃과 넥타이를 확대한 모습')]
     H.append(f'''<section class="sec mist" id="real"><div class="w"><div class="sh"><h2>가장 자연스러운 이유,<br>확대하면 보여요</h2><p class="lead">피부를 밀어 버리거나 옷만 붙이지 않아요. 아래는 완성된 증명사진을 그대로 확대한 모습이에요.</p></div><ul class="rl">{''.join(f'<li>{img("rl-"+n, "완성된 증명사진에서 "+al, 640, 800)}<h3>{t}</h3><p>{d}</p></li>' for n,t,d,al in rl)}</ul></div></section>''')
@@ -123,10 +123,14 @@ def body(LMK, REVIEWS):
     H.append(final())
     return '\n'.join(H)
 
+def speed():      # 언제 받을지 고르는 세 칸. 누르면 그 시간이 골라진 채로 맡기기 화면이 열린다
+    c = [('m10', '10분', '완성', PACKS['m10'], '결제 후 10분 안에'), ('h1', '1시간', '완성', PACKS['h1'], '결제 후 1시간 안에'), ('d1', '하루', '안에', PACKS['one'], f'늦어도 {HOURS}시간 안에')]
+    return f'''<div class="spd"><h3>언제까지 필요하세요?</h3><ul>{''.join(f'<li><a href="/make/?when={w}"><b>{t} <i>{u}</i></b><strong>{won(p["price"])}</strong><span>{d}</span></a></li>' for w, t, u, p, d in c)}</ul><p>10분과 1시간 완성은 {DAYT} 받아요. 약속한 시간을 넘기면 급행 요금({fee('m10')}, {fee('h1')})을 돌려드려요.</p></div>'''
 def price_block(h='사진관 4분의 1 값에<br>가장 자연스러운 한 장', sec='sec'):
     li = ['정장, 셔츠, 니트 등 옷 6가지', '흰색, 하늘색 등 배경 5가지', '1단계부터 3단계까지 고르는 보정', '이력서에 바로 넣는 3x4 JPG', f'늦어도 {HOURS}시간 안에 이메일로', '닮지 않으면 다시 제작']
-    return f'''<section class="{sec}" id="price"><div class="w"><div class="sh c"><h2>{h}</h2><p class="lead">추가 요금도, 구독도 없어요. 한 번 결제하면 끝이에요.</p></div><div class="buy1"><div class="buy1-p">{img('p05-am','오늘증명 증명사진 예시',480,640)}</div><div class="buy1-b"><h3>증명사진 1장</h3><p class="p"><b>{PACKS['one']['price']:,}</b>원</p><p class="d">정장과 배경, 보정까지 모두 들어 있는 가격이에요.</p><a class="btn btn-b xl full" href="/make/">내 증명사진 만들기</a></div><ul>{''.join(f'<li>{icon("check",21,2.6)}<span>{x}</span></li>' for x in li)}</ul></div>
-<ul class="pr-n"><li><b>닮지 않으면 다시 만들어요</b>받은 날부터 7일 안에 메일로 알려 주세요. 원본과 다시 대 보고 만들어 드려요.</li><li><b>추가 요금이 없어요</b>옷과 배경, 보정 단계 가운데 무엇을 골라도 {PRICE}이에요. 표시된 가격이 전부예요.</li><li><b>간편하게 결제하세요</b>토스페이, 신용카드, 삼성페이, 계좌이체, 휴대폰 결제를 쓸 수 있어요. 가입하지 않아도 돼요.</li></ul></div></section>'''
+    return f'''<section class="{sec}" id="price"><div class="w"><div class="sh c"><h2>{h}</h2><p class="lead">옷과 배경, 보정은 무엇을 골라도 같은 가격이에요. 급할 때만 빠른 완성을 고르세요.</p></div><div class="buy1"><div class="buy1-p">{img('p05-am','오늘증명 증명사진 예시',480,640)}</div><div class="buy1-b"><h3>증명사진 1장</h3><p class="p"><b>{PACKS['one']['price']:,}</b>원</p><p class="d">정장과 배경, 보정까지 모두 들어 있는 가격이에요.</p><a class="btn btn-b xl full" href="/make/">내 증명사진 만들기</a></div><ul>{''.join(f'<li>{icon("check",21,2.6)}<span>{x}</span></li>' for x in li)}</ul></div>
+{speed()}
+<ul class="pr-n"><li><b>닮지 않으면 다시 만들어요</b>받은 날부터 7일 안에 메일로 알려 주세요. 원본과 다시 대 보고 만들어 드려요.</li><li><b>고르는 데 추가 요금이 없어요</b>옷과 배경, 보정 단계 가운데 무엇을 골라도 가격이 같아요. 구독이나 자동 결제도 없어요.</li><li><b>간편하게 결제하세요</b>토스페이, 신용카드, 삼성페이, 계좌이체, 휴대폰 결제를 쓸 수 있어요. 가입하지 않아도 돼요.</li></ul></div></section>'''
 
 def final(h='가장 자연스러운<br>내 증명사진을 받아 보세요', p='휴대폰에 있는 사진만 올리면 이메일로 보내 드려요.'):
     return f'''<section class="fin"><div class="fin-p" aria-hidden="true">{''.join('<div>' + ''.join(img(x, '', 390, 520) for x in g) + '</div>' for g in faces())}</div><div class="w"><h2>{h}</h2><p class="lead">{p}</p><div class="cta"><a class="btn btn-b xl" href="/make/">내 증명사진 만들기</a></div><p class="cta-n"><b>1장 {PRICE}</b>. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p></div></section>'''

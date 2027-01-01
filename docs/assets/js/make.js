@@ -9,7 +9,7 @@
   var files = [], busy = 0, seq = 0, sent = '', at = 0, T = 0;
   var st = $('#st'), cd = $('#cd'), pv = $('#pv'), fb = $('#fb'), fl = $('#fl'), go = $('#go'), alt = $('#alt'), cap = $('#cap'), input = $('#upI'), errB = $('#mkE'), req = $('#req'), agr = $('#agr'), strip = $('#sO');
   var BG = { white: ['#FFFFFF', '#EDF2FA'], sky: ['#BBD7F0', '#DCEAF8'], gray: ['#C9CFD9', '#E3E7EE'], cream: ['#EADFCE', '#F5EEE3'], pink: ['#F1D3D5', '#FAE9EA'], any: ['#FFFFFF', '#EDF2FA'] };
-  var USE = { resume: '이력서, 입사지원', badge: '사원증, 학생증', profile: '프로필, 명함', etc: '다른 곳' }, PACK = AH.packs.one;
+  var USE = { resume: '이력서, 입사지원', badge: '사원증, 학생증', profile: '프로필, 명함', etc: '다른 곳' };
   var val = function (n) { var r = $('input[name=' + n + ']:checked', form); return r ? r.value : ''; };
   var set = function (n, v) { var r = /^\w+$/.test(v || '') && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; return !!r; };
   var later = function (ms, fn) { var t = T; setTimeout(function again() { if (t !== T) return; if (document.hidden) return setTimeout(again, 300); fn(); }, ms); };
@@ -20,13 +20,19 @@
   function clock(t) { var H = t.getUTCHours(), m = t.getUTCMinutes(); return (H === 0 ? '0시' : H === 12 ? '낮 12시' : (H < 12 ? '오전 ' : '오후 ') + H % 12 + '시') + (m ? ' ' + m + '분' : ''); }
   function after(min, step) { return kst(Math.ceil((Date.now() + min * 6e4) / (step * 6e4)) * step * 6e4); }      // 지금부터 min 분 뒤를 step 분 단위로 올림
   function due() { var t = after(AH.hours * 60, 10); return [md(t) + ' ' + WD.charAt(t.getUTCDay()) + '요일', clock(t)]; }
-  /* 필요한 때: 낮에는 10분, 1시간, 하루. 밤(23시~8시)에는 아침까지, 점심까지, 하루.
-     앞의 두 칸은 서두르는 목표이고, 약속하는 시간은 늘 AH.hours 시간이다 */
-  var WHEN = { m10: ['10분 안에', 10, 5], h1: ['1시간 안에', 60, 10], am: ['아침까지', 0, 10], noon: ['점심까지', 0, 12], d1: ['하루 안에', 1440, 10] };
-  (function () {
-    var h = kst(Date.now()).getUTCHours(); if (h >= 8 && h < 23) return;
-    [['m10', 'am', '아침'], ['h1', 'noon', '점심']].forEach(function (x) { var r = $('input[name=when][value=' + x[0] + ']', form), s = r.nextElementSibling; r.value = x[1]; $('b', s).textContent = x[2]; $('em', s).dataset.w = x[1]; }); $('.t3').classList.add('ni');
-  })();
+  /* 필요한 때: 낮에는 10분, 1시간(급행 요금이 붙는 상품), 하루. 밤(23시~8시)에는 빠른 완성을 받지 않고 아침까지, 점심까지, 하루를 기본 가격으로 묻는다.
+     10분과 1시간은 결제가 확인된 때부터 지키는 약속이고, 넘기면 급행 요금을 돌려준다. 아침, 점심은 서두르는 목표라 약속은 AH.hours 시간이다 */
+  var WHEN = { m10: ['10분 완성', 10, 5], h1: ['1시간 완성', 60, 10], am: ['아침까지', 0, 10], noon: ['점심까지', 0, 12], d1: ['하루 안에', 1440, 10] };
+  function night() { var h = kst(Date.now()).getUTCHours(); return h < AH.day[0] || h >= AH.day[1]; }
+  function dusk() {      // 세 칸을 밤 모양으로. 이미 10분이나 1시간을 골랐다면 아침, 점심으로 바뀐다
+    if ($('.t3').classList.contains('ni')) return false;
+    [['m10', 'am', '아침'], ['h1', 'noon', '점심']].forEach(function (x) { var r = $('input[name=when][value=' + x[0] + ']', form), s = r.nextElementSibling; r.value = x[1]; $('b', s).textContent = x[2]; $('em', s).dataset.w = x[1]; $('strong', s).textContent = AH.won(AH.packs.one.price); });
+    $('.t3').classList.add('ni'); $('#whN').textContent = '가입 없이 1분이면 맡길 수 있어요.'; return true;
+  }
+  if (night()) dusk();
+  function pid() { var v = val('when'); return AH.packs[v] && AH.packs[v].idx ? v : 'one'; }      // 고른 때에 맞는 상품
+  function pack() { return AH.packs[pid()]; }
+  function fee() { return pid() === 'one' ? '' : AH.won(pack().price - AH.packs.one.price); }      // 급행 요금
   function soon(v) {
     v = v || val('when'); var w = WHEN[v], n = kst(Date.now()), t; if (!w || v === 'd1') return null;
     if (w[1]) t = after(w[1], w[2]); else { t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), w[2])); if (t <= n) t = new Date(+t + DAY); }      // 다음 오전 10시, 다음 낮 12시
@@ -101,11 +107,11 @@
   /* ---- 단계 ---- */
   function hello() {
     var v = val('when');
-    if (v === 'm10') return ['10분 안에 필요하시군요', '가장 먼저 만들게요', '결제가 확인되면 바로 시작해요. 사람이 직접 확인하고 보내서, 주문이 몰리면 10분을 넘길 수 있어요.'];
-    if (v === 'h1') return ['1시간 안에 필요하시군요', '서둘러 만들게요', '결제가 확인되면 바로 시작해요. 주문이 몰리면 1시간을 조금 넘길 수 있어요.'];
+    if (v === 'm10') return ['10분 안에 필요하시군요', '가장 먼저 만들게요', '결제가 확인된 때부터 10분 안에 이메일로 보내 드려요. 10분을 넘기면 급행 요금 ' + fee() + '을 돌려드려요.'];
+    if (v === 'h1') return ['1시간 안에 필요하시군요', '서둘러 만들게요', '결제가 확인된 때부터 1시간 안에 이메일로 보내 드려요. 1시간을 넘기면 급행 요금 ' + fee() + '을 돌려드려요.'];
     if (v === 'am') return ['아침까지 필요하시군요', '맡겨 두고 주무세요', '아침에 가장 먼저 만들어 이메일로 보내 드려요. 주문이 몰리면 조금 늦어질 수 있어요.'];
     if (v === 'noon') return ['점심까지 필요하시군요', '맡겨 두고 주무세요', '오전에 만들어 이메일로 보내 드려요. 주문이 몰리면 조금 늦어질 수 있어요.'];
-    return ['하루 안에 필요하시군요', '시간은 충분해요', '빠르면 1시간, 늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.'];
+    return ['하루 안에 필요하시군요', '시간은 충분해요', '늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.'];
   }
   var OFT = { resume: '이력서에는 검정이나 남색 정장이 무난해요.', badge: '사원증에는 재킷이나 셔츠가 잘 어울려요.', profile: '프로필에는 셔츠나 니트도 좋아요.' };
   function bar() {
@@ -114,7 +120,7 @@
     $$('i', b).forEach(function (x, j) { x.classList.toggle('on', j <= i); }); b.setAttribute('aria-valuemax', n); b.setAttribute('aria-valuenow', i + 1); $('#obS').textContent = n + '단계 중 ' + (i + 1) + '단계';
   }
   function btn() {
-    var t = { when: val('when') ? '다음' : '', hi: '나머지 칸 채우기', use: val('use') ? '다음' : '', who: val('who') ? '다음' : '', outfit: '이 옷으로 할게요', bg: '이 색으로 할게요', skin: '이 정도로 할게요', photo: !files.length ? '사진 고르기' : busy ? '사진을 살펴보고 있어요' : '이 사진으로 할게요', sum: AH.won(PACK.price) + ' 결제하고 맡기기' }[cur];
+    var t = { when: val('when') ? '다음' : '', hi: '나머지 칸 채우기', use: val('use') ? '다음' : '', who: val('who') ? '다음' : '', outfit: '이 옷으로 할게요', bg: '이 색으로 할게요', skin: '이 정도로 할게요', photo: !files.length ? '사진 고르기' : busy ? '사진을 살펴보고 있어요' : '이 사진으로 할게요', sum: AH.won(pack().price) + ' 결제하고 맡기기' }[cur];
     if (/outfit|bg/.test(cur) && val(cur) === 'any') t = '알아서 골라 주세요'; if (edit === cur && t && !(cur === 'photo' && (busy || !files.length))) t = '이대로 바꾸기';
     go.textContent = t || ''; go.hidden = !t; go.disabled = cur === 'photo' && !!busy;
     alt.textContent = came ? '처음부터 다시 고르기' : cur === 'when' && !files.length ? '사진부터 올릴게요' : ''; alt.hidden = !alt.textContent;
@@ -127,7 +133,7 @@
     cd.classList.toggle('has', false); $$('.mi,.nm', pv).forEach(function (x) { x.remove(); }); fb.className = 'fb'; pv.classList.remove('scan');
     if (q === 'when') loop();
     else if (q === 'use' || q === 'who') { if (wide.matches) loop(); pre([D.who.w + '-b', D.who.m + '-b', 'cut-wb', 'cut-mb']); }
-    else if (q === 'hi') { var h = hello(), d = due(), w = soon(); $('#hiE').textContent = h[0]; $('#hiT').textContent = h[1]; $('#hiP').textContent = h[2]; $('#spL').textContent = w ? '받고 싶은 때' : '받는 때'; $('#spD').textContent = w ? w[0] + ' ' + w[1] : d[0]; $('#spT').textContent = w ? '쯤 받도록 서둘러요' : d[1] + '까지'; $('#spN').hidden = !w; if (w) $('#spN b').textContent = d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지'; }
+    else if (q === 'hi') { var h = hello(), d = due(), w = soon(); $('#hiE').textContent = h[0]; $('#hiT').textContent = h[1]; $('#hiP').textContent = h[2]; var fa = fee(); $('#spL').textContent = w && !fa ? '받고 싶은 때' : '받는 때'; $('#spD').textContent = fa ? '결제하고 ' + pack().t + ' 안에' : w ? w[0] + ' ' + w[1] : d[0]; $('#spT').textContent = fa ? '지금 맡기면 ' + w[1] + '쯤' : w ? '쯤 받도록 서둘러요' : d[1] + '까지'; $('#spN').hidden = !w; $('#spN span').textContent = fa ? '시간을 넘기면' : '늦어도'; if (w) $('#spN b').textContent = fa ? fa + ' 돌려드려요' : d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지'; }
     else if (dressy) {
       if (!val('who')) set('who', 'w'); if (q === 'outfit') { $('#ofP').textContent = OFT[val('use')] || (wide.matches ? '눌러서 바꿔 보세요.' : '옆으로 넘기면서 골라 보세요.'); faces(); center(false); }
       if (q === 'skin') { note(); if (window.AHFace) AHFace.load().catch(function () {}); }
@@ -274,10 +280,11 @@
   /* ---- 접수증 ---- */
   function receipt() {
     var d = due(), f = files.filter(function (x) { return x.url; })[0], m = $('#prM'), v = $('#prV'), k = cutId(), im = $('img', v) || v.appendChild(new Image());
-    $('#rF').textContent = files.length + '장'; $('#rU').textContent = USE[val('use')] || '고르지 않았어요'; $('#rO').textContent = val('outfit') === 'any' ? '알아서 골라 주세요' : AH.outfits[val('outfit')]; $('#rG').textContent = AH.bgs[val('bg')]; $('#rK').textContent = AH.skins[val('skin')]; $('#rD').textContent = '늦어도 ' + d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지';
+    $('#rF').textContent = files.length + '장'; $('#rU').textContent = USE[val('use')] || '고르지 않았어요'; $('#rO').textContent = val('outfit') === 'any' ? '알아서 골라 주세요' : AH.outfits[val('outfit')]; $('#rG').textContent = AH.bgs[val('bg')]; $('#rK').textContent = AH.skins[val('skin')]; $('#rD').textContent = fee() ? '결제하고 ' + pack().t + ' 안에' : '늦어도 ' + d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지';
+    $('#rX').hidden = $('#prF').hidden = !fee(); $('#rP').textContent = AH.won(pack().price); if (fee()) { $('#rX b').textContent = AH.won(AH.packs.one.price) + ' + 급행 ' + fee(); $('#prF span').textContent = pack().t + '을 넘기면 급행 요금 ' + fee() + '을 돌려드려요'; }
     m.innerHTML = ''; if (f) { var a = new Image(); a.src = f.url; a.alt = ''; a.style.cssText = fit(f, f.lm).im; m.appendChild(a); }
     form.style.setProperty('--b', BG[val('bg') || 'white'][0]); im.className = 'on'; im.alt = ''; im.src = '/assets/p/cut-' + k + '.webp';
-    var w = WHEN[val('when')], n = soon(); $('#rW').textContent = w ? w[0] + (n ? ' (' + n[0] + ' ' + n[1] + '쯤)' : '') : '고르지 않았어요';
+    var w = WHEN[val('when')], n = soon(); $('#rW').textContent = w ? w[0] + (n && !fee() ? ' (' + n[0] + ' ' + n[1] + '쯤)' : '') : '고르지 않았어요';
   }
   $('.rcp').addEventListener('click', function (e) { var b = e.target.closest('[data-ed]'); if (!b) return; edit = b.dataset.ed; push(edit, -1); });
   req.addEventListener('input', function () { sent = ''; keep(); });
@@ -309,11 +316,12 @@
     if (!files.length) { edit = 'photo'; return push('photo', -1); }
     var tot = files.reduce(function (n, f) { return n + (f.size || 0); }, 0);
     if (tot > AH.maxBytes) return err('사진이 모두 합쳐 ' + Math.round(AH.maxBytes / 1048576) + 'MB를 넘어요. 한두 장을 빼 주세요.');
-    if (!PACK.idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
+    if (night() && dusk()) { receipt(); btn(); keep(); return err('밤 11시부터 아침 8시까지는 10분과 1시간 완성을 받지 않아요. 필요한 때를 바꿔 두었으니 확인하고 다시 눌러 주세요.'); }
+    if (!pack().idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
     if (!agr.checked) return modal($('#dAg'));
     err(''); keep(); go.disabled = true;
-    var w = WHEN[val('when')], n = soon(), need = w ? w[0] + ' 필요해요' + (n ? '(' + n[0] + ' ' + n[1] + '쯤)' : '') : '', o = { v: 1, receipt: '', pack: 'one', use: val('use') || 'etc', outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: [need, req.value.trim()].filter(Boolean).join('\n').slice(0, 1000), email: '', at: Date.now(), up: false };
-    var out = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + PACK.idx + AH.buy; };
+    var w = WHEN[val('when')], n = soon(), need = w ? w[0] + (n && !fee() ? ' (' + n[0] + ' ' + n[1] + '쯤)' : '') : '', o = { v: 1, receipt: '', pack: pid(), when: need, use: val('use') || 'etc', outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.trim().slice(0, 1000), email: '', at: Date.now(), up: false };
+    var out = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + AH.packs[o.pack].idx + AH.buy; };
     if (sent) { o = sent; return out(); }
     o.receipt = AH.receipt();
     veil('사진을 보내고 있어요', '창을 닫지 말고 잠시만 기다려 주세요.'); var fin = gauge(3 + tot / 1.2e6);

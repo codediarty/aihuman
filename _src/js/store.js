@@ -31,7 +31,7 @@
     api: 'https://script.google.com/macros/s/AKfycbzGUrdcDKrHkvtNDkD_GleICou7qxxcEPoyElN9qACz7wdAaJMhnpBVA8LsM48X0H7Ohw/exec',
     shop: 'https://skkc.co.kr/shop_view?idx=',
     contact: 'contact@skkc.co.kr',
-    maxFiles: 5, maxBytes: 20 * 1048576, hours: __HOURS__,
+    maxFiles: 5, maxBytes: 20 * 1048576, hours: __HOURS__, day: __DAY__,
     packs: __PACKS__,
     outfits: __OUTFITS__, cuts: __CUTS__,
     bgs: { white: '흰색', sky: '하늘색', gray: '회색', cream: '크림', pink: '연분홍', any: '알아서 골라 주세요' },

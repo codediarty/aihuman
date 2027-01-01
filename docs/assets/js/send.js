@@ -3,7 +3,7 @@
   'use strict';
   window.AHSend = function (action, o, files, more) {
     return Promise.all((files || []).map(function (f) { return AH.b64(AH.blob(f)).then(function (d) { return { name: f.name, type: f.type, size: f.size, w: f.w || 0, h: f.h || 0, data: d }; }); })).then(function (fl) {
-      var b = { v: 1, kind: 'ah', action: action, receipt: o.receipt, pack: o.pack, use: o.use, outfit: o.outfit, bg: o.bg, skin: o.skin || '', req: o.req, email: o.email, at: o.at, files: fl.filter(function (x) { return x.data; }), page: location.pathname }, k;
+      var b = { v: 1, kind: 'ah', action: action, receipt: o.receipt, pack: o.pack, when: o.when || '', use: o.use, outfit: o.outfit, bg: o.bg, skin: o.skin || '', req: o.req, email: o.email, at: o.at, files: fl.filter(function (x) { return x.data; }), page: location.pathname }, k;
       for (k in more || {}) b[k] = more[k];
       var body = JSON.stringify(b), ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { ac && ac.abort(); }, 60000 + body.length / 40);
       return fetch(AH.api, { method: 'POST', body: body, signal: ac ? ac.signal : undefined }).then(function (r) { return r.text(); }).then(function (x) {

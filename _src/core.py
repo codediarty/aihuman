@@ -8,11 +8,14 @@ BING = '6CFE39150A28BBBB4694B507E2E689C0'
 VER = '1'                       # build.py 가 파일 내용으로 다시 정한다
 PUB = '2026-12-30'
 BIZ = dict(corp='성균관컨설팅', ceo='이채연', no='272-32-01885', mail_no='제2026-경기송탄-0622', addr='경기도 수원시 장안구 서부로 2066 성균관대학교 브릿지팩토리(연구실)', zip='16419')
-# 상품은 증명사진 1장 하나다. 가격은 여기 한 곳에서만 바꾼다 (서버 AiHuman.gs 의 AH_PACKS, 아임웹 상품 가격도 같이 바꿀 것)
-PACKS = {'one': dict(name='증명사진', n=1, price=4900)}
-HOURS = 24
+# 상품은 증명사진 1장이고, 1시간 완성과 10분 완성은 같은 사진에 급행 요금을 더한 상품이다. 가격은 여기 한 곳에서만 바꾼다 (서버 AiHuman.gs 의 AH_PACKS 와 AH_TIERS, 아임웹 상품 가격도 같이 바꿀 것)
+PACKS = {'one': dict(name='증명사진', n=1, price=4900),
+         'h1': dict(name='증명사진', n=1, price=6900, fast='1시간 완성', t='1시간'),
+         'm10': dict(name='증명사진', n=1, price=9900, fast='10분 완성', t='10분')}
+HOURS = 24; DAY = (8, 23); DAYT = '오전 8시부터 밤 11시까지'      # 빠른 완성을 받는 시간
 def won(n): return f'{n:,}원'
 PRICE = won(PACKS['one']['price'])
+def fee(k): return won(PACKS[k]['price'] - PACKS['one']['price'])      # 급행 요금
 def esc(s): return html.escape(str(s), quote=True)
 
 _I = {
@@ -98,7 +101,7 @@ OUTFITS = [('black', 'b', '검정 정장'), ('navy', 'n', '남색 정장'), ('gr
 LEVELS = [('natural', '1', '자연스럽게', '본래의 모습 최대한 유지'), ('clean', '2', '깔끔하게', '피부와 얼굴 윤곽을 자연스럽게 보정'), ('bright', '3', '화사하게', '이목구비와 얼굴형까지 적극적으로 보정')]
 LVN = '이력서에는 1단계나 2단계가 잘 맞아요. 3단계는 실제 모습과 조금 달라 보일 수 있어요.'
 def offers():
-    return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장", 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/'} for k, p in PACKS.items()]
+    return [{'@type': 'Offer', 'name': f"{p['name']} {p['n']}장" + (f", {p['fast']}" if p.get('fast') else ''), 'price': str(p['price']), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + '/make/'} for k, p in PACKS.items()]
 SERVICE = {'@type': 'Service', '@id': SITE + '/#service', 'name': 'AI 증명사진 제작', 'serviceType': '증명사진 제작', 'provider': {'@id': SITE + '/#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'}, 'url': SITE + '/', 'description': '휴대폰으로 찍은 사진으로 가장 자연스러운 증명사진을 만들어 이메일로 보내 드리는 온라인 제작 서비스. 옷과 배경, 보정 3단계를 고를 수 있어요.', 'offers': offers()}
 def crumbs(items):
     return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (u, n) in enumerate(items)]}

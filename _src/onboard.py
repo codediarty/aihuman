@@ -15,7 +15,7 @@ def q(name, h, p, c, cls=''):
 def make():
     ra = lambda n, v, h, c=False, k='': f'<label{k}><input type="radio" name="{n}" value="{v}"{" checked" if c else ""}><span>{h}</span></label>'
     # 1 언제
-    when = '<div class="t3" role="radiogroup" aria-label="필요한 때">' + ''.join(ra('when', v, f'<b>{n}<small>{u}</small></b><em data-w="{v}">안에</em>') for v, n, u in (('m10', '10', '분'), ('h1', '1', '시간'), ('d1', '하루', ''))) + '</div><p class="qn">가입 없이 1분이면 맡길 수 있어요.</p>'      # 몇 시까지인지는 make.js 가 지금 시각으로 채운다
+    when = '<div class="t3" role="radiogroup" aria-label="필요한 때">' + ''.join(ra('when', v, f'<b>{n}<small>{u}</small></b><strong>{won(PACKS.get(v, PACKS["one"])["price"])}</strong><em data-w="{v}">안에</em>') for v, n, u in (('m10', '10', '분'), ('h1', '1', '시간'), ('d1', '하루', ''))) + '</div><p class="qn" id="whN">약속한 시간을 넘기면 급행 요금을 돌려드려요.</p>'      # 몇 시까지인지는 make.js 가 지금 시각으로 채운다
     # 2 받는 때
     exs = ''.join(f'<li><div class="ba2">{img(p + "-bm", PEOPLE[p][1] + ", 만들기 전", 480, 640)}{img(p + "-am", PEOPLE[p][1] + "으로 만든 증명사진", 480, 640)}</div><b>{PEOPLE[p][1]}</b></li>' for p in NEW)
     hi = f'<p class="ex-h">이런 사진이 이렇게 바뀌어요</p><ul class="exs">{exs}</ul><p class="qn">{MODEL}</p>'
@@ -44,10 +44,10 @@ def make():
 <p class="lockl">{icon('lock', 20, 2.2)}<span>올린 사진은 증명사진을 만드는 데만 쓰고, 보내 드린 뒤 7일이 지나면 지워요. 광고나 AI 학습에 쓰지 않아요. <a href="/privacy/" target="_blank" rel="noopener">자세히 보기</a></span></p>'''
     # 9 접수증
     row = lambda k, t, i: f'<button type="button" data-ed="{k}"><span>{t}</span><b id="{i}"></b><i>고치기</i></button>'
-    summ = f'''<div class="rcp"><div class="rc-h"><b>증명사진 접수증</b><span>결제하면 접수돼요</span></div>{row('when', '필요한 때', 'rW')}{row('photo', '사진', 'rF')}{row('use', '쓸 곳', 'rU')}{row('outfit', '옷', 'rO')}{row('bg', '배경', 'rG')}{row('skin', '보정', 'rK')}<div class="rc-r"><span>받는 때</span><b id="rD"></b></div><div class="rc-r"><span>받는 방법</span><b>이메일로 JPG 1장</b></div><div class="rc-t"><span>합계</span><b>{PRICE}</b></div></div>
+    summ = f'''<div class="rcp"><div class="rc-h"><b>증명사진 접수증</b><span>결제하면 접수돼요</span></div>{row('when', '필요한 때', 'rW')}{row('photo', '사진', 'rF')}{row('use', '쓸 곳', 'rU')}{row('outfit', '옷', 'rO')}{row('bg', '배경', 'rG')}{row('skin', '보정', 'rK')}<div class="rc-r"><span>받는 때</span><b id="rD"></b></div><div class="rc-r"><span>받는 방법</span><b>이메일로 JPG 1장</b></div><div class="rc-r" id="rX" hidden><span>가격</span><b></b></div><div class="rc-t"><span>합계</span><b id="rP">{PRICE}</b></div></div>
 <details class="rq" id="rq"><summary>요청사항 적기</summary><textarea class="tx" id="req" maxlength="1000" aria-label="요청사항" placeholder="예) 넥타이는 빼 주세요. 왼쪽 볼의 점은 그대로 두세요."></textarea><div class="chips">{''.join(f'<button type="button" data-chip="{c}">{c}</button>' for c in CHIPS)}</div></details>
 <label class="agr"><input type="checkbox" id="agr"><span>제 사진이거나 사용을 허락받은 사진이에요. 제작을 위해 사진을 처리하고 국외의 접수 서버와 생성형 AI 서비스로 보내는 데 동의해요. <a class="lk" href="/privacy/" target="_blank" rel="noopener">자세히 보기</a></span></label><p class="err" id="mkE" role="alert" hidden></p>
-<ul class="prm"><li>{icon('check', 20, 2.6)}보내기 전에 사람이 원본과 대 보고 확인해요</li><li>{icon('check', 20, 2.6)}닮지 않으면 다시 만들어 드려요</li><li>{icon('check', 20, 2.6)}만들기 전에 취소하면 전액 돌려드려요</li></ul>
+<ul class="prm"><li id="prF" hidden>{icon('check', 20, 2.6)}<span></span></li><li>{icon('check', 20, 2.6)}보내기 전에 사람이 원본과 대 보고 확인해요</li><li>{icon('check', 20, 2.6)}닮지 않으면 다시 만들어 드려요</li><li>{icon('check', 20, 2.6)}만들기 전에 취소하면 전액 돌려드려요</li></ul>
 <p class="qn">결제는 저희 스토어(성균관컨설팅, skkc.co.kr) 화면에서 하고, 완성 사진은 주문서에 적은 이메일로 보내요. 결제하지 않으면 올린 사진은 7일 안에 지워요. <a href="/terms/" target="_blank" rel="noopener">이용약관</a>, <a href="/refund/" target="_blank" rel="noopener">환불 정책</a></p>'''
 
     loop = [[p, ALT[p] if ALT[p] and i % 2 else p + '-am'] for i, p in enumerate(ORDER)]
