@@ -26,6 +26,7 @@
         if (!fs.length) return;
         var v = document.createElement('div'); v.className = 'veil'; v.setAttribute('role', 'status'); v.innerHTML = '<div><h2>사진을 불러오고 있어요</h2><div class="bar"><i></i></div></div>'; document.body.appendChild(v);
         setTimeout(function () { v.querySelector('i').style.width = '86%'; }, 30);
+        try { sessionStorage.setItem('ah:up', '1'); } catch (e) {}
         AH.pack(fs).then(function (list) { return AH.set('draft', { files: list, at: Date.now() }); }).then(function () { location.href = goUrl; }, function () { location.href = goUrl; });
       });
       picker.addEventListener('cancel', function () {});
@@ -80,7 +81,7 @@
     var paint = function () {
       var id = g + o + (rt > 1 ? rt : ''), im = layer(id); v.dataset.now = id;
       (im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; })).then(function () { if (v.dataset.now === id) requestAnimationFrame(function () { $$('img', v).forEach(function (x) { x.classList.toggle('on', x === im); }); }); });
-      $('#styGo').href = '/make/?outfit=' + ov + '&bg=' + bg + '&skin=' + rv;
+      $('#styGo').href = '/make/?outfit=' + ov + '&bg=' + bg + '&skin=' + rv + '&who=' + g;
     };
     group($$('[data-o]', sty), function (b) { o = b.dataset.o; ov = b.dataset.v; paint(); });
     group($$('[data-b]', sty), function (b) { bg = b.dataset.b; v.style.setProperty('--b', b.dataset.c); $('#style').style.setProperty('--b', b.dataset.c); paint(); });   // 구역 전체가 고른 배경지 색이 된다
@@ -117,10 +118,11 @@
 
   /* 올려 둔 사진이 있으면 이어서 맡기기 */
   if (!/^\/(make|order)\//.test(location.pathname)) AH.get('draft').then(function (d) {
-    if (!d || !d.files || !d.files.length || Date.now() - d.at > 7 * 864e5 || sessionStorage.getItem('ah:x')) return;
-    var f = d.files.filter(function (x) { return !x.raw; })[0], u = f ? URL.createObjectURL(AH.blob(f)) : '', el = document.createElement('div');
+    var ob = {}; try { ob = JSON.parse(AH.ls('ah:ob') || '{}') || {}; if (sessionStorage.getItem('ah:x')) return; } catch (e) {}
+    var n = d && d.files && Date.now() - d.at < 7 * 864e5 ? d.files.length : 0, mid = /^(outfit|bg|skin|photo|sum)$/.test(ob.q) && Date.now() - ob.t < 7 * 864e5; if (!n && !mid) return;      // 사진을 올려 두었거나, 옷을 고르던 중이면
+    var f = n ? d.files.filter(function (x) { return !x.raw; })[0] : 0, u = f ? URL.createObjectURL(AH.blob(f)) : '', el = document.createElement('div');
     el.className = 'resume-bar'; el.setAttribute('role', 'status');
-    el.innerHTML = (u ? '<img src="' + u + '" alt="">' : '') + '<span>올려 둔 사진 ' + d.files.length + '장이 있어요</span><a class="btn btn-b" href="/make/">이어서 맡기기</a><button type="button" class="x" aria-label="닫기">×</button>';
+    el.innerHTML = (u ? '<img src="' + u + '" alt="">' : '') + '<span>' + (n ? '올려 둔 사진 ' + n + '장이 있어요' : '고르던 증명사진이 있어요') + '</span><a class="btn btn-b" href="/make/">' + (n ? '이어서 맡기기' : '이어서 고르기') + '</a><button type="button" class="x" aria-label="닫기">×</button>';
     document.body.appendChild(el);
     $('.x', el).addEventListener('click', function () { el.remove(); try { sessionStorage.setItem('ah:x', '1'); } catch (e) {} });
   });

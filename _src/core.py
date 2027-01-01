@@ -18,6 +18,8 @@ def esc(s): return html.escape(str(s), quote=True)
 _I = {
  'up': '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
  'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ 'back': '<path d="M15 5l-7 7 7 7"/>',
+ 'plus': '<path d="M12 5v14M5 12h14"/>',
  'x': '<path d="M6 6l12 12M18 6L6 18"/>',
  'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
  'mail': '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
@@ -71,7 +73,7 @@ def head(title, desc, path, og='og', noindex=False, ld=None, typ='website', extr
 def header(path):
     nav = ''.join(f'<a href="{u}"' + (' aria-current="page"' if u == path else '') + f'>{t}</a>' for u, t in NAV)
     return f'''<a class="sr" href="#main">본문으로 바로 가기</a>
-<header class="hd" id="hd"><div class="w hd-in"><a class="logo" href="/" aria-label="오늘증명 처음 화면"><img src="/assets/img/logo-today.png" width="446" height="120" alt="오늘증명"></a><nav class="nav" aria-label="주 메뉴">{nav}</nav><a class="btn btn-b sm" href="/make/" data-up>사진 올리기</a><button class="hb" id="hb" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">{icon('menu',26)}</button></div>
+<header class="hd" id="hd"><div class="w hd-in"><a class="logo" href="/" aria-label="오늘증명 처음 화면"><img src="/assets/img/logo-today.png" width="446" height="120" alt="오늘증명"></a><nav class="nav" aria-label="주 메뉴">{nav}</nav><a class="btn btn-b sm" href="/make/">증명사진 만들기</a><button class="hb" id="hb" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav">{icon('menu',26)}</button></div>
 <nav class="mnav" id="mnav" aria-label="모바일 메뉴">{nav}<a href="/faq/">자주 묻는 질문</a><a href="/order/">접수 확인</a></nav></header>'''
 
 def footer():
@@ -81,10 +83,11 @@ def footer():
 <div class="ft-b">상호 {b['corp']} | 대표 {b['ceo']} | 사업자등록번호 {b['no']} | 통신판매업 신고 {b['mail_no']}<br>주소 {b['addr']} ({b['zip']}) | 이메일 {CONTACT}<br>이 사이트의 예시는 고객 사진이 아니라 상업용으로 사용 허락을 받은 모델 사진(Adobe Stock)으로 만들었어요. 증명사진 결과물은 생성형 AI를 활용해 만들고 사람이 확인해요.</div></div></footer>'''
 
 def dock(keep=False):
-    return f'''<div class="dock{' on' if keep else ''}" id="dock"{' data-keep' if keep else ''}><p>증명사진 1장<b>{PRICE}</b></p><a class="btn btn-b" href="/make/" data-up>{icon('up',20)}내 사진 올리기</a></div>'''
+    return f'''<div class="dock{' on' if keep else ''}" id="dock"{' data-keep' if keep else ''}><p>증명사진 1장<b>{PRICE}</b></p><a class="btn btn-b" href="/make/">내 증명사진 만들기</a></div>'''
 
-def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='website', js=('store', 'site'), dockon=True, head_extra=''):
+def page(title, desc, path, body, *, og='og', noindex=False, ld=None, typ='website', js=('store', 'site'), dockon=True, head_extra='', bare=False):
     s = ''.join(f'<script src="/assets/js/{j}.js?v={VER}" defer></script>' for j in js)
+    if bare: return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body class="{bare}">\n<main id="main">\n{body}\n</main>\n' + s + '\n</body>\n</html>\n'      # 메뉴와 바닥 없이 (맡기기 화면)
     return head(title, desc, path, og, noindex, ld, typ, head_extra) + f'\n<body{" class=has-dock" if dockon else ""}>\n' + header(path) + f'\n<main id="main">\n{body}\n</main>\n' + footer() + (dock(path == '/') if dockon else '') + '\n' + s + '\n</body>\n</html>\n'
 
 ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': '오늘증명', 'alternateName': ['오늘 증명', 'AI휴먼', 'AIHuman'], 'slogan': 'AI 티 안 나는 증명사진 전문 서비스', 'url': SITE + '/', 'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/img/logo-512.png', 'width': 512, 'height': 512}, 'legalName': BIZ['corp'], 'email': CONTACT, 'address': {'@type': 'PostalAddress', 'addressCountry': 'KR', 'addressRegion': '경기도', 'addressLocality': '수원시 장안구', 'streetAddress': '서부로 2066 성균관대학교 브릿지팩토리', 'postalCode': BIZ['zip']}, 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': CONTACT, 'availableLanguage': ['ko']}}

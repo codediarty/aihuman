@@ -10,17 +10,17 @@ def wr(p, s):
     open(f, 'w', encoding='utf-8').write(s)
 PRODUCTS = json.loads(rd('products.json'))      # 아임웹 상품 번호 {"basic": "", "premium": ""}
 packs_js = {k: dict(v, idx=PRODUCTS.get(k, '')) for k, v in PACKS.items()}
-JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'line')}
+JS = {n: rd(f'js/{n}.js') for n in ('store', 'site', 'send', 'make', 'order', 'crop', 'melt', 'line')}
 WARP = json.loads(rd('warp.json')); _no = [p for p in json.loads(rd('people.json'))['people'] if p not in WARP]
 if _no: print('!! 전환 격자가 없는 사람', _no, '-> python3 /home/claude/work/morph.py', *_no)
-JS['line'] = JS['line'].replace('__WARP__', json.dumps(WARP, separators=(',', ':')))   # 얼굴 자리를 맞추는 격자 (morph.py)
+JS['melt'] = JS['melt'].replace('__WARP__', json.dumps(WARP, separators=(',', ':')))   # 얼굴 자리를 맞추는 격자 (morph.py)
 JS['store'] = JS['store'].replace('__HOURS__', str(HOURS)).replace('__PACKS__', json.dumps(packs_js, ensure_ascii=False)).replace('__OUTFITS__', json.dumps({**{v: t for v, _, t in OUTFITS}, 'keep': '입은 옷 그대로', 'any': '알아서 골라 주세요'}, ensure_ascii=False)).replace('__CUTS__', json.dumps({v: k for v, k, _ in OUTFITS})).replace('__SKINS__', json.dumps({v: f'{n}단계 {t}' for v, n, t, _ in LEVELS}, ensure_ascii=False)).replace('__LEVELS__', json.dumps({v: n for v, n, _, _ in LEVELS})).replace("contact: 'contact@skkc.co.kr',", f"contact: '{CONTACT}', buy: '{PRODUCTS.get('buy','')}',")
-CSS = rd('css/site.css')
-core.VER = hashlib.md5((CSS + ''.join(JS.values())).encode()).hexdigest()[:8]
+CSS = rd('css/site.css'); OBC = rd('css/ob.css')      # ob.css 는 맡기기 화면에서만 쓴다
+core.VER = hashlib.md5((CSS + OBC + ''.join(JS.values())).encode()).hexdigest()[:8]
 os.makedirs(OUT + '/assets/js', exist_ok=True)
 for n, s in JS.items(): wr(f'assets/js/{n}.js', s)
-wr('assets/css/id.css', re.sub(r'\n+', '\n', CSS))
-import home, forms
+wr('assets/css/id.css', re.sub(r'\n+', '\n', CSS)); wr('assets/css/ob.css', re.sub(r'\n+', '\n', OBC))
+import home, forms, onboard
 PAGES = []   # (경로, 제목, 설명, html, 색인여부)
 def add(path, title, desc, body, **k):
     idx = not k.get('noindex'); html_ = page(title, desc, path, body, **k)
@@ -28,8 +28,9 @@ def add(path, title, desc, body, **k):
 LMK = json.loads(rd('lmk.json')); REV = json.loads(rd('reviews.json'))
 add('/', '오늘증명 | AI 티 안 나는 증명사진 전문 서비스', f'AI 티 안 나는 증명사진 전문 서비스, 오늘증명. 폰으로 찍은 사진만 올리면 가장 자연스러운 증명사진을 이메일로 보내 드려요. 옷과 배경, 보정 3단계를 고를 수 있고 1장 {PRICE}, 늦어도 {HOURS}시간 안에 도착해요.',
     home.body(LMK, REV), ld=[ORG, WEB, SERVICE, {'@type': 'WebPage', '@id': SITE + '/#page', 'url': SITE + '/', 'name': 'AI 증명사진', 'isPartOf': {'@id': SITE + '/#web'}, 'about': {'@id': SITE + '/#service'}, 'primaryImageOfPage': SITE + '/assets/og/og.jpg', 'inLanguage': 'ko-KR', 'dateModified': PUB}, faq_ld(home.FAQ)],
-    js=('store', 'site', 'line'), head_extra=home.FWD + ''.join(f'<link rel="preload" as="image" href="/assets/p/{n}.webp">' for n in (home.ORDER[0] + '-bm', home.ORDER[0] + '-am')))
-add('/make/', '사진 올리기 | 오늘증명', '휴대폰 사진을 올리고 옷과 배경, 보정 단계를 고르면 증명사진을 만들어 이메일로 보내 드려요.', forms.make(), noindex=True, js=('store', 'send', 'site', 'make'), dockon=False)
+    js=('store', 'site', 'melt', 'line'), head_extra=home.FWD + ''.join(f'<link rel="preload" as="image" href="/assets/p/{n}.webp">' for n in (home.ORDER[0] + '-bm', home.ORDER[0] + '-am')))
+add('/make/', '증명사진 만들기 | 오늘증명', '몇 가지만 고르고 휴대폰 사진을 올리면 증명사진을 만들어 이메일로 보내 드려요.', onboard.make(), noindex=True, js=('store', 'send', 'site', 'melt', 'make'), dockon=False, bare='obd',
+    head_extra=f'<link rel="stylesheet" href="/assets/css/ob.css?v={core.VER}">' + ''.join(f'<link rel="preload" as="image" href="/assets/p/{n}.webp">' for n in (home.ORDER[0] + '-bm', home.ORDER[0] + '-am')))
 add('/order/', '접수 확인 | 오늘증명', '결제한 주문의 사진 접수 상태를 확인해요.', forms.order(), noindex=True, js=('store', 'send', 'site', 'order'), dockon=False)
 try:
     import site_pages; site_pages.build(add)

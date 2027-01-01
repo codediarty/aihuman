@@ -1,6 +1,6 @@
 from core import *
 from home import FAQ
-def make():
+def make_old():
     ra = lambda n, v, h, c=False, k='': f'<label{k}><input type="radio" name="{n}" value="{v}"{" checked" if c else ""}><span>{h}</span></label>'
     two = lambda n, w, h: f'<b class="two"><img src="/assets/p/{n.format("w")}.webp" alt="" width="{w}" height="{h}"><img src="/assets/p/{n.format("m")}.webp" alt="" width="{w}" height="{h}"></b>'
     uses = ''.join(ra('use', v, t, i == 0) for i, (v, t) in enumerate((('resume', '이력서·취업'), ('badge', '사원증·학생증'), ('profile', '프로필'), ('etc', '기타'))))

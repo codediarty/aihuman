@@ -20,7 +20,7 @@
       clearInterval(h);
       if (r.ok && r.st !== 'canceled') {
         b.style.width = '100%'; var rec = { no: orderNo, receipt: o.receipt, pack: o.pack, outfit: o.outfit, bg: o.bg, skin: o.skin, n: list.length, st: r.st, at: Date.now() };
-        AH.ls('ah:sent', JSON.stringify(rec)); AH.ls('ah:pend', null); AH.ls('ah:opt', null); AH.del('draft'); return done(rec);
+        AH.ls('ah:sent', JSON.stringify(rec)); AH.ls('ah:pend', null); AH.ls('ah:opt', null); AH.ls('ah:ob', null); AH.del('draft'); return done(rec);
       }
       b.style.width = '0'; b.parentNode.hidden = true; $('#oWt').hidden = true; $('#oWe').hidden = false; $('#oWe').textContent = WHY[r.ok ? 'canceled' : r.st] || '접수하지 못했어요. 다시 눌러 주세요. 계속 안 되면 ' + AH.contact + '로 주문번호와 사진을 보내 주시면 바로 시작해요.';
       $('#oWr').hidden = false; $('#oWr').onclick = function () { r.st === 'skip' ? fill(o) : send(o, list, orderNo); };

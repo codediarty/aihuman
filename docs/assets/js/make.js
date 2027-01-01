@@ -1,37 +1,216 @@
-/* 오늘증명 접수 화면(/make/): 사진 → 고르기 → 이메일 → 결제(아임웹)
-   누르는 순간 사진과 내용이 접수 서버로 가고(운영자 메일), 같은 내용을 브라우저에도 맡겨 두었다가 결제 뒤 /order/ 에서 주문번호와 묶는다. */
+/* 오늘증명 맡기기 화면(/make/): 한 화면에 하나씩 묻고, 답할 때마다 눈앞의 증명사진이 바뀐다. 끝에 사진을 올리고 접수증을 확인한 뒤 결제(아임웹)한다.
+   결제를 누르는 순간 사진과 내용이 접수 서버로 가고(운영자 메일), 같은 내용을 브라우저에도 맡겨 두었다가 결제 뒤 /order/ 에서 주문번호와 묶는다. */
 (function () {
   'use strict';
   var form = document.getElementById('mk'); if (!form || !window.AH) return;
   var $ = function (s, e) { return (e || document).querySelector(s); }, $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
-  var files = [], busy = 0, seq = 0, sent = '', drop = $('#drop'), input = $('#upI'), errB = $('#mkE'), pay = $('#pay'), req = $('#req'), agr = $('#agr');
+  var D = JSON.parse($('#obD').textContent), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wide = matchMedia('(min-width:1000px)'), DAY = 864e5;
+  var ALL = ['when', 'hi', 'use', 'who', 'outfit', 'bg', 'skin', 'photo', 'sum'], AUTO = { when: 1, use: 1, who: 1 }, flow = ALL.slice(), cur = '', edit = '', depth = 0, came = false;
+  var files = [], busy = 0, seq = 0, sent = '', at = 0, T = 0;
+  var st = $('#st'), cd = $('#cd'), pv = $('#pv'), fb = $('#fb'), fl = $('#fl'), go = $('#go'), alt = $('#alt'), cap = $('#cap'), input = $('#upI'), errB = $('#mkE'), req = $('#req'), agr = $('#agr'), strip = $('#sO');
+  var BG = { white: ['#FFFFFF', '#EDF2FA'], sky: ['#BBD7F0', '#DCEAF8'], gray: ['#C9CFD9', '#E3E7EE'], cream: ['#EADFCE', '#F5EEE3'], pink: ['#F1D3D5', '#FAE9EA'], any: ['#FFFFFF', '#EDF2FA'] };
+  var USE = { resume: '이력서, 입사지원', badge: '사원증, 학생증', profile: '프로필, 명함', etc: '다른 곳' }, PACK = AH.packs.one;
   var val = function (n) { var r = $('input[name=' + n + ']:checked', form); return r ? r.value : ''; };
-  var PK = 'one', packId = function () { return PK; };   // 상품은 증명사진 1장 하나
+  var set = function (n, v) { var r = /^\w+$/.test(v || '') && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; return !!r; };
+  var later = function (ms, fn) { var t = T; setTimeout(function again() { if (t !== T) return; if (document.hidden) return setTimeout(again, 300); fn(); }, ms); };
+  pv.appendChild(fb);
 
-  function err(m, el) { errB.textContent = m || ''; errB.hidden = !m; if (m) try { (el || errB).scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el && el.focus) el.focus({ preventScroll: true }); } catch (e) {} }
+  /* ---- 날짜 ---- */
+  var WD = '일월화수목금토', kst = function (ms) { return new Date(ms + 9 * 36e5); }, md = function (d) { return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; };
+  function due() { var t = kst(Math.ceil((Date.now() + AH.hours * 36e5) / 6e5) * 6e5), H = t.getUTCHours(), m = t.getUTCMinutes(); return [md(t) + ' ' + WD.charAt(t.getUTCDay()) + '요일', (H === 0 ? '밤 12시' : H === 12 ? '낮 12시' : (H < 12 ? '오전 ' : '오후 ') + H % 12 + '시') + (m ? ' ' + m + '분' : '')]; }
+  (function () {
+    var n = Date.now(), d0 = kst(n), w = d0.getUTCDay(), day = function (k) { var d = kst(n + k * DAY); return md(d) + ' ' + WD.charAt(d.getUTCDay()) + '요일'; };
+    $('[data-w=today]').textContent = day(0); $('[data-w=tomorrow]').textContent = day(1); $('[data-w=weeks]').textContent = md(kst(n + ((7 - w) % 7 + 7) * DAY)) + '까지';
+  })();
+
+  /* ---- 미리보기 ---- */
+  var ready = function (im) { return im.complete && im.naturalWidth ? Promise.resolve(im) : new Promise(function (r) { im.addEventListener('load', function () { r(im); }); im.addEventListener('error', function () { r(im); }); }); };
+  function layer(k, src) { var im = $('img[data-k="' + k + '"]', pv); if (!im) { im = new Image(); im.alt = ''; im.dataset.k = k; im.src = '/assets/p/' + (src || k) + '.webp'; pv.appendChild(im); } return im; }
+  function up(k, src, fn) { var im = layer(k, src); pv.dataset.now = k; ready(im).then(function () { if (pv.dataset.now !== k) return; $$('img[data-k]', pv).forEach(function (x) { x.classList.toggle('on', x === im); }); if (fn) fn(im); }); return im; }
+  function say(t) { if (t) cap.textContent = t; cap.classList.toggle('on', !!t); }
+  function paper(c) { form.style.setProperty('--s', c); }
+  function cutId(n) { var o = val('outfit'), lv = n || AH.levels[val('skin')] || '1'; return (val('who') || 'w') + (o === 'keep' ? 's' : AH.cuts[o] || 'b') + (lv > 1 ? lv : ''); }
+  function dress() {
+    var g = val('who') || 'w', keep = val('outfit') === 'keep', p = D.who[g], raw = keep && cur === 'outfit';
+    form.style.setProperty('--b', BG[val('bg') || 'white'][0]); cd.classList.toggle('raw', raw);
+    if (raw) up('b-' + p, p + '-b'); else { var k = cutId(); up(k, 'cut-' + k); }
+    say(cur === 'outfit' ? (keep ? '올린 사진의 옷을 그대로 둬요' : val('outfit') === 'any' ? '쓸 곳에 맞는 옷으로 골라 드려요' : '') : cur === 'bg' ? (val('bg') === 'any' ? '쓸 곳에 맞는 색으로 골라 드려요' : keep ? '옷은 올린 사진 그대로 둬요' : '') : '');
+  }
+  function pre(L) { L.forEach(function (s) { new Image().src = '/assets/p/' + s + '.webp'; }); }
+  /* 완성 모습을 한 장으로: 얼굴 자리를 맞춰 바꿀 때 쓴다 */
+  function flat(im) {
+    var c = document.createElement('canvas'), x, g, b = BG[val('bg') || 'white'][0], v = [1, 3, 5].map(function (i) { return parseInt(b.substr(i, 2), 16); }); c.width = 480; c.height = 640; x = c.getContext('2d');
+    g = x.createRadialGradient(240, 218, 0, 240, 218, 482 * .82); g.addColorStop(0, 'rgb(' + v.map(function (n) { return Math.round(n * .56 + 255 * .44); }) + ')'); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 480, 640); x.drawImage(im, 0, 0, 480, 640); return c;
+  }
+  var G, mid = 0; function pad() { if (G === undefined) G = !calm && window.AHMelt ? AHMelt() : null; return G && G.ok() ? G : null; }
+  function melt(p, a, b, fn) {
+    var g = pad(), d = g && AHMelt.WP[p], t = T, t0 = 0, off = false, my = ++mid;
+    if (d) { try { g.load(d, a, b); g.draw(0); pv.appendChild(g.c); } catch (e) { d = null; } }
+    if (!d) { cd.classList.remove('raw'); return fn(); }
+    requestAnimationFrame(function f(n) {
+      if (t !== T) { g.c.remove(); return; }
+      if (!t0) t0 = n; var u = Math.min(1, (n - t0) / 1250), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      g.draw(e); if (!off && u > .42) { off = true; cd.classList.remove('raw'); }
+      if (u < 1) return requestAnimationFrame(f);
+      fn(); setTimeout(function () { if (my === mid) g.c.remove(); }, 300);
+    });
+  }
+  /* 첫 질문 옆에서 사람들이 차례로 바뀐다 */
+  var turn = 0;
+  function loop() {
+    var x = D.loop[turn % D.loop.length], y = D.loop[(turn + 1) % D.loop.length], p = x[0], s = wide.matches ? '-b' : '-bm', a = x[1].replace(/^(p\d+-a)m$/, wide.matches ? '$1' : '$1m');
+    if (calm) { cd.classList.remove('raw'); return up(a, a); }
+    cd.classList.add('raw');
+    up('b-' + p, p + s, function (im) {
+      var z = layer(a, a); later(turn ? 1000 : 700, function () {
+        var t = T; ready(z).then(function () { if (t !== T) return; melt(p, im, z, function () { up(a, a); later(1700, function () { turn++; loop(); }); }); });
+      });
+      layer('b-' + y[0], y[0] + s);
+    });
+  }
+  /* 고른 모델의 사진이 미리보기 자리로 옮겨 와 그대로 증명사진이 된다 */
+  function enter(r) {
+    var p = D.who[val('who')], im = layer('b-' + p, p + '-b'), k = cutId(), z = layer(k, 'cut-' + k);
+    say(''); form.style.setProperty('--b', BG[val('bg') || 'white'][0]); cd.classList.add('raw'); up('b-' + p, p + '-b'); im.classList.add('on');
+    if (calm || !r) return dress();
+    var q = pv.getBoundingClientRect(), s = Math.max(r.width / q.width, r.height / q.height), cx = Math.max(0, 50 - r.width / q.width / s * 50), cy = Math.max(0, 50 - r.height / q.height / s * 50);
+    pv.animate([{ clipPath: 'inset(' + cy + '% ' + cx + '% round 22px)' }, { clipPath: 'inset(0 0 round 22px)' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    cd.animate([{ transform: 'translate(' + (r.left + r.width / 2 - q.left - q.width / 2) + 'px,' + (r.top + r.height / 2 - q.top - q.height / 2) + 'px) scale(' + s + ')' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    later(620, function () { var t = T; Promise.all([ready(im), ready(z)]).then(function () { if (t !== T) return; melt(p, im, flat(z), dress); }); });
+  }
+  /* 고른 색이 누른 자리에서부터 번져 배경지가 된다 */
+  function flood(el) {
+    var c = BG[val('bg')]; dress(); if (calm || !el || !fl.animate) return paper(c[1]);
+    var r = el.getBoundingClientRect(), f = fl.getBoundingClientRect(), x = r.left + r.width / 2 - f.left, y = r.top + Math.min(r.height / 2, 30) - f.top, R = Math.hypot(Math.max(x, f.width - x), Math.max(y, f.height - y)), n = fl.cloneNode(false), o = ' at ' + x + 'px ' + y + 'px)';
+    n.removeAttribute('id'); n.style.background = c[1]; fl.parentNode.insertBefore(n, st); paper(c[1]);
+    n.animate([{ clipPath: 'circle(0px' + o }, { clipPath: 'circle(' + R + 'px' + o }], { duration: 640, easing: 'cubic-bezier(.35,.55,.25,1)', fill: 'forwards' }).onfinish = function () { n.remove(); };
+  }
+
+  /* ---- 단계 ---- */
+  var HI = {
+    today: ['오늘 필요하시군요', '바로 시작할게요', '빠르면 1시간 만에 도착해요. 오늘 몇 시까지 필요한지 마지막 접수증에 적어 주시면 맞춰 볼게요.'],
+    tomorrow: ['내일까지 필요하시군요', '지금 맡기면 돼요', '빠르면 1시간, 늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.'],
+    weeks: ['이번 주나 다음 주에 쓰시는군요', '시간은 넉넉해요', '지금 맡기면 빠르면 1시간, 늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.'],
+    free: ['천천히 준비하시는군요', '미리 만들어 두면 편해요', '갑자기 이력서를 낼 일이 생겨도 사진은 이미 준비돼 있어요.']
+  };
+  var OFT = { resume: '이력서에는 검정이나 남색 정장이 무난해요.', badge: '사원증에는 재킷이나 셔츠가 잘 어울려요.', profile: '프로필에는 셔츠나 니트도 좋아요.' };
+  function bar() {
+    var b = $('#obP'), i = Math.max(0, flow.indexOf(cur)), n = flow.length; if (edit) return;
+    if (b.children.length !== n) b.innerHTML = new Array(n + 1).join('<i></i>');
+    $$('i', b).forEach(function (x, j) { x.classList.toggle('on', j <= i); }); b.setAttribute('aria-valuemax', n); b.setAttribute('aria-valuenow', i + 1); $('#obS').textContent = n + '단계 중 ' + (i + 1) + '단계';
+  }
+  function btn() {
+    var t = { when: val('when') ? '다음' : '', hi: '나머지 칸 채우기', use: val('use') ? '다음' : '', who: val('who') ? '다음' : '', outfit: '이 옷으로 할게요', bg: '이 색으로 할게요', skin: '이 정도로 할게요', photo: !files.length ? '사진 고르기' : busy ? '사진을 살펴보고 있어요' : '이 사진으로 할게요', sum: AH.won(PACK.price) + ' 결제하고 맡기기' }[cur];
+    if (/outfit|bg/.test(cur) && val(cur) === 'any') t = '알아서 골라 주세요'; if (edit === cur && t && !(cur === 'photo' && (busy || !files.length))) t = '이대로 바꾸기';
+    go.textContent = t || ''; go.hidden = !t; go.disabled = cur === 'photo' && !!busy;
+    alt.textContent = came ? '처음부터 다시 고르기' : cur === 'when' && !files.length ? '사진부터 올릴게요' : ''; alt.hidden = !alt.textContent;
+  }
+  function show(q, dir, r) {
+    var from = cur; cur = q; T++; var c = BG[val('bg') || 'white'][1], dressy = /^(outfit|bg|skin)$/.test(q);
+    if (G && G.c.parentNode) G.c.remove();
+    form.dataset.q = q; $$('.q').forEach(function (s) { s.classList.toggle('on', s.dataset.q === q); });
+    $('#obB').hidden = !edit && flow.indexOf(q) <= 0; paper(dressy ? c : wide.matches ? (q === 'sum' ? c : '#EDF2FA') : '#FFFFFF'); bar(); btn(); say('');
+    cd.classList.toggle('has', false); $$('.mi,.nm', pv).forEach(function (x) { x.remove(); }); fb.className = 'fb'; pv.classList.remove('scan');
+    if (q === 'when') loop();
+    else if (q === 'use' || q === 'who') { if (wide.matches) loop(); pre([D.who.w + '-b', D.who.m + '-b', 'cut-wb', 'cut-mb']); }
+    else if (q === 'hi') { var h = HI[val('when')] || HI.weeks, d = due(); if (val('when') === 'today' && kst(Date.now()).getUTCHours() >= 21) h = [h[0], h[1], '늦은 시간이라 내일 도착할 수도 있어요. 늦어도 ' + AH.hours + '시간 안에는 보내 드려요.']; $('#hiE').textContent = h[0]; $('#hiT').textContent = h[1]; $('#hiP').textContent = h[2]; $('#spD').textContent = d[0]; $('#spT').textContent = d[1] + '까지'; }
+    else if (dressy) {
+      if (!val('who')) set('who', 'w'); if (q === 'outfit') { $('#ofP').textContent = OFT[val('use')] || (wide.matches ? '눌러서 바꿔 보세요.' : '옆으로 넘기면서 골라 보세요.'); faces(); center(false); }
+      if (q === 'skin') { note(); if (window.AHFace) AHFace.load().catch(function () {}); }
+      if (q === 'outfit' && from === 'who' && dir > 0) enter(r); else dress();
+      if (q === 'bg') pre([1, 2, 3].map(function (n) { return 'cut-' + cutId(n); }));
+    }
+    else if (q === 'photo') { cd.classList.add('raw'); render(); }
+    else if (q === 'sum') receipt();
+    if (!calm && from && form.animate) $$('.q.on .qt,.q.on .qc').concat(go.parentNode).forEach(function (el, i) { el.animate([{ opacity: 0, transform: 'translateX(' + (i === 2 ? 0 : 26 * (dir || 1)) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: i * 45, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' }); });
+    if (from) { scrollTo(0, 0); var t = $('.q.on .qt>*'); if (t) t.focus({ preventScroll: true }); }
+    AH.ls('ah:ob', JSON.stringify({ t: Date.now(), q: edit ? 'sum' : q })); keep();
+  }
+  function push(q, dir, r) { depth++; history.pushState({ q: q, n: depth, f: flow.join(), e: edit }, ''); show(q, dir, r); }
+  function next(r) {
+    came = false; if (edit) { edit = ''; return history.back(); }
+    var i = flow.indexOf(cur), q = flow[i + 1]; if (q) push(q, 1, r);
+  }
+  function back() {
+    if (history.state && history.state.n > 0) return history.back();
+    var q = flow[flow.indexOf(cur) - 1]; came = false; if (q) { history.replaceState({ q: q, n: 0, f: flow.join(), e: '' }, ''); show(q, -1); }
+  }
+  addEventListener('popstate', function (e) {
+    var s = e.state; if (!s || !s.q) return; var was = ALL.indexOf(cur); came = false; depth = s.n || 0; edit = s.e || ''; if (s.f) flow = s.f.split(','); if (edit && s.q !== edit) edit = '';
+    show(s.q === 'sum' && !files.length ? 'photo' : s.q, ALL.indexOf(s.q) >= was ? 1 : -1); if (cur !== s.q) history.replaceState({ q: cur, n: depth, f: flow.join(), e: '' }, '');
+  });
+  $('#obB').addEventListener('click', back);
+  function buzz() { try { if (!calm && navigator.vibrate) navigator.vibrate(7); } catch (e) {} }
+
+  /* 누르면 바로 다음으로. 글쇠로 고를 때는 아래 단추로 넘어간다 */
+  form.addEventListener('click', function (e) {
+    var lb = e.target.closest('label'), r = lb && $('input[type=radio]', lb); if (!r || e.target === r) return;
+    if (r.name === 'outfit') setTimeout(function () { center(true); }, 0);
+    if (!AUTO[r.name] || form.dataset.w) return;
+    form.dataset.w = '1';
+    setTimeout(function () {
+      delete form.dataset.w; if (!r.checked) { r.checked = true; changed(r.name, r); }
+      if (r.value === 'id') return modal($('#dId')); var im = r.name === 'who' && $('img', lb);
+      next(im ? im.getBoundingClientRect() : null);
+    }, calm ? 0 : 240);
+  });
+  form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.type === 'radio') { e.preventDefault(); go.click(); } });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  form.addEventListener('change', function (e) { if (e.target.type === 'radio') changed(e.target.name, e.target); });
+  function changed(n, el) {
+    sent = ''; keep(); buzz(); btn();
+    if (n === 'bg') flood(el && el.nextElementSibling && ($('i', el.nextElementSibling) || el.nextElementSibling)); else if (n === 'outfit' || n === 'skin') { T++; if (G && G.c.parentNode) G.c.remove(); dress(); }
+    if (n === 'skin') note(); if (n === 'who') ['n', 'g', 's', 'c', 'k'].forEach(function (k) { layer(val('who') + k, 'cut-' + val('who') + k); });
+  }
+  function keep() { AH.ls('ah:opt', JSON.stringify({ when: val('when'), use: val('use'), who: val('who'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.slice(0, 1000) })); if (val('who')) AH.ls('ah:who', val('who')); }
+  function note() { var n = $('#skN'), d = JSON.parse(n.dataset.d); n.innerHTML = '<b>' + d[val('skin')] + '</b><br>' + (val('skin') === 'bright' ? '실제 모습과 조금 달라 보일 수 있어요.' : '이력서에 잘 맞아요.'); }
+  function faces() { var g = val('who') || 'w'; $$('img', strip).forEach(function (im) { var s = im.dataset.k === 'keep' ? D.who[g] + '-bs' : 'o-' + g + im.dataset.k; s = '/assets/p/' + s + '.webp'; if (im.getAttribute('src') !== s) im.src = s; }); }
+
+  /* 옷: 필터를 넘기듯 가운데 온 것을 고른다 */
+  var lock = 0, fr = 0;
+  function center(smooth) { var r = $('input:checked', strip), l = r && r.closest('label'); if (!l || strip.scrollWidth <= strip.clientWidth + 2) return; lock = Date.now() + (smooth && !calm ? 480 : 90); strip.scrollTo({ left: l.offsetLeft - (strip.clientWidth - l.offsetWidth) / 2, behavior: smooth && !calm ? 'smooth' : 'auto' }); }
+  strip.addEventListener('scroll', function () {
+    if (fr || Date.now() < lock || cur !== 'outfit') return;
+    fr = requestAnimationFrame(function () {
+      fr = 0; var c = strip.scrollLeft + strip.clientWidth / 2, b = null, m = 1e9; $$('label', strip).forEach(function (l) { var d = Math.abs(l.offsetLeft + l.offsetWidth / 2 - c); if (d < m) { m = d; b = l; } });
+      var r = b && $('input', b); if (r && !r.checked) { r.checked = true; changed('outfit', r); }
+    });
+  }, { passive: true });
+  strip.addEventListener('change', function () { center(true); });
 
   /* ---- 사진 ---- */
-  function look(f) {
-    if (f.busy) return ['', '사진을 살펴보고 있어요'];
-    if (f.raw) return ['ok', '잘 받았어요'];
-    if (Math.max(f.w, f.h) < 640) return ['wn', '사진이 작아요. 원본이면 더 좋아요'];
-    if (f.face === 0) return ['wn', '얼굴이 잘 안 보여요'];
-    if (f.dark) return ['wn', '조금 어두워요. 밝은 사진도 함께 올려 주세요'];
-    if (f.blur) return ['wn', '조금 흔들렸어요. 또렷한 사진도 함께 올려 주세요'];
-    if (f.face && f.face < .13) return ['wn', '얼굴이 작게 나왔어요'];
-    return ['ok', f.face ? '얼굴이 잘 보여요' : '좋아요'];
+  var CK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>', WN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.400v.1"/></svg>';
+  function checks(f) {
+    if (f.raw) return [['ok', '잘 받았어요'], ['al', '여기서 미리 볼 수 없는 형식이지만 그대로 접수돼요.']];
+    var L = [], bad = 0, add = function (ok, a, b) { L.push([ok ? 'ok' : 'wn', ok ? a : b]); if (!ok) bad++; }, m = f.lm, turn_ = m ? Math.abs(m.nose[0] - (m.re[0] + m.le[0]) / 2) / Math.max(.001, Math.abs(m.le[0] - m.re[0])) : 0;
+    if (f.face === 0) return [['wn', '얼굴이 잘 안 보여요'], ['al', '얼굴이 가려지지 않은 사진으로 바꿔 주시면 더 닮게 만들 수 있어요.']];
+    add(!(f.face && f.face < .13), f.face ? '얼굴이 잘 보여요' : '잘 받았어요', '얼굴이 작게 나왔어요'); add(!f.dark, '밝기가 좋아요', '조금 어두워요'); add(!f.blur, '또렷해요', '조금 흔들렸어요');
+    if (Math.max(f.w, f.h) < 640) add(false, '', '사진 크기가 작아요'); else if (m) L.push(['ok', turn_ > .3 ? '옆을 봐도 괜찮아요' : '정면을 보고 있어요']);
+    L.push(['al', bad ? '이대로도 맡길 수 있어요. 밝고 또렷한 사진을 더 올리면 더 닮게 나와요.' : files.length < 2 ? '이 사진이면 충분해요. 한두 장 더 올리면 더 닮게 나와요.' : '좋아요. 이 사진들로 만들게요.']); return L;
+  }
+  /* 3:4 칸에서 얼굴이 가운데 오도록 놓을 자리(%) */
+  function fit(f, L) {
+    var k = Math.max(3 / f.w, 4 / f.h), cx = .5, cy = .45, cl = function (v, a) { return Math.min(0, Math.max(a, v)); };
+    if (L) { cx = (L.re[0] + L.le[0]) / 4 + L.nose[0] / 2; cy = ((L.re[1] + L.le[1]) / 2 + L.mouth[1]) / 2; k = Math.max(k, Math.min(k * 2.8, 1.28 / (L.w * f.w))); }
+    var w = f.w * k, h = f.h * k, x = cl(1.5 - cx * w, 3 - w), y = cl(1.84 - cy * h, 4 - h), b = L ? L.w * w * 1.16 : 0, H = b * 1.26;
+    return { im: 'left:' + x / 3 * 100 + '%;top:' + y / 4 * 100 + '%;width:' + w / 3 * 100 + '%;height:' + h / 4 * 100 + '%', fb: 'left:' + (x + cx * w - b / 2) / 3 * 100 + '%;top:' + (y + cy * h - H * .54) / 4 * 100 + '%;width:' + b / 3 * 100 + '%;height:' + H / 4 * 100 + '%;right:auto;bottom:auto;transition:left .7s,top .7s,width .7s,height .7s,opacity .3s' };
+  }
+  function mine() {
+    var f = files[at]; cd.classList.toggle('has', !!f); pv.classList.toggle('scan', !!(f && f.busy && f.url && !calm)); if (!f) { $$('.mi,.nm', pv).forEach(function (x) { x.remove(); }); fb.className = 'fb'; return; }
+    var im = $('.mi', pv), nm = $('.nm', pv); if (nm) nm.remove();
+    if (!f.url) { if (im) im.remove(); fb.className = 'fb'; nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = f.busy ? '사진을 불러오고 있어요' : f.name; pv.appendChild(nm); return; }
+    if (!im || im.dataset.i !== String(f.id)) { if (im) im.remove(); im = new Image(); im.className = 'mi'; im.alt = ''; im.dataset.i = f.id; im.src = f.url; im.style.cssText = fit(f).im; pv.appendChild(im); fb.className = 'fb'; fb.style.cssText = 'left:8%;top:7%;width:84%;height:84%;right:auto;bottom:auto'; void im.offsetWidth; }
+    var z = fit(f, f.busy ? null : f.lm); im.style.cssText = z.im; if (!f.busy && f.lm) { fb.style.cssText = z.fb; fb.className = 'fb on'; } else fb.className = 'fb';
   }
   function render() {
-    drop.classList.toggle('has', files.length > 0); drop.classList.remove('bad');
-    $('#dropE').hidden = files.length > 0; $('#ths').hidden = !files.length;
-    $('#ths').innerHTML = files.map(function (f, i) {
-      var c = look(f);
-      return '<li><div class="im">' + (f.url ? '<img src="' + f.url + '" alt="올린 사진 ' + (i + 1) + '">' : '<span class="nm">' + AH.esc(f.name) + '</span>') + '<button type="button" class="rm" data-rm="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">×</button></div><span class="ck ' + c[0] + '">' + c[1] + '</span></li>';
-    }).join('') + (files.length < AH.maxFiles ? '<li class="add"><button type="button" id="more">사진 더하기<br>(' + files.length + '/' + AH.maxFiles + ')</button></li>' : '');
-    var f = files.filter(function (x) { return x.url; })[0], me = $('#sumMe');
-    me.innerHTML = f ? '<img src="' + f.url + '" alt="내가 올린 사진"><span class="tag l">내 사진</span>' : '<div class="em">여기에<br>내 사진이<br>보여요</div>';
-    if (f) $('#keepI').src = f.url;
-    update();
+    if (at >= files.length) at = Math.max(0, files.length - 1);
+    if (cur === 'photo') {
+      mine(); var f = files[at]; $('#okW').hidden = files.length > 0; $('#ths').hidden = !files.length; $('#chk').hidden = !files.length;
+      $('#phT').textContent = files.length ? (busy ? '사진을 살펴볼게요' : '사진이 준비됐어요') : '이제 내 사진만 올려 주세요'; $('#phP').textContent = files.length ? (busy ? '이 기기 안에서만 확인해요.' : '다른 사진으로 바꾸거나 5장까지 더할 수 있어요.') : '셀카도 괜찮아요. 2~3장이면 더 닮게 만들 수 있어요.';
+      if (f) $('#chk').innerHTML = f.busy ? '<li class="al">얼굴과 밝기를 확인하고 있어요.</li>' : checks(f).map(function (c) { return '<li class="' + c[0] + '">' + (c[0] === 'al' ? '' : c[0] === 'ok' ? CK : WN) + '<span>' + c[1] + '</span></li>'; }).join('');
+      $('#ths').innerHTML = files.map(function (x, i) { return '<li><button type="button" class="t" data-t="' + i + '" aria-pressed="' + (i === at) + '" aria-label="' + (i + 1) + '번 사진 보기">' + (x.url ? '<img src="' + x.url + '" alt="">' : AH.esc(x.name)) + '</button><button type="button" class="rm" data-rm="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">×</button></li>'; }).join('') + (files.length < AH.maxFiles ? '<li><button type="button" class="add" id="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>더하기</button></li>' : '');
+    }
+    btn(); if (cur === 'sum') receipt();
   }
   /* 밝기와 흔들림을 작게 줄여서 본다 */
   function measure(it, src) {
@@ -47,93 +226,108 @@
     try { if (it.url) URL.revokeObjectURL(it.url); } catch (e) {}
     it.url = it.raw ? '' : URL.createObjectURL(blob);
     if (it.raw) return Promise.resolve();
+    render();
     return AH.bmp(blob).then(function (b) {
+      if (!it.w) { it.w = b.width || b.naturalWidth; it.h = b.height || b.naturalHeight; }
       try { measure(it, b); } catch (e) {}
-      return AHFace.find(b).then(function (r) { it.face = r ? r.w : 0; }, function () {}).then(function () { b.close && b.close(); });
+      return AHFace.find(b).then(function (r) { it.face = r ? r.w : 0; it.lm = r; }, function () {}).then(function () { b.close && b.close(); });
     }).catch(function () {});
   }
   function save() { return AH.set('draft', { files: files.filter(function (f) { return f.buf; }).map(function (f) { return { name: f.name, type: f.type, size: f.size, w: f.w, h: f.h, raw: f.raw, buf: f.buf }; }), at: Date.now() }); }
+  function err(m, el) { errB.textContent = m || ''; errB.hidden = !m; if (m && cur !== 'sum') { $('#phP').textContent = m; errB.hidden = true; return; } if (m) try { (el || errB).scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
   function add(list) {
-    err(''); var room = AH.maxFiles - files.length, over = 0, bad = 0;
+    var room = AH.maxFiles - files.length, over = 0, bad = 0, n0 = files.length;
     Array.prototype.forEach.call(list || [], function (file) {
       if (!AH.isPhoto(file)) { bad++; return; }
       var key = file.name + ':' + file.size; if (files.some(function (f) { return f.key === key; })) return;
       if (room <= 0) { over++; return; } room--;
       var it = { id: ++seq, key: key, name: file.name || 'photo', size: file.size, busy: true, url: '' }; files.push(it); busy++;
-      AH.pack([file]).then(function (r) { r = r[0]; it.name = r.name; it.type = r.type; it.size = r.size; it.w = r.w; it.h = r.h; it.raw = r.raw; it.buf = r.buf; render(); return take(it, AH.blob(r)); })
-        .catch(function () { files = files.filter(function (f) { return f !== it; }); err('이 사진은 열 수 없어요. 다른 사진을 올려 주세요.'); })
+      AH.pack([file]).then(function (r) { r = r[0]; it.name = r.name; it.type = r.type; it.size = r.size; it.w = r.w; it.h = r.h; it.raw = r.raw; it.buf = r.buf; return take(it, AH.blob(r)); })
+        .catch(function () { files = files.filter(function (f) { return f !== it; }); setTimeout(function () { err('이 사진은 열 수 없어요. 다른 사진을 올려 주세요.'); }, 0); })
         .then(function () { it.busy = false; busy--; sent = ''; render(); save(); });
     });
-    if (bad) err('사진 파일만 올릴 수 있어요(JPG, PNG, HEIC).'); else if (over) err('사진은 ' + AH.maxFiles + '장까지 올릴 수 있어요. 가장 잘 나온 사진을 골라 주세요.');
-    render();
+    if (files.length > n0) at = n0; render();
+    if (bad) err('사진 파일만 올릴 수 있어요(JPG, PNG, HEIC).'); else if (over) err('사진은 ' + AH.maxFiles + '장까지 올릴 수 있어요. 잘 나온 사진을 골라 주세요.');
   }
-  $('#pick').addEventListener('click', function () { input.click(); });
-  document.addEventListener('click', function (e) { if (e.target.closest('a[data-up]')) { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); input.click(); } });
+  function drop(i) { var f = files.splice(i, 1)[0]; try { URL.revokeObjectURL(f.url); } catch (x) {} if (at > i || at >= files.length) at = Math.max(0, at - 1); sent = ''; render(); save(); }
   input.addEventListener('change', function () { add(input.files); input.value = ''; });
-  drop.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-rm]');
-    if (b) { var f = files.splice(+b.dataset.rm, 1)[0]; try { URL.revokeObjectURL(f.url); } catch (x) {} sent = ''; render(); save(); return; }
-    if (e.target.closest('#more')) input.click();
-  });
-  ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
-  ['dragleave', 'dragend', 'drop'].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.remove('over'); }); });
-  drop.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer) add(e.dataTransfer.files); });
-  addEventListener('paste', function (e) { var fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) add(fs); });
+  $('#dz').addEventListener('click', function () { input.click(); });
+  $('#ths').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.id === 'more') return input.click(); if (b.dataset.rm) return drop(+b.dataset.rm); at = +b.dataset.t; render(); });
+  ['dragenter', 'dragover'].forEach(function (n) { addEventListener(n, function (e) { if (cur !== 'photo') return; e.preventDefault(); form.classList.add('over'); }); });
+  ['dragleave', 'dragend', 'drop'].forEach(function (n) { addEventListener(n, function (e) { form.classList.remove('over'); if (n === 'drop' && cur === 'photo') { e.preventDefault(); if (e.dataTransfer) add(e.dataTransfer.files); } }); });
+  addEventListener('paste', function (e) { var fs = e.clipboardData && e.clipboardData.files; if (cur === 'photo' && fs && fs.length) add(fs); });
 
-  /* ---- 고르기 ---- */
-  var who = AH.ls('ah:who') === 'm' ? 'm' : 'w';
-  function whoT() { $('#sumX').textContent = who === 'w' ? '남성 예시로 보기' : '여성 예시로 보기'; }
-  $('#sumX').addEventListener('click', function () { who = who === 'w' ? 'm' : 'w'; AH.ls('ah:who', who); whoT(); update(); }); whoT();
-  var BG = { white: '#FFFFFF', sky: '#BBD7F0', gray: '#C9CFD9', cream: '#EADFCE', pink: '#F1D3D5', any: '#BBD7F0' };
-  function update() {
-    var p = AH.packs[packId()], o = val('outfit') || 'black', b = val('bg') || 'any', k = AH.levels[val('skin')] || '1';
-    $('#sumB').style.setProperty('--b', BG[b] || BG.sky);
-    var im = $('#sumV img'), src = '/assets/p/cut-' + who + (AH.cuts[o] || 'b') + (k > 1 ? k : '') + '.webp'; if (im && im.getAttribute('src') !== src) im.src = src;
-    $('#sumO').textContent = AH.outfits[o]; $('#sumG').textContent = AH.bgs[b]; $('#sumF').textContent = files.length ? files.length + '장' : '아직 없어요';
-    $('#sumK').textContent = AH.skins[val('skin')] || AH.skins.natural; $('#sumT').textContent = AH.won(p.price); $('#sumD').textContent = AH.due() + '까지';
-    pay.textContent = AH.won(p.price) + ' 결제하고 맡기기'; $$('[data-pay2]').forEach(function (x) { x.textContent = pay.textContent; });
+  /* ---- 접수증 ---- */
+  function receipt() {
+    var d = due(), f = files.filter(function (x) { return x.url; })[0], m = $('#prM'), v = $('#prV'), k = cutId(), im = $('img', v) || v.appendChild(new Image());
+    $('#rF').textContent = files.length + '장'; $('#rU').textContent = USE[val('use')] || '고르지 않았어요'; $('#rO').textContent = val('outfit') === 'any' ? '알아서 골라 주세요' : AH.outfits[val('outfit')]; $('#rG').textContent = AH.bgs[val('bg')]; $('#rK').textContent = AH.skins[val('skin')]; $('#rD').textContent = '늦어도 ' + d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지';
+    m.innerHTML = ''; if (f) { var a = new Image(); a.src = f.url; a.alt = ''; a.style.cssText = fit(f, f.lm).im; m.appendChild(a); }
+    form.style.setProperty('--b', BG[val('bg') || 'white'][0]); im.className = 'on'; im.alt = ''; im.src = '/assets/p/cut-' + k + '.webp';
+    if (val('when') === 'today' && !req.value) { $('#rq').open = true; req.placeholder = '예) 오늘 오후 5시까지 필요해요. 넥타이는 빼 주세요.'; }
   }
-  form.addEventListener('change', function (e) { if (e.target.name) { sent = ''; keep(); update(); } });
-  function keep() { AH.ls('ah:opt', JSON.stringify({ use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.slice(0, 1000) })); }
+  $('.rcp').addEventListener('click', function (e) { var b = e.target.closest('[data-ed]'); if (!b) return; edit = b.dataset.ed; push(edit, -1); });
   req.addEventListener('input', function () { sent = ''; keep(); });
   $$('[data-chip]').forEach(function (b) { b.addEventListener('click', function () { var v = req.value.replace(/\s+$/, ''), t = b.dataset.chip; if (v.indexOf(t) < 0) req.value = (v ? v + '\n' : '') + t; sent = ''; keep(); }); });
 
+  /* ---- 아래 단추 ---- */
+  go.addEventListener('click', function () {
+    if (cur === 'photo' && !files.length) return input.click();
+    if (cur === 'sum') return pay();
+    if (cur === 'use' && val('use') === 'id') return modal($('#dId'));
+    var l = cur === 'who' && $('input[name=who]:checked', form); next(l ? $('img', l.closest('label')).getBoundingClientRect() : null);
+  });
+  alt.addEventListener('click', function () {
+    if (came) { came = false; edit = ''; flow = files.length ? ALL.filter(function (x) { return !/^(when|hi|photo)$/.test(x); }) : ALL.slice(); history.replaceState({ q: flow[0], n: 0, f: flow.join(), e: '' }, ''); depth = 0; return show(flow[0], -1); }
+    flow = ['photo', 'use', 'who', 'outfit', 'bg', 'skin', 'sum']; push('photo', 1); input.click();
+  });
+  /* 아래에서 올라오는 안내. dialog 를 모르는 브라우저에서는 모양만 흉내 낸다 */
+  function modal(d) { if (d.showModal) { if (!d.open) d.showModal(); } else d.classList.add('old'); }
+  function shut(d) { if (d.close) d.close(); else { d.classList.remove('old'); d.dispatchEvent(new Event('close')); } }
+  $$('dialog').forEach(function (d) { d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-x]')) shut(d); }); });
+  $('#dId').addEventListener('close', function () { var r = $('input[name=use]:checked', form); if (r && r.value === 'id') { r.checked = false; keep(); btn(); } });
+
   /* ---- 보내고 결제로 ---- */
   function veil(t, s) { var v = $('#veil'); v.hidden = !t; if (t) { $('#veilT').textContent = t; $('#veilS').textContent = s || ''; } }
-  function bar(sec) { var b = $('#veilB'), t0 = Date.now(), h = setInterval(function () { b.style.width = Math.round(4 + 90 * (1 - Math.exp(-(Date.now() - t0) / 1000 / sec))) + '%'; }, 200); return function () { clearInterval(h); b.style.width = '100%'; }; }
-  form.addEventListener('submit', function (e) {
-    e.preventDefault(); var p = AH.packs[packId()];
+  function gauge(sec) { var b = $('#veilB'), t0 = Date.now(), h = setInterval(function () { b.style.width = Math.round(4 + 90 * (1 - Math.exp(-(Date.now() - t0) / 1000 / sec))) + '%'; }, 200); return function () { clearInterval(h); b.style.width = '100%'; }; }
+  $('#agY').addEventListener('click', function () { agr.checked = true; shut($('#dAg')); pay(); });
+  function pay() {
     if (busy) return err('사진을 살펴보고 있어요. 잠시 뒤 다시 눌러 주세요.');
-    if (!files.length) { err('사진을 1장 이상 올려 주세요.', drop); drop.classList.add('bad'); return; }
+    if (!files.length) { edit = 'photo'; return push('photo', -1); }
     var tot = files.reduce(function (n, f) { return n + (f.size || 0); }, 0);
-    if (tot > AH.maxBytes) return err('사진이 모두 합쳐 ' + Math.round(AH.maxBytes / 1048576) + 'MB를 넘어요. 한두 장을 빼 주세요.', drop);
-    if (!agr.checked) return err('사진 처리에 동의해야 맡길 수 있어요.', agr);
-    if (!p.idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
-    err(''); keep(); pay.disabled = true;
-    var o = { v: 1, receipt: '', pack: packId(), use: val('use'), outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: req.value.trim().slice(0, 1000), email: '', at: Date.now(), up: false };
-    var go = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + p.idx + AH.buy; };
-    if (sent) { o = sent; return go(); }
+    if (tot > AH.maxBytes) return err('사진이 모두 합쳐 ' + Math.round(AH.maxBytes / 1048576) + 'MB를 넘어요. 한두 장을 빼 주세요.');
+    if (!PACK.idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
+    if (!agr.checked) return modal($('#dAg'));
+    err(''); keep(); go.disabled = true;
+    var need = { today: '오늘 안에 필요해요', tomorrow: '내일까지 필요해요' }[val('when')], o = { v: 1, receipt: '', pack: 'one', use: val('use') || 'etc', outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: [need, req.value.trim()].filter(Boolean).join('\n').slice(0, 1000), email: '', at: Date.now(), up: false };
+    var out = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + PACK.idx + AH.buy; };
+    if (sent) { o = sent; return out(); }
     o.receipt = AH.receipt();
-    veil('사진을 보내고 있어요', '창을 닫지 말고 잠시만 기다려 주세요.'); var fin = bar(3 + tot / 1.2e6);
+    veil('사진을 보내고 있어요', '창을 닫지 말고 잠시만 기다려 주세요.'); var fin = gauge(3 + tot / 1.2e6);
     save().then(function () { AH.ls('ah:pend', JSON.stringify(o)); return AHSend('up', o, files); }).then(function (r) {
       fin();
       /* 서버가 사진을 받지 않으면 결제로 넘기지 않는다. 연결이 끊긴 경우는 결제 뒤 /order/ 에서 다시 보낸다 */
-      if (r.st === 'skip') { AH.ls('ah:pend', null); veil(''); pay.disabled = false; return err('사진을 접수하지 못했어요. 결제는 되지 않았어요. 잠시 뒤 다시 눌러 주시거나 ' + AH.contact + '로 사진을 보내 주세요.'); }
-      o.up = !!r.ok; sent = o; $('#veilT').textContent = '이제 결제만 하면 돼요'; $('#veilS').textContent = '결제 화면으로 이동해요.'; setTimeout(go, 450);
+      if (r.st === 'skip') { AH.ls('ah:pend', null); veil(''); go.disabled = false; return err('사진을 접수하지 못했어요. 결제는 되지 않았어요. 잠시 뒤 다시 눌러 주시거나 ' + AH.contact + '로 사진을 보내 주세요.'); }
+      o.up = !!r.ok; sent = o; $('#veilT').textContent = '이제 결제만 하면 돼요'; $('#veilS').textContent = '결제 화면으로 이동해요.'; setTimeout(out, 450);
     });
-  });
-  $$('[data-pay2]').forEach(function (b) { b.addEventListener('click', function () { form.requestSubmit ? form.requestSubmit() : pay.click(); }); });
-  addEventListener('pageshow', function () { veil(''); pay.disabled = false; });
+  }
+  addEventListener('pageshow', function () { veil(''); btn(); });
 
-  /* ---- 처음 상태: 앞 화면에서 고른 사진과 옵션 ---- */
-  var q = new URLSearchParams(location.search), sv = {}; try { sv = JSON.parse(AH.ls('ah:opt') || '{}') || {}; } catch (e) {}
-  ['use', 'outfit', 'bg', 'skin'].forEach(function (n) { var v = q.get(n) || sv[n], r = v && /^\w+$/.test(v) && $('input[name=' + n + '][value=' + v + ']', form); if (r) r.checked = true; });
+  /* ---- 처음 상태: 다른 화면에서 고른 것, 올려 둔 사진, 하다 만 자리 ---- */
+  var q = new URLSearchParams(location.search), sv = {}, ob = {}, given = {};
+  try { sv = JSON.parse(AH.ls('ah:opt') || '{}') || {}; } catch (e) {} try { ob = JSON.parse(AH.ls('ah:ob') || '{}') || {}; } catch (e) {}
+  ['when', 'use', 'who', 'outfit', 'bg', 'skin'].forEach(function (n) { if (sv[n] !== 'id') set(n, sv[n]); if (set(n, q.get(n))) given[n] = 1; });
   if (sv.req) req.value = sv.req;
   AH.get('draft').then(function (d) {
-    if (d && d.files && d.files.length && Date.now() - d.at < 7 * 864e5) {
-      d.files.slice(0, AH.maxFiles).forEach(function (r) { var it = { id: ++seq, key: r.name + ':' + r.size, name: r.name, type: r.type, size: r.size, w: r.w, h: r.h, raw: r.raw, buf: r.buf, busy: true, url: '' }; files.push(it); busy++; take(it, AH.blob(r)).then(function () { it.busy = false; busy--; render(); }); });
-    }
-    render();
+    if (d && d.files && d.files.length && Date.now() - d.at < 7 * DAY) d.files.slice(0, AH.maxFiles).forEach(function (r) { var it = { id: ++seq, key: r.name + ':' + r.size, name: r.name, type: r.type, size: r.size, w: r.w, h: r.h, raw: r.raw, buf: r.buf, busy: true, url: '' }; files.push(it); busy++; take(it, AH.blob(r)).then(function () { it.busy = false; busy--; render(); }); });
+  }).catch(function () {}).then(function () {
+    var h = history.state, up_ = false, s; try { up_ = sessionStorage.getItem('ah:up') === '1'; sessionStorage.removeItem('ah:up'); } catch (e) {}
+    if (given.outfit && given.bg && given.skin) given.who = 1;      // 첫 화면에서 옷과 배경, 보정을 다 골라 왔으면 모델도 묻지 않는다
+    flow = ALL.filter(function (x) { return !(files.length && /^(when|hi|photo)$/.test(x)) && !given[x]; });
+    if (h && h.q && ALL.indexOf(h.q) >= 0) { s = h.q; depth = h.n || 0; if (h.f) flow = h.f.split(','); edit = h.e || ''; if (edit && edit !== s) edit = ''; }
+    else if (!up_ && !Object.keys(given).length && ob.q && Date.now() - ob.t < 7 * DAY && ALL.indexOf(ob.q) > 1) { s = ob.q; flow = files.length ? flow : ALL.slice(); if (flow.indexOf(s) < 0) s = files.length ? 'sum' : 'when'; came = s !== flow[0]; }
+    else s = flow[0];
+    if (s === 'sum' && !files.length) s = 'photo'; if (flow.indexOf(s) < 0 && !edit) flow = ALL.slice();
+    history.replaceState({ q: s, n: depth, f: flow.join(), e: edit }, ''); document.documentElement.classList.remove('wait'); show(s, 0);
   });
-  render();
+  wide.addEventListener && wide.addEventListener('change', function () { if (cur) show(cur, 0); });
 })();

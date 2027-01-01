@@ -5,11 +5,11 @@ H0 = ('/', '오늘증명')
 NEWS = 'https://news.nate.com/view/20260306n06752'
 def a(u, t): return f'<a href="{u}">{t}</a>'
 def ext(u, t): return f'<a href="{u}" rel="nofollow noopener" target="_blank">{t}</a>'
-def cta(t='내 사진 올리기', u='/make/'): return f'<div class="cta"><a class="btn btn-b xl" href="{u}" data-up>{icon("up")}{t}</a></div><p class="cta-n" style="margin-top:14px"><b>1장 {PRICE}</b>. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p>'
+def cta(t='내 증명사진 만들기', u='/make/'): return f'<div class="cta"><a class="btn btn-b xl" href="{u}">{t}</a></div><p class="cta-n" style="margin-top:14px"><b>1장 {PRICE}</b>. <span data-eta>늦어도 {HOURS}시간 안에 보내 드려요.</span></p>'
 def duo(p, l='평소에 찍은 사진', r='오늘증명', a=None): return f'<div class="duo"><figure>{img(p+"-b", PEOPLE[p][0]+" 전 사진: "+PEOPLE[p][1], 720, 960, lazy=False)}<span class="tag l">{l}</span></figure><figure>{img(a or p+"-a", PEOPLE[p][0]+" 증명사진", 720, 960, lazy=False)}<span class="tag r">{r}</span></figure></div>'
 def tbl(head, rows, cls=''): return '<div class="tbw"><table class="' + cls + '"><thead><tr>' + ''.join(f'<th scope="col">{h}</th>' for h in head) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join((f'<th scope="row">{c}</th>' if i == 0 else f'<td>{c}</td>') for i, c in enumerate(r)) + '</tr>' for r in rows) + '</tbody></table></div>'
 def cards(L, c2=False): return f'<ul class="cards{" c2" if c2 else ""}">' + ''.join(f'<li><a href="{u}"><b>{t}</b><span>{d}</span></a></li>' for u, t, d in L) + '</ul>'
-def band(t='정장도, 사진관 예약도 필요 없어요', p='휴대폰 사진 한 장이면 증명사진을 이메일로 받아요.', b='사진 올리기', u='/make/'): return f'<div class="band"><div><b>{t}</b><p>{p}</p></div><a class="btn btn-b" href="{u}" data-up>{icon("up",20)}{b}</a></div>'
+def band(t='정장도, 사진관 예약도 필요 없어요', p='휴대폰 사진 한 장이면 증명사진을 이메일로 받아요.', b='증명사진 만들기', u='/make/'): return f'<div class="band"><div><b>{t}</b><p>{p}</p></div><a class="btn btn-b" href="{u}">{b}</a></div>'
 def bgcut(k, c, t, d): return f'<figure><div style="position:relative;aspect-ratio:3/4;border:5px solid #fff;box-shadow:0 0 0 1px #E0E6F0;overflow:hidden;background:radial-gradient(circle at 50% 34%,color-mix(in srgb,{c} 56%,#fff) 0,{c} 82%)"><img src="/assets/p/cut-{k}.webp" alt="{t} 배경 증명사진 예시" width="600" height="800" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;border-radius:0"></div><figcaption><b>{t}</b>{d}</figcaption></figure>'
 def pic(n, t, d, w=390, h=520): return f'<figure>{img(n, t+" 증명사진 예시", w, h)}<figcaption><b>{t}</b>{d}</figcaption></figure>'
 PAGE = {}
