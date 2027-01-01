@@ -1,7 +1,8 @@
 from core import *
-from home import faq_html
+from home import faq_html, okay, avoid
 from site_pages import tbl, band, pic, ext, a, cards, NEWS
 H0 = ('/', '오늘증명'); G0 = ('/guide/', '가이드')
+DATE = {'pick-photo': '2027-01-01'}      # 나중에 더한 글의 날짜 (없으면 PUB)
 KO = 'https://www.korea.kr/news/policyNewsView.do?newsId='
 G = [
  ('home-id-photo', '집에서 증명사진 찍는 법, 휴대폰만 있으면 돼요', '사진관에 가지 않고 휴대폰으로 증명사진을 찍는 방법을 자리 잡기부터 저장까지 순서대로 정리했어요.', '찍는 법', f'''<p>증명사진은 비싼 카메라보다 빛과 거리가 더 중요해요. 낮 시간에 흰 벽과 창문만 있으면 집에서도 충분히 쓸 만한 사진을 찍을 수 있어요.</p>
@@ -11,6 +12,13 @@ G = [
 <h2>4. 자세와 표정</h2><ul><li>어깨를 내리고 턱을 아주 조금 당기세요.</li><li>카메라 렌즈 한가운데를 보세요.</li><li>숨을 내쉰 직후에 찍으면 표정이 부드러워요.</li><li>입꼬리만 올린다는 느낌으로 웃으면 눈이 작아지지 않아요.</li></ul>
 <h2>5. 크기를 맞춰 저장해요</h2><p>{a('/size/','증명사진 사이즈 맞추기')}에 사진을 넣으면 얼굴에 맞춰 3x4cm나 3.5x4.5cm로 잘라 줘요. 신분증에 쓸 사진은 여기까지만 하고 얼굴이나 배경은 고치지 마세요.</p>
 <h2>이력서에 쓸 사진이라면</h2><p>옷이나 배경이 마음에 들지 않아도 괜찮아요. 얼굴이 잘 나온 사진 한 장이 있으면 정장과 배경은 나중에 바꿀 수 있어요. {a('/suit/','정장 합성')}이 어떻게 되는지 보세요.</p>''', [('셀카로 찍어도 되나요?', '이력서용이라면 괜찮아요. 다만 팔 길이만큼 가까워서 얼굴이 왜곡되니, 가능하면 휴대폰을 세워 두고 타이머로 찍으세요.'), ('흰 벽이 없으면 어떡하나요?', '여권처럼 흰 배경이 필요한 사진은 흰 이불이나 도화지를 벽에 붙여 쓰세요. 이력서 사진은 배경을 바꿔 드릴 수 있어서 어떤 벽이어도 괜찮아요.')], ''),
+ ('pick-photo', 'AI 증명사진에 올릴 사진 고르는 법, 셀카도 괜찮아요', 'AI 증명사진을 맡길 때 어떤 사진을 올려야 나를 닮게 나오는지, 어떤 사진은 피해야 하는지 실제 사진으로 보여 드려요.', '찍는 법', f'''<p>AI 증명사진이 얼마나 나를 닮는지는 올리는 사진에 크게 달려 있어요. 얼굴이 또렷한 사진 한 장이면 만들 수 있고, 서로 다른 사진이 두세 장 있으면 더 닮게 만들 수 있어요.</p>
+<h2>꼭 필요한 한 장은 정면 사진이에요</h2><p>눈, 코, 입과 턱선이 다 보이는 사진을 고르세요. 화면을 꽉 채워 봤을 때 눈동자가 또렷하면 충분해요. 옷과 배경은 새로 바꾸는 부분이니 보지 않아도 돼요. 얼굴만 보고 고르세요.</p>
+<h2>더하면 좋은 사진 두 가지</h2><ul><li><b>남이 찍어 준 사진.</b> 셀카는 가까이서 찍어서 코는 커 보이고 귀는 작아 보여요. 몇 걸음 떨어져 찍은 사진이 있으면 얼굴형을 바로잡을 수 있어요.</li><li><b>다른 날 찍은 사진.</b> 조명이 다른 사진을 함께 보면 원래 피부색을 알 수 있어요. 같은 자리에서 연달아 찍은 사진은 여러 장이어도 한 장과 비슷해요.</li></ul>
+<h2>이런 사진도 괜찮아요</h2>{okay(6, 'pics p3 gd')}
+<h2>이런 사진은 피해 주세요</h2>{avoid('pics p4 ng')}<p>마스크를 쓰거나 스티커를 붙인 사진도 얼굴을 알 수 없어서 쓰기 어려워요. 단체 사진밖에 없다면 본인 얼굴이 가장 크게 나온 사진을 골라 혼자만 남게 잘라 주세요.</p>
+<h2>올리면 그 자리에서 확인해 드려요</h2><p>{a('/make/','증명사진 만들기')}에서 사진을 올리면 얼굴이 잘 보이는지, 밝은지, 흔들리지 않았는지 바로 알려 드려요. 이 확인은 쓰고 있는 기기 안에서만 해요. 결제 단추를 누르기 전에는 사진을 보내지 않아요.</p>
+<h2>마땅한 사진이 없다면 지금 찍으세요</h2><ol><li>창문을 바라보고 서세요. 천장 조명만 켜면 눈 밑이 어두워져요.</li><li>휴대폰을 눈높이에 두고 팔을 쭉 뻗으세요. 세워 두고 타이머로 찍으면 더 좋아요.</li><li>필터와 뷰티 효과를 끄고, 머리끝부터 어깨까지 나오게 찍으세요.</li></ol><p>더 자세한 방법은 {a('/guide/home-id-photo/','집에서 증명사진 찍는 법')}에 있어요.</p>''', [('사진은 몇 장 올리면 되나요?', '정면 사진 한 장이면 만들 수 있어요. 서로 다른 사진 두세 장이면 더 닮게 나오고, 5장까지 올릴 수 있어요.'), ('몇 년 전 사진도 되나요?', '만들 수는 있지만 결과도 그때 모습으로 나와요. 이력서에 쓴다면 최근 6개월 안에 찍은 사진을 권해요.'), ('보정한 사진밖에 없어요.', '피부만 살짝 정리한 정도는 괜찮아요. 눈을 키우거나 턱을 깎은 사진이라면 보정하지 않은 사진을 한 장 더 올려 주세요.'), ('안경을 쓴 사진이어도 되나요?', '네. 안경은 그대로 두고 렌즈 반사만 정리해요. 눈이 보이지 않는 선글라스는 피해 주세요.')], '사진 예시는 고객 사진이 아니라 상업용으로 사용 허락을 받은 모델 사진이에요. 피할 사진은 그 사진의 밝기와 크기, 색을 바꿔서 만들었어요.'),
  ('ai-photo-resume', 'AI 증명사진, 이력서에 써도 될까요?', 'AI로 만든 증명사진을 이력서에 써도 되는지, 안 되는 곳은 어디인지, 써도 문제가 없으려면 무엇을 지켜야 하는지 정리했어요.', '취업', f'''<p>대부분의 회사는 이력서 사진을 어떻게 만들었는지 정해 두지 않아요. 그래서 써도 되는 곳이 더 많지만, 안 되는 곳도 분명히 있어요.</p>
 <h2>쓰면 안 되는 곳</h2><ul><li><b>신분증.</b> 여권, 주민등록증, 운전면허증에는 쓸 수 없어요. 행정안전부는 {ext(KO+'148918984','AI 프로필 사진을 주민등록증에 쓸 수 없다')}고 밝혔어요.</li><li><b>공고에서 막은 회사.</b> {ext(NEWS,'AI로 만든 사진을 내면 탈락시킨다고 적은 채용공고')}가 나오고 있어요. 사진 규정이 있으면 그대로 따르세요.</li><li><b>본인 확인에 쓰는 시험.</b> 자격시험이나 어학시험은 시험장에서 사진과 얼굴을 비교해요.</li></ul>
 <h2>써도 괜찮은 곳</h2><p>사진 제작 방식을 정하지 않은 일반 기업의 이력서, 사내 소개, 링크드인과 채용 플랫폼 프로필에는 많이 써요. 사원증은 회사마다 규정이 다르니 먼저 물어보세요.</p>
@@ -77,10 +85,10 @@ G = [
 def build(add):
     L = []
     for i, (slug, t, d, cat, body, qa, src) in enumerate(G):
-        path = f'/guide/{slug}/'; bc = [H0, G0, (path, t)]
+        path = f'/guide/{slug}/'; day = DATE.get(slug, PUB); bc = [H0, G0, (path, t)]
         rel = [G[(i + k) % len(G)] for k in (1, 2, 3, 4)]
-        h = bc_html(bc) + f'<article class="w nar art" style="padding-top:38px;padding-bottom:104px"><h1 style="font-size:clamp(30px,4vw,46px);color:var(--ink)">{t}</h1><p class="lead">{d}</p><p class="small" style="margin-top:14px">오늘증명, <time datetime="{PUB}">{PUB.replace("-",".")}</time></p>{body}<h2>자주 묻는 질문</h2>{faq_html(qa)}{f"<p class=src>{src}</p>" if src else ""}<div style="margin-top:56px">{band()}</div><h2>이어서 읽어 보세요</h2>{cards([(f"/guide/{g[0]}/", g[1], g[2]) for g in rel], True)}</article>'
-        art = {'@type': 'Article', 'headline': t, 'description': d, 'url': SITE + path, 'mainEntityOfPage': SITE + path, 'image': SITE + '/assets/og/guide.jpg', 'datePublished': PUB, 'dateModified': PUB, 'author': {'@id': SITE + '/#org'}, 'publisher': {'@id': SITE + '/#org'}, 'inLanguage': 'ko-KR', 'articleSection': cat}
+        h = bc_html(bc) + f'<article class="w nar art" style="padding-top:38px;padding-bottom:104px"><h1 style="font-size:clamp(30px,4vw,46px);color:var(--ink)">{t}</h1><p class="lead">{d}</p><p class="small" style="margin-top:14px">오늘증명, <time datetime="{day}">{day.replace("-",".")}</time></p>{body}<h2>자주 묻는 질문</h2>{faq_html(qa)}{f"<p class=src>{src}</p>" if src else ""}<div style="margin-top:56px">{band()}</div><h2>이어서 읽어 보세요</h2>{cards([(f"/guide/{g[0]}/", g[1], g[2]) for g in rel], True)}</article>'
+        art = {'@type': 'Article', 'headline': t, 'description': d, 'url': SITE + path, 'mainEntityOfPage': SITE + path, 'image': SITE + '/assets/og/guide.jpg', 'datePublished': day, 'dateModified': day, 'author': {'@id': SITE + '/#org'}, 'publisher': {'@id': SITE + '/#org'}, 'inLanguage': 'ko-KR', 'articleSection': cat}
         add(path, f'{t} | 오늘증명', d, h, og='guide', typ='article', ld=[ORG, WEB, art, crumbs(bc), faq_ld(qa)])
         L.append((path, t, d, cat))
     cats = []

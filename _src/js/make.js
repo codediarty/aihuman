@@ -202,12 +202,26 @@
   var CK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>', WN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.400v.1"/></svg>';
   function checks(f) {
     if (f.raw) return [['ok', '잘 받았어요'], ['al', '여기서 미리 볼 수 없는 형식이지만 그대로 접수돼요.']];
-    var L = [], bad = 0, add = function (ok, a, b) { L.push([ok ? 'ok' : 'wn', ok ? a : b]); if (!ok) bad++; }, m = f.lm, turn_ = m ? Math.abs(m.nose[0] - (m.re[0] + m.le[0]) / 2) / Math.max(.001, Math.abs(m.le[0] - m.re[0])) : 0;
-    if (f.face === 0) return [['wn', '얼굴이 잘 안 보여요'], ['al', '얼굴이 가려지지 않은 사진으로 바꿔 주시면 더 닮게 만들 수 있어요.']];
-    add(!(f.face && f.face < .13), f.face ? '얼굴이 잘 보여요' : '잘 받았어요', '얼굴이 작게 나왔어요'); add(!f.dark, '밝기가 좋아요', '조금 어두워요'); add(!f.blur, '또렷해요', '조금 흔들렸어요');
-    if (Math.max(f.w, f.h) < 640) add(false, '', '사진 크기가 작아요'); else if (m) L.push(['ok', turn_ > .3 ? '옆을 봐도 괜찮아요' : '정면을 보고 있어요']);
-    L.push(['al', bad ? '이대로도 맡길 수 있어요. 밝고 또렷한 사진을 더 올리면 더 닮게 나와요.' : files.length < 2 ? '이 사진이면 충분해요. 한두 장 더 올리면 더 닮게 나와요.' : '좋아요. 이 사진들로 만들게요.']); return L;
+    var is = issue(f), L = [], put = function (ok, a, b) { L.push([ok ? 'ok' : 'wn', ok ? a : b]); }, twin = files.some(function (x) { return x !== f && alike(x, f); });
+    if (is === 'none') return [['wn', '얼굴이 잘 안 보여요'], ['al', TIP.none]];
+    put(!FACE[is], f.face ? '얼굴이 잘 보여요' : '잘 받았어요', FACE[is]); put(!f.dark, '밝기가 좋아요', '조금 어두워요'); put(!f.blur, '또렷해요', '조금 흔들렸어요');
+    if (is === 'size') put(false, '', '사진 크기가 작아요'); else if (f.lm) put(is !== 'side', aside(f) ? '옆을 봐도 괜찮아요' : '정면을 보고 있어요', '옆모습이에요');
+    /* 지금 가장 도움이 되는 한 가지만 권한다 */
+    L.push(['al', is ? (files.some(function (x) { return x !== f && !x.busy && !issue(x); }) ? '다른 사진이 잘 나와서 이대로 맡기셔도 돼요.' : TIP[is]) : twin ? '비슷한 사진이 또 있어요. 다른 날 찍은 사진으로 바꾸면 더 닮게 나와요.' : f.lm && files.every(function (x) { return !x.lm || aside(x); }) ? '정면을 본 사진도 한 장 올려 주시면 더 닮게 나와요.' : files.length < 2 ? '이 사진이면 충분해요. 한두 장 더 올리면 더 닮게 나와요.' : '좋아요. 이 사진들로 만들게요.']); return L;
   }
+  /* 사진마다 가장 먼저 고칠 것 하나. 없으면 빈 글자 */
+  var FACE = { many: '여러 명이 보여요', cut: '얼굴이 잘렸어요', small: '얼굴이 작게 나왔어요', eye: '눈이 가려졌어요' };
+  var TIP = {
+    none: '얼굴이 크고 또렷하게 나온 사진으로 바꿔 주시면 더 닮게 만들 수 있어요.', many: '본인만 남게 자른 사진이 좋아요. 어느 쪽이 본인인지 요청사항에 적어 주셔도 돼요.',
+    cut: '이마부터 턱까지 다 나온 사진도 올려 주시면 더 닮게 나와요.', small: '얼굴이 더 크게 나온 사진도 올려 주시면 더 닮게 나와요.', eye: '두 눈이 잘 보이는 사진도 올려 주시면 더 닮게 나와요.', side: '정면을 본 사진도 올려 주시면 더 닮게 나와요.',
+    dark: '이대로도 맡길 수 있어요. 밝은 곳에서 찍은 사진을 더 올리면 더 닮게 나와요.', blur: '이대로도 맡길 수 있어요. 또렷한 사진을 더 올리면 더 닮게 나와요.', size: '이대로도 맡길 수 있어요. 원본 사진을 올리면 더 또렷하게 나와요.'
+  };
+  function issue(f) {
+    if (f.raw || f.busy) return ''; if (f.face === 0) return 'none'; var m = f.lm;
+    return m && m.n > 1 ? 'many' : f.cut ? 'cut' : f.face && f.face < .13 ? 'small' : f.eye ? 'eye' : m && aside(f) > .9 ? 'side' : f.dark ? 'dark' : f.blur ? 'blur' : Math.max(f.w, f.h) < 640 ? 'size' : '';
+  }
+  function aside(f) { var m = f.lm, t = m ? Math.abs(m.nose[0] - (m.re[0] + m.le[0]) / 2) / Math.max(.001, Math.abs(m.le[0] - m.re[0])) : 0; return t > .3 ? t : 0; }      // 고개를 옆으로 돌린 정도. 정면이면 0
+  function alike(a, b) { if (!a.sig || !b.sig) return false; for (var i = 0, n = 0; i < 64; i++) if (a.sig[i] !== b.sig[i]) n++; return n < 9; }      // 연달아 찍어 구도와 표정이 거의 같은 사진
   /* 3:4 칸에서 얼굴이 가운데 오도록 놓을 자리(%) */
   function fit(f, L) {
     var k = Math.max(3 / f.w, 4 / f.h), cx = .5, cy = .45, cl = function (v, a) { return Math.min(0, Math.max(a, v)); };
@@ -222,13 +236,15 @@
     if (!im || im.dataset.i !== String(f.id)) { if (im) im.remove(); im = new Image(); im.className = 'mi'; im.alt = ''; im.dataset.i = f.id; im.src = f.url; im.style.cssText = fit(f).im; pv.appendChild(im); fb.className = 'fb'; fb.style.cssText = 'left:8%;top:7%;width:84%;height:84%;right:auto;bottom:auto'; void im.offsetWidth; }
     var z = fit(f, f.busy ? null : f.lm); im.style.cssText = z.im; if (!f.busy && f.lm) { fb.style.cssText = z.fb; fb.className = 'fb on'; } else fb.className = 'fb';
   }
+  var tips = false;      // 사진을 올린 뒤에도 가이드를 펼쳐 둘지
   function render() {
     if (at >= files.length) at = Math.max(0, files.length - 1);
     if (cur === 'photo') {
-      mine(); var f = files[at]; $('#okW').hidden = files.length > 0; $('#ths').hidden = !files.length; $('#chk').hidden = !files.length;
-      $('#phT').textContent = files.length ? (busy ? '사진을 살펴볼게요' : '사진이 준비됐어요') : '이제 내 사진만 올려 주세요'; $('#phP').textContent = files.length ? (busy ? '이 기기 안에서만 확인해요.' : '다른 사진으로 바꾸거나 5장까지 더할 수 있어요.') : '셀카도 괜찮아요. 2~3장이면 더 닮게 만들 수 있어요.';
+      mine(); var f = files[at], n = files.length, want = n === 1 ? ['남이 찍어 준 사진', '다른 날 찍은 사진'] : n === 2 ? ['다른 날 찍은 사진'] : ['']; form.classList.toggle('mt', !n); if (!n) tips = false;
+      $('#okW').hidden = n > 0 && !tips; $('#gdB').hidden = !n; $('#gdB').setAttribute('aria-expanded', tips); $('#gdB').textContent = tips ? '안내 접기' : '좋은 사진과 피할 사진 보기'; $('#ths').hidden = !n; $('#chk').hidden = !n;
+      $('#phT').textContent = files.length ? (busy ? '사진을 살펴볼게요' : files.every(issue) ? '사진을 확인했어요' : '사진이 준비됐어요') : '이제 내 사진만 올려 주세요'; $('#phP').textContent = files.length ? (busy ? '이 기기 안에서만 확인해요.' : '다른 사진으로 바꾸거나 5장까지 더할 수 있어요.') : '셀카도 괜찮아요. 두세 장이면 더 닮아요.';
       if (f) $('#chk').innerHTML = f.busy ? '<li class="al">얼굴과 밝기를 확인하고 있어요.</li>' : checks(f).map(function (c) { return '<li class="' + c[0] + '">' + (c[0] === 'al' ? '' : c[0] === 'ok' ? CK : WN) + '<span>' + c[1] + '</span></li>'; }).join('');
-      $('#ths').innerHTML = files.map(function (x, i) { return '<li><button type="button" class="t" data-t="' + i + '" aria-pressed="' + (i === at) + '" aria-label="' + (i + 1) + '번 사진 보기">' + (x.url ? '<img src="' + x.url + '" alt="">' : AH.esc(x.name)) + '</button><button type="button" class="rm" data-rm="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">×</button></li>'; }).join('') + (files.length < AH.maxFiles ? '<li><button type="button" class="add" id="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>더하기</button></li>' : '');
+      $('#ths').innerHTML = files.map(function (x, i) { return '<li><button type="button" class="t' + (issue(x) ? ' q' : '') + '" data-t="' + i + '" aria-pressed="' + (i === at) + '" aria-label="' + (i + 1) + '번 사진 보기">' + (x.url ? '<img src="' + x.url + '" alt="">' : AH.esc(x.name)) + '</button><button type="button" class="rm" data-rm="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">×</button></li>'; }).join('') + (n < AH.maxFiles ? want.map(function (w) { return '<li' + (w ? ' class="tip"' : '') + '><button type="button" class="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' + (w || '더하기') + '</button></li>'; }).join('') : '');
     }
     btn(); if (cur === 'sum') receipt();
   }
@@ -241,6 +257,20 @@
     for (var y = 1; y < H - 1; y++) for (var q = 1; q < W - 1; q++) { i = y * W + q; L.push(4 * g[i] - g[i - 1] - g[i + 1] - g[i - W] - g[i + W]); }
     k = L.length; for (i = 0; i < k; i++) m += L[i]; m /= k; for (i = 0; i < k; i++) v += (L[i] - m) * (L[i] - m);
     it.dark = s / n < 62; it.blur = v / k < 38;
+    c.width = 9; c.height = 8; x.drawImage(src, 0, 0, 9, 8); d = x.getImageData(0, 0, 9, 8).data; L = []; for (i = 0; i < 72; i++) if (i % 9 < 8) L.push(d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] > d[i * 4 + 4] + d[i * 4 + 5] + d[i * 4 + 6] ? 1 : 0); it.sig = L;
+  }
+  /* 얼굴 둘레만 잘라 밝기, 흔들림, 눈 가림, 잘림을 다시 본다. 기준값은 실제 사진으로 재서 정했다 (work/met.py) */
+  function closer(it, src) {
+    var m = it.lm, W = it.w, H = it.h, S = 160, c = document.createElement('canvas'), x, D, g = new Float32Array(S * S), i, n = 0, a = 0, b = 0, s = 0, s2 = 0;
+    var ex = (m.re[0] + m.le[0]) / 2 * W, ey = (m.re[1] + m.le[1]) / 2 * H, mx = m.mouth[0] * W, my = m.mouth[1] * H, d = Math.max(4, Math.hypot(mx - ex, my - ey), Math.hypot((m.le[0] - m.re[0]) * W, (m.le[1] - m.re[1]) * H) * .98), k = S / 3 / d;
+    c.width = c.height = S; x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(src, S / 2 - ex * k, S * .4 - ey * k, W * k, H * k); D = x.getImageData(0, 0, S, S).data;
+    for (i = 0; i < S * S; i++) g[i] = .3 * D[i * 4] + .59 * D[i * 4 + 1] + .11 * D[i * 4 + 2];
+    for (var yy = Math.round(S * .24); yy < S * .86; yy++) for (var xx = Math.round(S * .2); xx < S * .8; xx++) { i = yy * S + xx; var l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - S] - g[i + S]; a += l; b += l * l; s += g[i]; s2 += g[i] * g[i]; n++; }
+    it.dark = s / n < 66; it.blur = (b / n - a / n * (a / n)) / Math.max(1, s2 / n - s / n * (s / n)) < .044;
+    function at_(px, py, r) { var t = 0, q = 0; for (var v = Math.round(py - r); v <= py + r; v++) for (var u = Math.round(px - r); u <= px + r; u++) if (u >= 0 && v >= 0 && u < S && v < S) { t += g[v * S + u]; q++; } return q ? t / q : 0; }
+    var lid = [m.re, m.le].map(function (e) { var ux = S / 2 + (e[0] * W - ex) * k, uy = S * .4 + (e[1] * H - ey) * k, ox = S / 2 + (mx - ex) * k, oy = S * .4 + (my - ey) * k; return at_(ux, uy, S * .0567) / Math.max(1, at_(ux * .72 + ox * .28 + (ux - S / 2) * .12, uy * .42 + oy * .58, S * .0453)); });
+    it.eye = !it.dark && lid[0] < .42 && lid[1] < .42;      // 두 눈 둘레가 볼보다 훨씬 어두우면 선글라스나 짙은 그늘
+    it.cut = ey - d < 0 || ey + d * 1.72 > H || Math.min(m.re[0], m.le[0]) * W < d * .35 || Math.max(m.re[0], m.le[0]) * W > W - d * .35;
   }
   function take(it, blob) {
     try { if (it.url) URL.revokeObjectURL(it.url); } catch (e) {}
@@ -250,7 +280,7 @@
     return AH.bmp(blob).then(function (b) {
       if (!it.w) { it.w = b.width || b.naturalWidth; it.h = b.height || b.naturalHeight; }
       try { measure(it, b); } catch (e) {}
-      return AHFace.find(b).then(function (r) { it.face = r ? r.w : 0; it.lm = r; }, function () {}).then(function () { b.close && b.close(); });
+      return AHFace.find(b).then(function (r) { it.face = r ? r.w : 0; it.lm = r; try { if (r) closer(it, b); } catch (e) {} }, function () {}).then(function () { b.close && b.close(); });
     }).catch(function () {});
   }
   function save() { return AH.set('draft', { files: files.filter(function (f) { return f.buf; }).map(function (f) { return { name: f.name, type: f.type, size: f.size, w: f.w, h: f.h, raw: f.raw, buf: f.buf }; }), at: Date.now() }); }
@@ -271,8 +301,20 @@
   }
   function drop(i) { var f = files.splice(i, 1)[0]; try { URL.revokeObjectURL(f.url); } catch (x) {} if (at > i || at >= files.length) at = Math.max(0, at - 1); sent = ''; render(); save(); }
   input.addEventListener('change', function () { add(input.files); input.value = ''; });
-  $('#dz').addEventListener('click', function () { input.click(); });
-  $('#ths').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.id === 'more') return input.click(); if (b.dataset.rm) return drop(+b.dataset.rm); at = +b.dataset.t; render(); });
+  $('#upC').addEventListener('change', function () { add(this.files); this.value = ''; });
+  $('#s3').addEventListener('click', function () { input.click(); });
+  $('#gdB').addEventListener('click', function () { tips = !tips; render(); });
+  $('#shB').addEventListener('click', function () { modal($('#dSh')); });
+  $('#shG').addEventListener('click', function () { shut($('#dSh')); $('#upC').click(); });
+  $('#shA').addEventListener('click', function () { shut($('#dSh')); input.click(); });
+  $$('[data-nx]').forEach(function (b) { b.addEventListener('click', function () { var u = b.parentNode.nextElementSibling, end = u.scrollLeft + u.clientWidth > u.scrollWidth - 6; u.scrollTo({ left: end ? 0 : u.scrollLeft + u.clientWidth * .8, behavior: calm ? 'auto' : 'smooth' }); }); });
+  /* PC 에서 고른 그대로 휴대폰에서 사진만 올리게. 주소에는 고른 값만 들어가고 사진이나 요청사항은 넣지 않는다 */
+  $('#qrB').addEventListener('click', function () {
+    var u = location.origin + '/make/?go=photo' + ['when', 'use', 'who', 'outfit', 'bg', 'skin'].map(function (n) { return val(n) ? '&' + n + '=' + val(n) : ''; }).join(''), box = $('#qrC'), draw = function () { var r = window.qrcode(0, 'L'); r.addData(u); r.make(); box.innerHTML = r.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); box.dataset.u = u; };
+    modal($('#dQr')); if (window.qrcode) return draw();
+    var s = document.createElement('script'); s.src = '/assets/vendor/qrcode.min.js'; s.onload = draw; s.onerror = function () { box.textContent = '휴대폰에서 aihuman.ai.kr 을 열어 주세요.'; }; document.head.appendChild(s);
+  });
+  $('#ths').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.classList.contains('add')) return input.click(); if (b.dataset.rm) return drop(+b.dataset.rm); at = +b.dataset.t; render(); });
   ['dragenter', 'dragover'].forEach(function (n) { addEventListener(n, function (e) { if (cur !== 'photo') return; e.preventDefault(); form.classList.add('over'); }); });
   ['dragleave', 'dragend', 'drop'].forEach(function (n) { addEventListener(n, function (e) { form.classList.remove('over'); if (n === 'drop' && cur === 'photo') { e.preventDefault(); if (e.dataTransfer) add(e.dataTransfer.files); } }); });
   addEventListener('paste', function (e) { var fs = e.clipboardData && e.clipboardData.files; if (cur === 'photo' && fs && fs.length) add(fs); });
@@ -345,6 +387,7 @@
     var h = history.state, up_ = false, s; try { up_ = sessionStorage.getItem('ah:up') === '1'; sessionStorage.removeItem('ah:up'); } catch (e) {}
     if (given.outfit && given.bg && given.skin) given.who = 1;      // 첫 화면에서 옷과 배경, 보정을 다 골라 왔으면 모델도 묻지 않는다
     flow = ALL.filter(function (x) { return !(files.length && /^(when|hi|photo)$/.test(x)) && !given[x]; });
+    if (q.get('go') === 'photo') flow = ['photo'].concat(ALL.filter(function (x) { return !/^(when|hi|photo)$/.test(x) && !given[x]; }));      // PC 화면의 QR 코드로 열었을 때
     if (h && h.q && ALL.indexOf(h.q) >= 0) { s = h.q; depth = h.n || 0; if (h.f) flow = h.f.split(','); edit = h.e || ''; if (edit && edit !== s) edit = ''; }
     else if (!up_ && !Object.keys(given).length && ob.q && Date.now() - ob.t < 7 * DAY && ALL.indexOf(ob.q) > 1) { s = ob.q; flow = files.length ? flow : ALL.slice(); if (flow.indexOf(s) < 0) s = files.length ? 'sum' : 'when'; came = s !== flow[0]; }
     else s = flow[0];

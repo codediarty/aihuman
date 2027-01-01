@@ -28,15 +28,23 @@
   var chain = Promise.resolve();
   window.AHFace = {
     load: load,
-    /* 결과(0~1): 가로 폭 w, 두 눈, 코, 입. 얼굴이 없으면 null */
+    /* 결과(0~1): 가로 폭 w, 두 눈, 코, 입, 사람 수 n. 얼굴이 없으면 null */
     find: function (src) {
       var job = chain.then(function () {
         return Promise.race([load(), new Promise(function (r, j) { setTimeout(function () { j(new Error('slow')); }, 25000); })]).then(function (d) {
-          var W = src.width || src.naturalWidth, H = src.height || src.naturalHeight, k = Math.min(1, 900 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-          return d.run(c).then(function (r) {
-            var a = (r.detections || []).slice().sort(function (x, y) { return y.boundingBox.width - x.boundingBox.width; })[0]; if (!a) return null;
-            var p = a.landmarks.map(function (q) { return [q.x, q.y]; });
-            return { w: a.boundingBox.width, re: p[0], le: p[1], nose: p[2], mouth: p[3] };
+          var W = src.width || src.naturalWidth, H = src.height || src.naturalHeight;
+          function look(x, y, w, h) {      // 사진의 한 부분에서 찾아 전체 기준 자리로 돌려준다
+            var k = Math.min(1, 900 / Math.max(w * W, h * H)), c = document.createElement('canvas'); c.width = Math.round(w * W * k); c.height = Math.round(h * H * k); c.getContext('2d').drawImage(src, x * W, y * H, w * W, h * H, 0, 0, c.width, c.height);
+            return d.run(c).then(function (r) { return (r.detections || []).map(function (a) { return { w: a.boundingBox.width * w, p: a.landmarks.map(function (q) { return [x + q.x * w, y + q.y * h]; }) }; }); });
+          }
+          function best(L) {
+            L = L.sort(function (a, b) { return b.w - a.w; }); var a = L[0]; if (!a) return null;
+            return { w: a.w, re: a.p[0], le: a.p[1], nose: a.p[2], mouth: a.p[3], n: L.filter(function (x) { return x.w > a.w * .5; }).length };      // n: 비슷한 크기로 나온 사람 수
+          }
+          return look(0, 0, 1, 1).then(function (L) {
+            if (L.length) return best(L);
+            var T = [], out = []; [0, .3, .6].forEach(function (y) { [0, .3, .6].forEach(function (x) { T.push([x, y]); }); });      // 멀리서 찍어 얼굴이 아주 작은 사진은 나눠서 다시 본다
+            return T.reduce(function (q, t) { return q.then(function () { return look(t[0], t[1], .4, .4); }).then(function (L) { out = out.concat(L); }); }, Promise.resolve()).then(function () { var r = best(out); if (r) r.n = 1; return r; });
           });
         });
       });
