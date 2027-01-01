@@ -17,20 +17,23 @@
 
   /* ---- 날짜 ---- */
   var WD = '일월화수목금토', kst = function (ms) { return new Date(ms + 9 * 36e5); }, md = function (d) { return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; };
-  function due() { var t = kst(Math.ceil((Date.now() + AH.hours * 36e5) / 6e5) * 6e5), H = t.getUTCHours(), m = t.getUTCMinutes(); return [md(t) + ' ' + WD.charAt(t.getUTCDay()) + '요일', (H === 0 ? '밤 12시' : H === 12 ? '낮 12시' : (H < 12 ? '오전 ' : '오후 ') + H % 12 + '시') + (m ? ' ' + m + '분' : '')]; }
-  /* 펼쳐 둔 달력: 이번 주부터 세 주. 날짜를 한 번 누르면 바로 다음으로 넘어간다 */
-  var key = function (d) { return 'd' + d.toISOString().slice(0, 10).replace(/-/g, ''); }, day0 = function (ms) { return Math.floor((ms + 9 * 36e5) / DAY); };
-  function asDay(v) { var m = /^d(\d{4})(\d\d)(\d\d)$/.exec(v || ''); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : null; }
-  function left() { var d = asDay(val('when')); return d ? Math.max(0, d / DAY - day0(Date.now())) : null; }      // 필요한 날까지 남은 날수. 정하지 않았으면 null
-  function full(d) { return md(d) + ' ' + WD.charAt(d.getUTCDay()) + '요일'; }
+  function clock(t) { var H = t.getUTCHours(), m = t.getUTCMinutes(); return (H === 0 ? '0시' : H === 12 ? '낮 12시' : (H < 12 ? '오전 ' : '오후 ') + H % 12 + '시') + (m ? ' ' + m + '분' : ''); }
+  function after(min, step) { return kst(Math.ceil((Date.now() + min * 6e4) / (step * 6e4)) * step * 6e4); }      // 지금부터 min 분 뒤를 step 분 단위로 올림
+  function due() { var t = after(AH.hours * 60, 10); return [md(t) + ' ' + WD.charAt(t.getUTCDay()) + '요일', clock(t)]; }
+  /* 필요한 때: 낮에는 10분, 1시간, 하루. 밤(23시~8시)에는 아침까지, 점심까지, 하루.
+     앞의 두 칸은 서두르는 목표이고, 약속하는 시간은 늘 AH.hours 시간이다 */
+  var WHEN = { m10: ['10분 안에', 10, 5], h1: ['1시간 안에', 60, 10], am: ['아침까지', 0, 10], noon: ['점심까지', 0, 12], d1: ['하루 안에', 1440, 10] };
   (function () {
-    var t0 = day0(Date.now()), w = new Date(t0 * DAY).getUTCDay(), M = [], h = WD.split('').map(function (x) { return '<i>' + x + '</i>'; }).join('');
-    for (var k = -w; k < 21 - w; k++) {
-      var d = new Date((t0 + k) * DAY), n = d.getUTCDate(), m = d.getUTCMonth() + 1; if (k >= 0 && M.indexOf(m) < 0) M.push(m);
-      h += k < 0 ? '<u>' + n + '</u>' : '<label><input type="radio" name="when" value="' + key(d) + '" aria-label="' + full(d) + '"><span>' + n + (k === 0 ? '<small>오늘</small>' : k === 1 ? '<small>내일</small>' : n === 1 ? '<small>' + m + '월</small>' : '') + '</span></label>';
-    }
-    $('#cal').innerHTML = '<p>' + M.map(function (x) { return x + '월'; }).join(', ') + '</p><div>' + h + '</div>';
+    var h = kst(Date.now()).getUTCHours(); if (h >= 8 && h < 23) return;
+    [['m10', 'am', '아침'], ['h1', 'noon', '점심']].forEach(function (x) { var r = $('input[name=when][value=' + x[0] + ']', form), s = r.nextElementSibling; r.value = x[1]; $('b', s).textContent = x[2]; $('em', s).dataset.w = x[1]; }); $('.t3').classList.add('ni');
   })();
+  function soon(v) {
+    v = v || val('when'); var w = WHEN[v], n = kst(Date.now()), t; if (!w || v === 'd1') return null;
+    if (w[1]) t = after(w[1], w[2]); else { t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), w[2])); if (t <= n) t = new Date(+t + DAY); }      // 다음 오전 10시, 다음 낮 12시
+    return [t.getUTCDate() === n.getUTCDate() ? '오늘' : '내일', clock(t)];
+  }
+  function tick() { $$('.t3 em').forEach(function (e) { var s = soon(e.dataset.w); e.textContent = s ? s[1] + '쯤' : '내일 이 시간'; }); }
+  tick(); setInterval(function () { if (cur === 'when') tick(); }, 20000);
 
   /* ---- 미리보기 ---- */
   var ready = function (im) { return im.complete && im.naturalWidth ? Promise.resolve(im) : new Promise(function (r) { im.addEventListener('load', function () { r(im); }); im.addEventListener('error', function () { r(im); }); }); };
@@ -97,11 +100,12 @@
 
   /* ---- 단계 ---- */
   function hello() {
-    var n = left(), d = asDay(val('when')), std = '빠르면 1시간, 늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.';
-    if (n === null) return ['아직 날짜가 정해지지 않았군요', '미리 만들어 두면 편해요', '갑자기 이력서를 낼 일이 생겨도 사진은 이미 준비돼 있어요.'];
-    if (n === 0) return ['오늘 필요하시군요', '바로 시작할게요', kst(Date.now()).getUTCHours() >= 21 ? '늦은 시간이라 내일 도착할 수도 있어요. 늦어도 ' + AH.hours + '시간 안에는 보내 드려요.' : '빠르면 1시간 만에 도착해요. 오늘 몇 시까지 필요한지 마지막 접수증에 적어 주시면 맞춰 볼게요.'];
-    if (n === 1) return ['내일까지 필요하시군요', '지금 맡기면 돼요', std];
-    var g = d / DAY - day0(Date.now() + AH.hours * 36e5); return [full(d) + '까지 필요하시군요', n < 7 ? '시간은 충분해요' : '여유 있게 받아 보세요', '지금 맡기면 늦어도 필요한 날 ' + g + '일 전에 도착해요. 빠르면 1시간 만에도 보내 드려요.'];
+    var v = val('when');
+    if (v === 'm10') return ['10분 안에 필요하시군요', '가장 먼저 만들게요', '결제가 확인되면 바로 시작해요. 사람이 직접 확인하고 보내서, 주문이 몰리면 10분을 넘길 수 있어요.'];
+    if (v === 'h1') return ['1시간 안에 필요하시군요', '서둘러 만들게요', '결제가 확인되면 바로 시작해요. 주문이 몰리면 1시간을 조금 넘길 수 있어요.'];
+    if (v === 'am') return ['아침까지 필요하시군요', '맡겨 두고 주무세요', '아침에 가장 먼저 만들어 이메일로 보내 드려요. 주문이 몰리면 조금 늦어질 수 있어요.'];
+    if (v === 'noon') return ['점심까지 필요하시군요', '맡겨 두고 주무세요', '오전에 만들어 이메일로 보내 드려요. 주문이 몰리면 조금 늦어질 수 있어요.'];
+    return ['하루 안에 필요하시군요', '시간은 충분해요', '빠르면 1시간, 늦어도 ' + AH.hours + '시간 안에 이메일로 도착해요.'];
   }
   var OFT = { resume: '이력서에는 검정이나 남색 정장이 무난해요.', badge: '사원증에는 재킷이나 셔츠가 잘 어울려요.', profile: '프로필에는 셔츠나 니트도 좋아요.' };
   function bar() {
@@ -123,7 +127,7 @@
     cd.classList.toggle('has', false); $$('.mi,.nm', pv).forEach(function (x) { x.remove(); }); fb.className = 'fb'; pv.classList.remove('scan');
     if (q === 'when') loop();
     else if (q === 'use' || q === 'who') { if (wide.matches) loop(); pre([D.who.w + '-b', D.who.m + '-b', 'cut-wb', 'cut-mb']); }
-    else if (q === 'hi') { var h = hello(), d = due(), w = asDay(val('when')); $('#hiE').textContent = h[0]; $('#hiT').textContent = h[1]; $('#hiP').textContent = h[2]; $('#spD').textContent = d[0]; $('#spT').textContent = d[1] + '까지'; $('#spN').hidden = !w; if (w) $('#spN b').textContent = full(w); }
+    else if (q === 'hi') { var h = hello(), d = due(), w = soon(); $('#hiE').textContent = h[0]; $('#hiT').textContent = h[1]; $('#hiP').textContent = h[2]; $('#spL').textContent = w ? '받고 싶은 때' : '받는 때'; $('#spD').textContent = w ? w[0] + ' ' + w[1] : d[0]; $('#spT').textContent = w ? '쯤 받도록 서둘러요' : d[1] + '까지'; $('#spN').hidden = !w; if (w) $('#spN b').textContent = d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지'; }
     else if (dressy) {
       if (!val('who')) set('who', 'w'); if (q === 'outfit') { $('#ofP').textContent = OFT[val('use')] || (wide.matches ? '눌러서 바꿔 보세요.' : '옆으로 넘기면서 골라 보세요.'); faces(); center(false); }
       if (q === 'skin') { note(); if (window.AHFace) AHFace.load().catch(function () {}); }
@@ -273,7 +277,7 @@
     $('#rF').textContent = files.length + '장'; $('#rU').textContent = USE[val('use')] || '고르지 않았어요'; $('#rO').textContent = val('outfit') === 'any' ? '알아서 골라 주세요' : AH.outfits[val('outfit')]; $('#rG').textContent = AH.bgs[val('bg')]; $('#rK').textContent = AH.skins[val('skin')]; $('#rD').textContent = '늦어도 ' + d[0].replace(/ .요일$/, '') + ' ' + d[1] + '까지';
     m.innerHTML = ''; if (f) { var a = new Image(); a.src = f.url; a.alt = ''; a.style.cssText = fit(f, f.lm).im; m.appendChild(a); }
     form.style.setProperty('--b', BG[val('bg') || 'white'][0]); im.className = 'on'; im.alt = ''; im.src = '/assets/p/cut-' + k + '.webp';
-    var w = asDay(val('when')); $('#rW').textContent = w ? full(w) : '정하지 않았어요'; if (left() === 0 && !req.value) { $('#rq').open = true; req.placeholder = '예) 오늘 오후 5시까지 필요해요. 넥타이는 빼 주세요.'; }
+    var w = WHEN[val('when')], n = soon(); $('#rW').textContent = w ? w[0] + (n ? ' (' + n[0] + ' ' + n[1] + '쯤)' : '') : '고르지 않았어요';
   }
   $('.rcp').addEventListener('click', function (e) { var b = e.target.closest('[data-ed]'); if (!b) return; edit = b.dataset.ed; push(edit, -1); });
   req.addEventListener('input', function () { sent = ''; keep(); });
@@ -308,7 +312,7 @@
     if (!PACK.idx) return err('결제 준비가 아직 끝나지 않았어요. ' + AH.contact + '로 사진을 보내 주시면 안내해 드릴게요.');
     if (!agr.checked) return modal($('#dAg'));
     err(''); keep(); go.disabled = true;
-    var n = left(), dn = asDay(val('when')), need = n === null ? '' : n === 0 ? '오늘(' + md(dn) + ') 안에 필요해요' : n === 1 ? '내일(' + md(dn) + ')까지 필요해요' : md(dn) + '까지 필요해요', o = { v: 1, receipt: '', pack: 'one', use: val('use') || 'etc', outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: [need, req.value.trim()].filter(Boolean).join('\n').slice(0, 1000), email: '', at: Date.now(), up: false };
+    var w = WHEN[val('when')], n = soon(), need = w ? w[0] + ' 필요해요' + (n ? '(' + n[0] + ' ' + n[1] + '쯤)' : '') : '', o = { v: 1, receipt: '', pack: 'one', use: val('use') || 'etc', outfit: val('outfit'), bg: val('bg'), skin: val('skin'), req: [need, req.value.trim()].filter(Boolean).join('\n').slice(0, 1000), email: '', at: Date.now(), up: false };
     var out = function () { AH.ls('ah:pend', JSON.stringify(o)); location.href = AH.shop + PACK.idx + AH.buy; };
     if (sent) { o = sent; return out(); }
     o.receipt = AH.receipt();
